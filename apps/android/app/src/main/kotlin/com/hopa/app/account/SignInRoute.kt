@@ -9,9 +9,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hopa.app.di.AppContainer
 import com.hopa.app.link.push.FirebaseToken
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * The sign-in / sign-up screen. Phone + password, one busy flag and one error,
@@ -36,15 +34,9 @@ fun SignInRoute(
     val scope = rememberCoroutineScope()
     LaunchedEffect(state.signedIn) {
         if (state.signedIn) {
-            // The gateway session waits for the next launch otherwise, so a fresh
-            // account shows up offline in the console until the app restarts.
-            // The navigation does not depend on the socket: a link that fails to
-            // open must never strand a signed-in person on this screen.
-            try {
-                withContext(Dispatchers.IO) { container.backend.identityChanged() }
-            } finally {
-                onSignedIn()
-            }
+            // The session watches the stored identity itself and opens the
+            // socket when it lands, so this screen only navigates.
+            onSignedIn()
         }
     }
     SignInScreen(
