@@ -196,6 +196,7 @@ class BackendClient(
             "pong" -> pongs.trySend(Unit)
             "ping" -> answerPing(webSocket, frame)
             "task.create" -> dispatch(frame, onTask)
+            "admin.action" -> dispatch(frame, onTask)
             "task.needs_approval" -> dispatchApproval(frame)
             "diag.ping", "diag.state", "diag.reset" -> dispatch(frame, onDiagnostic)
             "board.op.ack", "board.changed", "error" -> dispatch(frame, onBoard)
