@@ -27,6 +27,7 @@ import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -329,7 +330,11 @@ class BackendGatewayTest {
         // The server reassigns the task id (acceptance ack), then the phone answers.
         link.onReply!!.invoke(serverAck("srv-1"))
         link.onReply!!.invoke(approvalResult("srv-1", allow = true))
-        assertTrue(ask.await())
+        val answered = ask.await()!!
+        assertTrue(answered.allow)
+        // The sender and the signed approval come back unchanged.
+        assertEquals("phone-1", answered.from)
+        assertEquals(true, answered.approval["allow"]?.jsonPrimitive?.content?.toBoolean())
         assertFalse(gateway.hasPendingApproval())
     }
 
@@ -344,7 +349,7 @@ class BackendGatewayTest {
 
         link.onReply!!.invoke(serverAck("srv-1"))
         link.onReply!!.invoke(approvalResult("srv-1", allow = false))
-        assertFalse(ask.await())
+        assertFalse(ask.await()?.allow == true)
         assertFalse(gateway.hasPendingApproval())
     }
 
@@ -359,7 +364,7 @@ class BackendGatewayTest {
 
         // No acceptance ack, so the result's id is never learned and must not be adopted.
         link.onReply!!.invoke(approvalResult("srv-9", allow = true))
-        assertFalse(ask.await())
+        assertFalse(ask.await()?.allow == true)
     }
 
     @Test
@@ -382,7 +387,7 @@ class BackendGatewayTest {
                 body = buildJsonObject { put("approval", buildJsonObject { put("allow", true) }) },
             ),
         )
-        assertFalse(ask.await())
+        assertFalse(ask.await()?.allow == true)
     }
 
     @Test
@@ -402,7 +407,7 @@ class BackendGatewayTest {
                 from = "other-device",
             ),
         )
-        assertFalse(ask.await())
+        assertFalse(ask.await()?.allow == true)
     }
 
     @Test
@@ -415,7 +420,7 @@ class BackendGatewayTest {
         val askA = async { gateway.askApproval(approvalBody(), timeoutMs = 100) }
         runCurrent()
         link.onReply!!.invoke(serverAck("srv-A"))
-        assertFalse(askA.await())
+        assertFalse(askA.await()?.allow == true)
 
         // Ask B starts fresh, with no ack yet.
         val askB = async { gateway.askApproval(approvalBody(), timeoutMs = 100) }
@@ -425,7 +430,7 @@ class BackendGatewayTest {
         link.onReply!!.invoke(approvalResult("srv-A", allow = true))
         runCurrent()
         assertFalse(askB.isCompleted, "a late result from a previous ask must not complete the next one")
-        assertFalse(askB.await())
+        assertFalse(askB.await()?.allow == true)
     }
 
     @Test
@@ -434,7 +439,7 @@ class BackendGatewayTest {
         val gateway = BackendGateway(link, contentKey, run = { "never" }, deviceId = { "pc-1" }, phoneId = { "phone-1" })
         gateway.attach()
 
-        assertFalse(gateway.askApproval(approvalBody(), timeoutMs = 100))
+        assertNull(gateway.askApproval(approvalBody(), timeoutMs = 100))
         assertFalse(gateway.hasPendingApproval())
     }
 
@@ -455,7 +460,7 @@ class BackendGatewayTest {
         // The server's acceptance ack remaps the id; a real answer then completes it.
         link.onReply!!.invoke(serverAck("srv-1"))
         link.onReply!!.invoke(approvalResult("srv-1", allow = true))
-        assertTrue(ask.await())
+        assertTrue(ask.await()!!.allow)
     }
 
     @Test
@@ -472,7 +477,7 @@ class BackendGatewayTest {
         runCurrent()
         assertFalse(missing.isCompleted, "a result without approval must not complete the ask")
         link.onReply!!.invoke(approvalResult("srv-1", allow = false))
-        assertFalse(missing.await())
+        assertFalse(missing.await()?.allow == true)
 
         // allow not a boolean (a string)
         val stringy = async { gateway.askApproval(approvalBody(), timeoutMs = 5_000) }
@@ -482,7 +487,7 @@ class BackendGatewayTest {
         runCurrent()
         assertFalse(stringy.isCompleted, "a non-boolean allow must not complete the ask")
         link.onReply!!.invoke(approvalResult("srv-2", allow = false))
-        assertFalse(stringy.await())
+        assertFalse(stringy.await()?.allow == true)
 
         // allow not a boolean (a number)
         val numeric = async { gateway.askApproval(approvalBody(), timeoutMs = 5_000) }
@@ -492,7 +497,7 @@ class BackendGatewayTest {
         runCurrent()
         assertFalse(numeric.isCompleted, "a numeric allow must not complete the ask")
         link.onReply!!.invoke(approvalResult("srv-3", allow = false))
-        assertFalse(numeric.await())
+        assertFalse(numeric.await()?.allow == true)
     }
 
     @Test
@@ -501,7 +506,7 @@ class BackendGatewayTest {
         val gateway = BackendGateway(link, contentKey, run = { "never" }, deviceId = { "pc-1" }, phoneId = { "phone-1" })
         gateway.attach()
 
-        assertFalse(gateway.askApproval(approvalBody(), timeoutMs = 100))
+        assertNull(gateway.askApproval(approvalBody(), timeoutMs = 100))
         assertTrue(link.sent.isEmpty())
         assertFalse(gateway.hasPendingApproval())
     }
@@ -512,7 +517,7 @@ class BackendGatewayTest {
         val gateway = BackendGateway(link, contentKey, run = { "never" }, deviceId = { "pc-1" }, phoneId = { null })
         gateway.attach()
 
-        assertFalse(gateway.askApproval(approvalBody(), timeoutMs = 100))
+        assertNull(gateway.askApproval(approvalBody(), timeoutMs = 100))
         assertTrue(link.sent.isEmpty())
         assertFalse(gateway.hasPendingApproval())
     }

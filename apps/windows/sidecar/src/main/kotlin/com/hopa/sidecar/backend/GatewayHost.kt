@@ -43,8 +43,16 @@ internal fun interface GatewayStarter {
      * Asks the phone to approve one step. Null means no live gateway or no
      * online phone, so the caller falls back to the person at the PC. A stub
      * never reaches a phone, so it reports no phone.
+     *
+     * [relay] carries the sidecar's fields for the phone (the A2UI card,
+     * ADR-0031, and the challenge, ADR-0032); each is sent beside the typed
+     * approval, unchanged. Null sends none.
      */
-    suspend fun askApproval(request: JsonObject, timeoutMs: Long): Boolean? = null
+    suspend fun askApproval(
+        request: JsonObject,
+        timeoutMs: Long,
+        relay: JsonObject? = null,
+    ): ApprovalAnswer? = null
 }
 
 /**
@@ -197,8 +205,14 @@ internal class GatewayHost(
      * is not live or no phone is online, so the caller falls back to the person
      * at the PC. The `request` carries the fields the window's approval dialog
      * shows; it becomes the frame's `approval`, with its `title` as the goal.
+     * The answer comes back whole (sender and `approval` object), so the
+     * sidecar can check the tap and the signature it asked for.
      */
-    override suspend fun askApproval(request: JsonObject, timeoutMs: Long): Boolean? {
+    override suspend fun askApproval(
+        request: JsonObject,
+        timeoutMs: Long,
+        relay: JsonObject?,
+    ): ApprovalAnswer? {
         val gateway = activeGateway ?: return null
         val status = status()
         val phone = status.phoneDeviceId
@@ -207,6 +221,12 @@ internal class GatewayHost(
         val body = buildJsonObject {
             put("goal", titleOf(request))
             put("approval", request)
+            // The relay adds fields; it never replaces the typed approval.
+            relay?.forEach { (key, value) ->
+                if (key != "goal" && key != "approval") {
+                    put(key, value)
+                }
+            }
         }
         return gateway.askApproval(body, timeoutMs)
     }

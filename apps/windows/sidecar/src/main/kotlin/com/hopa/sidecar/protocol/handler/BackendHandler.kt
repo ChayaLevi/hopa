@@ -17,6 +17,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /**
  * Pairing this PC with the gateway.
@@ -57,20 +59,32 @@ internal class BackendHandler(
     /**
      * Asks the phone to approve one step. Runs on the backend scope so the
      * (up to a couple of minutes) wait never blocks the stdin loop; the reply
-     * carries the phone's answer, or `allow:false, reason:"no-phone"` when there
-     * is no phone to ask. `timeoutMs` is clamped to [MIN_TIMEOUT_MS,
+     * carries the phone's answer — its sender and the `approval` object it
+     * signed, unchanged — or `allow:false, reason:"no-phone"` when there is no
+     * phone to ask. `timeoutMs` is clamped to [MIN_TIMEOUT_MS,
      * MAX_TIMEOUT_MS] so a stray value cannot hang or race the loop.
      */
     private fun handleApprovalAsk(message: JsonObject): Boolean {
         val id = message.text("id")
         val request = message["request"] as? JsonObject ?: JsonObject(emptyMap())
+        // The window copies the sidecar's relay (card and challenge) unchanged.
+        val relay = message["relay"] as? JsonObject
         val timeoutMs = clampTimeout(message.long("timeoutMs"))
         scope.launch {
-            val allow = gateways.askApproval(request, timeoutMs)
-            if (allow == null) {
+            val answer = gateways.askApproval(request, timeoutMs, relay)
+            if (answer == null) {
                 io.send(Protocol.gatewayApprovalAsk(id, allow = false, reason = "no-phone"))
             } else {
-                io.send(Protocol.gatewayApprovalAsk(id, allow = allow))
+                io.send(
+                    Protocol.gatewayApprovalAsk(
+                        id = id,
+                        allow = answer.allow,
+                        phone = buildJsonObject {
+                            put("from", answer.from)
+                            put("approval", answer.approval)
+                        },
+                    ),
+                )
             }
         }
         return true

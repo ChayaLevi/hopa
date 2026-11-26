@@ -2,6 +2,7 @@ package com.hopa.sidecar.protocol.handler
 
 import com.hopa.backend.crypto.KeyWrap
 import com.hopa.backend.pairing.X25519Keys
+import com.hopa.sidecar.backend.ApprovalAnswer
 import com.hopa.sidecar.backend.BackendAdmission
 import com.hopa.sidecar.backend.BackendSession
 import com.hopa.sidecar.backend.BackendSessionStore
@@ -254,6 +255,9 @@ class BackendHandlerTest {
         assertEquals("a-1", allow.text("id"))
         assertEquals("true", allow.text("allow"))
         assertNull(allow["reason"])
+        // The whole answer travels back so the sidecar can check the signature.
+        assertEquals("phone-1", allow["phone"]?.jsonObject?.text("from"))
+        assertEquals("true", allow["phone"]?.jsonObject?.get("approval")?.jsonObject?.text("allow"))
 
         val deny = askAnswer(false)
         assertEquals("a-1", deny.text("id"))
@@ -267,6 +271,7 @@ class BackendHandlerTest {
         assertEquals("a-1", reply.text("id"))
         assertEquals("false", reply.text("allow"))
         assertEquals("no-phone", reply.text("reason"))
+        assertNull(reply["phone"])
     }
 
     @Test
@@ -290,7 +295,17 @@ class BackendHandlerTest {
         val originalOut = System.out
         val gateways = object : GatewayStarter {
             override fun start(session: BackendSession, contentKey: ByteArray) = Unit
-            override suspend fun askApproval(request: JsonObject, timeoutMs: Long): Boolean? = answer
+            override suspend fun askApproval(
+                request: JsonObject,
+                timeoutMs: Long,
+                relay: JsonObject?,
+            ): ApprovalAnswer? = answer?.let {
+                ApprovalAnswer(
+                    from = "phone-1",
+                    approval = buildJsonObject { put("allow", it) },
+                    allow = it,
+                )
+            }
         }
         try {
             System.setOut(PrintStream(out, true, StandardCharsets.UTF_8))
@@ -318,9 +333,17 @@ class BackendHandlerTest {
         val seen = CompletableDeferred<Long>()
         val gateways = object : GatewayStarter {
             override fun start(session: BackendSession, contentKey: ByteArray) = Unit
-            override suspend fun askApproval(request: JsonObject, timeoutMs: Long): Boolean? {
+            override suspend fun askApproval(
+                request: JsonObject,
+                timeoutMs: Long,
+                relay: JsonObject?,
+            ): ApprovalAnswer? {
                 seen.complete(timeoutMs)
-                return true
+                return ApprovalAnswer(
+                    from = "phone-1",
+                    approval = buildJsonObject { put("allow", true) },
+                    allow = true,
+                )
             }
         }
         try {

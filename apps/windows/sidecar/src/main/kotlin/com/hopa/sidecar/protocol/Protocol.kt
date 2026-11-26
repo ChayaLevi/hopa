@@ -466,13 +466,21 @@ object Protocol {
     /**
      * The reply to `gateway.approval.ask`: the phone's answer, or an explicit
      * no-phone denial. `reason` names why the phone was never asked, so the
-     * caller can tell "the phone said no" from "there was no phone".
+     * caller can tell "the phone said no" from "there was no phone". [phone] is
+     * the answer as the phone sent it — `{from, approval}` — so the sidecar can
+     * check the tap and the signature; it is absent when there was no answer.
      */
-    fun gatewayApprovalAsk(id: String, allow: Boolean, reason: String? = null): JsonObject = buildJsonObject {
+    fun gatewayApprovalAsk(
+        id: String,
+        allow: Boolean,
+        reason: String? = null,
+        phone: JsonObject? = null,
+    ): JsonObject = buildJsonObject {
         put("type", "gateway.approval.ask")
         put("id", id)
         put("allow", allow)
         if (reason != null) put("reason", reason)
+        if (phone != null) put("phone", phone)
     }
 
     fun deviceRequest(id: String, op: String, fields: JsonObjectBuilder.() -> Unit): JsonObject =

@@ -19,6 +19,18 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 /**
+ * The phone's answer to one approval ask: the sender and the `approval` object
+ * it signed. The whole answer travels back to
+ * [com.hopa.sidecar.approval.HostApproval], which checks the tap and the
+ * signature against the question it asked; the window never re-builds it.
+ */
+data class ApprovalAnswer(
+    val from: String,
+    val approval: JsonObject,
+    val allow: Boolean,
+)
+
+/**
  * The sidecar's side of the gateway: encrypted `task.create` in, the engine's
  * answer sealed into `task.result`, and the plaintext `diag.*` exemption.
  *
@@ -56,7 +68,7 @@ class BackendGateway(
     private class Waiting(
         val clientTask: String,
         val phone: String,
-        val allow: CompletableDeferred<Boolean>,
+        val answer: CompletableDeferred<ApprovalAnswer>,
     ) {
         @Volatile var serverTask: String? = null
     }
@@ -77,16 +89,21 @@ class BackendGateway(
 
     /**
      * Puts one approval question to the phone and waits for its answer. The
-     * frame mirrors the window's `task.needs_approval`
-     * (`GatewayClient.Requests.cs`): the body is `{goal, approval}` and the
-     * decision comes back as a relayed `task.result` whose `body.approval.allow`
-     * is a JSON boolean. A missing phone, a send failure, a timeout and a
-     * malformed answer all deny — never allow.
+     * frame mirrors the engine's `gateway.approval.ask` request — the body is
+     * `{goal, approval}` built by [GatewayHost.askApproval], and the decision
+     * comes back as a relayed `task.result` whose `body.approval.allow` is a
+     * JSON boolean. A missing phone, a send failure, a timeout and a malformed
+     * answer all return null, which never allows.
+     *
+     * The whole answer, not just the boolean, travels back: the sidecar's
+     * [com.hopa.sidecar.approval.HostApproval] checks the tap and the signature
+     * against the question it asked, so the sender and the `approval` object
+     * must arrive unchanged.
      */
-    suspend fun askApproval(body: JsonObject, timeoutMs: Long): Boolean {
-        val to = phoneId() ?: return false
+    suspend fun askApproval(body: JsonObject, timeoutMs: Long): ApprovalAnswer? {
+        val to = phoneId() ?: return null
         val clientTask = newId()
-        val request = Waiting(clientTask = clientTask, phone = to, allow = CompletableDeferred())
+        val request = Waiting(clientTask = clientTask, phone = to, answer = CompletableDeferred())
         waiting = request
         try {
             try {
@@ -105,9 +122,9 @@ class BackendGateway(
                 throw cancelled
             } catch (failed: Exception) {
                 warn("task.needs_approval task=$clientTask send failed (${failed.javaClass.simpleName})")
-                return false
+                return null
             }
-            return withTimeoutOrNull(timeoutMs) { request.allow.await() } ?: false
+            return withTimeoutOrNull(timeoutMs) { request.answer.await() }
         } finally {
             // Only clear the slot if this ask still owns it: a newer ask must
             // not be cleared by a finishing one.
@@ -151,16 +168,18 @@ class BackendGateway(
         val serverTask = request.serverTask ?: return
         if (frame.from != request.phone) return
         if (frame.task != serverTask) return
-        val allow = approvalAllow(frame.body) ?: return
-        request.allow.complete(allow)
+        val answer = approvalAnswer(frame) ?: return
+        request.answer.complete(answer)
     }
 
-    /** Null unless the body carries a JSON-boolean `approval.allow`. */
-    private fun approvalAllow(body: JsonObject): Boolean? {
-        val approval = body["approval"] as? JsonObject ?: return null
+    /** Null unless the body carries a JSON-boolean `approval.allow`; the sender must be known. */
+    private fun approvalAnswer(frame: BackendEnvelope): ApprovalAnswer? {
+        val from = frame.from?.takeIf { it.isNotBlank() } ?: return null
+        val approval = frame.body["approval"] as? JsonObject ?: return null
         val allow = approval["allow"] as? JsonPrimitive ?: return null
         if (allow.isString) return null
-        return allow.content.toBooleanStrictOrNull()
+        val boolean = allow.content.toBooleanStrictOrNull() ?: return null
+        return ApprovalAnswer(from = from, approval = approval, allow = boolean)
     }
 
     /** Whether an approval ask is still awaiting a phone answer. Visible for tests. */

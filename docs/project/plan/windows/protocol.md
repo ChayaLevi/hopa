@@ -6,8 +6,10 @@ free-form logging and never carries protocol messages.
 
 Version: `1` (the `ready` message carries it). Breaking changes bump the number
 and update this file in the same commit. P0 froze this document; P1 implements
-`step`, P4 implements the `task.*` view plus `gateway.state`, and W8 adds the
-memory/skill families as additive v1 messages.
+`step`, P4 implements the `task.*` view, and W8 adds the
+memory/skill families as additive v1 messages. The engine owns the backend
+connection, so pairing, status and the phone's approval ask are engine messages
+too.
 
 ## Messages
 
@@ -21,10 +23,13 @@ memory/skill families as additive v1 messages.
 | `turn.pause` | - | pause before the next step and hand the foreground to the person |
 | `turn.resume` | - | resume after a takeover; the loop re-observes before deciding |
 | `configure` | `bridgeUrl`, `useBridge`, `bridgeToken`, `bridgeRefresh`, `modelProvider`, `modelBaseUrl`, `modelName`, `modelKey`, `tone`, `profile`, `replay`, `planFirst`, `instantCommands`, `vision`, `cloudFallback`, `fallbackProvider`, `fallbackBaseUrl`, `fallbackModelName`, `fallbackModelKey` | settings in memory; secrets are never written to disk here; the fallback key is only sent when the person allowed the local→API fallback |
-| `gateway.state` | `paired`, `phoneOnline` | P4: whether this PC has a gateway credential and a phone peer; a phone approval is only accepted while both are true |
+| `backend.pair` | `id`, `url`, `name` | start pairing through the engine: it mints the QR and replies `backend.pair`, then `backend.qr` and `backend.pair.result` arrive |
+| `backend.pair.cancel` | `id` | cancel a live pairing attempt; the reply is `backend.pair.cancel` |
+| `backend.status` | `id` | ask for the engine's gateway view; the reply is `backend.status` |
+| `gateway.approval.ask` | `id`, `request`, `timeoutMs`, `relay?` | ask the engine to put one approval to the phone; `request` is the typed approval and `relay` the sidecar's card and challenge, copied beside it |
 | `device.result` | `id`, `ok`, `error?`, `observation?`, `app?` | the host performed, or refused, a requested device action |
 | `browser.result` | `id`, `ok`, `error?`, `text?` | the host performed, or refused, a `web.*` action in the WebView2 surface |
-| `approval.result` | `id`, `allow`, `device?` | the answer to one `approval.request`; `device` is `pc` or `phone` and is checked against the live gateway link |
+| `approval.result` | `id`, `allow`, `device?`, `phone?` | the answer to one `approval.request`; `device` is `pc` or `phone` and is checked against the live gateway link; `phone` is `{from, approval}` as the phone sent it, for the tap and signature check |
 | `file.attach` | `id`, `path` | copy a file into the sidecar's attachment directory |
 | `file.remove` | `id`, `path` | drop a pending attachment |
 | `memory.list` | `id` | list the remembered facts |
@@ -69,9 +74,14 @@ memory/skill families as additive v1 messages.
 | `step` | `id` (turn), `index`, `action`, `classification`, `tier`, `approved`, `executed`, `verified`, `error?`, `at`, `durationMs` | one action finished; the rail can fill live |
 | `device.request` | `id`, `op`, plus op fields | perform one device action on the host |
 | `browser.request` | `id`, `op` (`navigate`, `read`, `click`, `type`), plus op fields | perform one `web.*` action in the host's WebView2 window |
-| `approval.request` | `id`, `title`, `body`, `amount`, `merchant`, `consequence`, `isPayment`, `action` | ask the person |
+| `approval.request` | `id`, `title`, `body`, `amount`, `merchant`, `consequence`, `isPayment`, `action`, `relay?` | ask the person; `relay` carries the A2UI card and the challenge for a phone to answer safely |
 | `session` | `token`, `refresh` | the sidecar rotated the bridge pair; the host persists it |
-| `backend.pair` | `ok`, `error?` | the reply to a backend pairing attempt; never carries a secret |
+| `backend.pair` | `id`, `accepted`, `error?` | whether the engine started the pairing attempt; never carries a secret |
+| `backend.qr` | `link`, `png` | the QR a live pairing shows; the link and the PNG are the session's secret until a phone vouches |
+| `backend.pair.result` | `ok`, `deviceId?`, `householdId?`, `error?` | the pairing finished (a failure names the reason) |
+| `backend.pair.cancel` | `id`, `cancelled` | the pairing attempt was cancelled |
+| `backend.status` | `id?`, `paired`, `deviceId?`, `householdId?`, `online`, `phoneOnline`, `phoneDeviceId?` | the engine's gateway view; a reply when `id` is set, an event otherwise |
+| `gateway.approval.ask` | `id`, `allow`, `reason?`, `phone?` | the phone's answer; `phone` is `{from, approval}` unchanged, absent when there was no phone (`reason: "no-phone"`) |
 | `turn.end` | `id`, `conversationId`, `title`, `answer`, `steps[]`, `chainOk`, `plan[]`, `checkpoints?`, `modelInput?` | the turn finished; `plan` is the steps waiting for approval on a plan-first turn; `checkpoints` is `{complete, missing[]}` when the request named any; `modelInput` is `uia-tree` when a model read the accessibility tree |
 | `conversation.*` | echo `id` plus the payload | replies to the conversation messages above |
 | `memory.list` | `id`, `ok`, `items:[string]` | the memory facts; also the reply to add/delete/clear |
