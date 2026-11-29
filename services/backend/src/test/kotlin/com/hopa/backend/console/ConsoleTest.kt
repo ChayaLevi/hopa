@@ -190,13 +190,14 @@ class ConsoleTest {
         return Fixture(householdId, memberId, accountId, phone, deviceId)
     }
 
-    private fun addDevice(household: String, member: String, platform: String, name: String): String {
+    private fun addDevice(household: String, member: String, platform: String, name: String, seen: Boolean = false): String {
         val device = newDevice()
+        // [seen] stamps `last_seen_at`, so the Overview's six most recent rows
+        // put this device first even when earlier tests left devices behind.
+        val columns = "id, household_id, member_id, platform, name" + if (seen) ", last_seen_at" else ""
+        val values = "?::uuid, ?::uuid, ?::uuid, ?, ?" + if (seen) ", now()" else ""
         db.tenant(household) { connection ->
-            connection.prepareStatement(
-                "insert into devices(id, household_id, member_id, platform, name) " +
-                    "values (?::uuid, ?::uuid, ?::uuid, ?, ?)",
-            ).use {
+            connection.prepareStatement("insert into devices($columns) values ($values)").use {
                 it.setString(1, device)
                 it.setString(2, household)
                 it.setString(3, member)
@@ -944,7 +945,7 @@ class ConsoleTest {
     @Test
     fun `the overview shows the four real stats and the recent devices`() = testApplication {
         val fixture = seedAccountHousehold()
-        addDevice(fixture.householdId, fixture.memberId, "windows", "Desk")
+        addDevice(fixture.householdId, fixture.memberId, "windows", "Desk", seen = true)
         val admin = seedAdminSession()
         application { module(config()) }
 
