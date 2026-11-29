@@ -213,7 +213,11 @@ class RemoteTaskRunner(
         current: AppSettings,
         budgetMs: Long,
     ): Boolean {
-        live.send(BackendReplies.progress(task, deviceId(), "Reading the screen"))
+        // A server-authored `admin.action` answers status-only, so it never
+        // posts a progress note that `relay()` would persist.
+        if (!task.isAdminAction()) {
+            live.send(BackendReplies.progress(task, deviceId(), "Reading the screen"))
+        }
         val result = attempt(task, id, goal, surface, current, budgetMs)
         return sendResult(live, task, result)
     }
@@ -266,7 +270,10 @@ class RemoteTaskRunner(
         val failure = result.error
         if (failure != null) {
             val (code, retryable) = failureFor(failure.code)
-            val message = result.answer.ifBlank { failure.message }.take(200)
+            // A server-authored `admin.action` is status-only even on failure:
+            // the message is the stable code, never `result.answer` or
+            // `failure.message`, which `relay()` would persist as device output.
+            val message = if (task.isAdminAction()) code else result.answer.ifBlank { failure.message }.take(200)
             live.send(BackendReplies.error(task, device, code, message, retryable))
             return true
         }
@@ -276,7 +283,14 @@ class RemoteTaskRunner(
             live.send(BackendReplies.error(task, device, "E_POLICY", APPROVAL_REFUSED, false))
             return true
         }
-        live.send(BackendReplies.result(task, device, result.answer))
+        // A server-authored `admin.action` is status-only: the answer stays in
+        // the run history and notification, never in the reply body `relay()`
+        // would persist.
+        if (task.isAdminAction()) {
+            live.send(BackendReplies.statusOnly(task, device))
+        } else {
+            live.send(BackendReplies.result(task, device, result.answer))
+        }
         return false
     }
 
@@ -325,3 +339,6 @@ class RemoteTaskRunner(
         val plan: RemoteRunPlan,
     )
 }
+
+/** A server-authored console action, answered status-only so no answer text is relayed. */
+private fun BackendEnvelope.isAdminAction(): Boolean = type == "admin.action"

@@ -3,6 +3,7 @@ package com.hopa.app.link.session
 import com.hopa.backend.pairing.BackendCredentials
 import com.hopa.backend.pairing.BackendPairing
 import com.hopa.backend.pairing.BackendPairingFailure
+import com.hopa.backend.pairing.BackendUrls
 import com.hopa.backend.pairing.PairingLink
 import com.hopa.backend.pairing.X25519Keys
 import com.hopa.stores.SettingsRepository
@@ -55,7 +56,8 @@ internal class BackendIdentity(
             accessToken = access,
             refreshToken = refresh,
             expiresAt = "",
-            gatewayUrl = current.backendUrl,
+            // Sign-up stores an HTTP origin; the socket needs `/v1/gateway`.
+            gatewayUrl = BackendUrls.gatewayUrl(current.backendUrl),
         )
     }
 
@@ -78,7 +80,8 @@ internal class BackendIdentity(
                 val merged = refreshed.copy(
                     deviceId = refreshed.deviceId.ifBlank { current.backendDeviceId },
                     householdId = refreshed.householdId.ifBlank { current.backendHouseholdId },
-                    gatewayUrl = current.backendUrl,
+                    // Keep the socket URL: the stored URL may still be an HTTP origin.
+                    gatewayUrl = BackendUrls.gatewayUrl(current.backendUrl),
                 )
                 settings.setBackendAccessToken(merged.accessToken)
                 settings.setBackendRefreshToken(merged.refreshToken)
@@ -93,6 +96,11 @@ internal class BackendIdentity(
     }
 
     private suspend fun persist(credentials: BackendCredentials, privateKey: String) {
+        // Tokens first: the identity write wakes the session, so it must land
+        // with a complete credential.
+        settings.setBackendAccessToken(credentials.accessToken)
+        settings.setBackendRefreshToken(credentials.refreshToken)
+        settings.setBackendPrivateKey(privateKey)
         settings.update {
             it.copy(
                 backendUrl = credentials.gatewayUrl,
@@ -100,8 +108,5 @@ internal class BackendIdentity(
                 backendHouseholdId = credentials.householdId,
             )
         }
-        settings.setBackendAccessToken(credentials.accessToken)
-        settings.setBackendRefreshToken(credentials.refreshToken)
-        settings.setBackendPrivateKey(privateKey)
     }
 }

@@ -77,4 +77,6 @@ data class AppSettings(
      * trap them on the sign-in screen.
      */
     val accountSkipped: Boolean = false,
+    /** The E.164 number this phone signed in with, shown on the Account page. */
+    val backendPhone: String = "",
 )

@@ -5,7 +5,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import android.os.Build
-import androidx.core.content.ContextCompat
 import com.google.firebase.FirebaseApp
 import com.hopa.agent.action.ActionExecutor
 import com.hopa.agent.action.ApprovalPolicy
@@ -412,13 +411,11 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     }
 
     private fun startRunServiceInternal() {
-        val intent = android.content.Intent(context, RunService::class.java)
-        ContextCompat.startForegroundService(context, intent)
+        RunService.start(context)
     }
 
     private fun stopRunServiceInternal() {
-        val intent = android.content.Intent(context, RunService::class.java)
-        runCatching { context.stopService(intent) }
+        RunService.stop(context)
     }
 
     /** The hidden background display: one helper process, one loopback port. */

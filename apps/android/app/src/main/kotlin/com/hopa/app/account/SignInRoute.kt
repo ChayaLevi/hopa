@@ -34,6 +34,8 @@ fun SignInRoute(
     val scope = rememberCoroutineScope()
     LaunchedEffect(state.signedIn) {
         if (state.signedIn) {
+            // The session watches the stored identity itself and opens the
+            // socket when it lands, so this screen only navigates.
             onSignedIn()
         }
     }

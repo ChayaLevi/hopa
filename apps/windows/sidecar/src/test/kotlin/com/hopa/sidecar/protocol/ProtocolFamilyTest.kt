@@ -2,6 +2,7 @@ package com.hopa.sidecar.protocol
 
 import com.hopa.contracts.approval.ApprovalRequest
 import com.hopa.contracts.wire.Action
+import com.hopa.sidecar.backend.GatewayStatus
 import com.hopa.sidecar.capabilities.CapabilitiesSummary
 import com.hopa.sidecar.protocol.Protocol.text
 import com.hopa.sidecar.store.HandoffTask
@@ -22,7 +23,18 @@ class ProtocolFamilyTest {
             "ready" to Protocol.ready(),
             "log" to Protocol.log("hello"),
             "session" to Protocol.session("token", "refresh"),
-            "backend.pair" to Protocol.backendPair(true),
+            "backend.pair" to Protocol.backendPair("pair-1", accepted = true),
+            "backend.status" to Protocol.backendStatus(
+                id = "status-1",
+                status = GatewayStatus(
+                    paired = true,
+                    deviceId = "d1",
+                    householdId = "h1",
+                    online = true,
+                    phoneOnline = true,
+                    phoneDeviceId = "phone-1",
+                ),
+            ),
             "configured" to Protocol.configured("c-1", false, "openai"),
             "turn.end" to Protocol.turnEnd(
                 id = "t-1",
@@ -75,7 +87,7 @@ class ProtocolFamilyTest {
             "browser.request" to Protocol.browserRequest("b-1", "read") {},
         )
 
-        val withoutId = setOf("ready", "log", "session", "backend.pair")
+        val withoutId = setOf("ready", "log", "session")
         for ((type, message) in cases) {
             assertEquals(type, message.text("type"), "$type envelope changed")
             if (type !in withoutId) {

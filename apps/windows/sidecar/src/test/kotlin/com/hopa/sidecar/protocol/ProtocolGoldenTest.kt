@@ -30,7 +30,7 @@ class ProtocolGoldenTest {
             Protocol.deviceRequest("d-1", "observe") {},
             Protocol.browserRequest("b-1", "open") {},
             Protocol.taskRefused("t-1", "task.start", "unsupported"),
-            Protocol.backendPair(true),
+            Protocol.backendPair("pair-1", accepted = true),
             Protocol.turnEnd("r-1", "c-1", "T", "A", emptyList(), chainOk = true),
         )
 
