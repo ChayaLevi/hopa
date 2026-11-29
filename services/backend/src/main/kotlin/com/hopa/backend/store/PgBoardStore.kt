@@ -43,8 +43,11 @@ class PgBoardStore(
         connection.prepareStatement(
             """
             insert into board_ops(household_id, seq, scope, op_id, from_device, member_id,
-                                  key_epoch, body, body_hash, size, created_at)
-            values (?::uuid, ?, ?, ?::uuid, ?::uuid, ?::uuid, ?, ?, ?, ?, ?)
+                                  key_epoch, body, body_hash, size, created_at, actor_permissions)
+            values (?::uuid, ?, ?, ?::uuid, ?::uuid, ?::uuid, ?, ?, ?, ?, ?,
+                    coalesce((select array_agg(p.permission order by p.permission)
+                              from member_permissions p
+                              where p.household_id = ?::uuid and p.member_id = ?::uuid), '{}'))
             """.trimIndent(),
         ).use {
             it.setString(1, householdId)
@@ -58,6 +61,8 @@ class PgBoardStore(
             it.setBytes(9, op.bodyHash)
             it.setInt(10, op.body.size)
             it.setTimestamp(11, timestamp(clock()))
+            it.setString(12, householdId)
+            it.setString(13, op.memberId)
             it.executeUpdate()
         }
         AppendOutcome.Stored(seq, duplicate = false)
@@ -67,7 +72,7 @@ class PgBoardStore(
         db.tenant(householdId) { connection ->
             connection.prepareStatement(
                 """
-                select seq, scope, op_id, from_device, member_id, key_epoch, body, created_at
+                select seq, scope, op_id, from_device, member_id, key_epoch, body, created_at, actor_permissions
                 from board_ops
                 where household_id = ?::uuid and scope = ? and seq > ?
                 order by seq
@@ -91,6 +96,7 @@ class PgBoardStore(
                                     keyEpoch = rows.getInt(6),
                                     body = rows.getBytes(7),
                                     createdAt = rows.getTimestamp(8).time,
+                                    actorPermissions = (rows.getArray(9).array as Array<*>).map { it as String },
                                 ),
                             )
                         }

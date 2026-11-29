@@ -18,13 +18,17 @@ import java.util.Base64
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
 
-/** One op as a device pulls it: the server-attested actor and the ciphertext it never read. */
+/**
+ * One op as a device pulls it: the server-attested actor, the author's permissions when it was
+ * appended, and the ciphertext the server never read.
+ */
 @Serializable
 internal class BoardOpView(
     val seq: Long,
     val opId: String,
     val fromDevice: String,
     val memberId: String,
+    val actorPermissions: List<String>,
     val at: String,
     val keyEpoch: Int,
     val ct: String,
@@ -97,6 +101,7 @@ private fun view(op: BoardOp) = BoardOpView(
     opId = op.opId,
     fromDevice = op.fromDevice,
     memberId = op.memberId,
+    actorPermissions = op.actorPermissions,
     at = Instant.ofEpochMilli(op.createdAt).toString(),
     keyEpoch = op.keyEpoch,
     ct = Base64.getEncoder().encodeToString(op.body),

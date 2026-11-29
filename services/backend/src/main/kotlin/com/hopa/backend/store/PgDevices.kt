@@ -5,13 +5,14 @@ import com.hopa.backend.tasks.DeviceDirectory
 import java.sql.Timestamp
 import java.time.Instant
 
-/** One device as the inventory lists it. */
+/** One device as the inventory lists it; [memberId] only in the household's own listing. */
 data class DeviceRow(
     val id: String,
     val platform: String,
     val name: String,
     val lastSeenAt: String? = null,
     val revokedAt: String? = null,
+    val memberId: String? = null,
 )
 
 /** Listing and revocation are SQL-backed; the gateway's [DeviceDirectory] stays read-only. */
@@ -109,7 +110,7 @@ class PgDevices(private val db: Database) : DeviceDirectory, DeviceInventory {
     override fun list(householdId: String): List<DeviceRow> =
         db.tenant(householdId) { connection ->
             connection.prepareStatement(
-                "select id, platform, name, last_seen_at, revoked_at from devices " +
+                "select id, platform, name, last_seen_at, revoked_at, member_id from devices " +
                     "where household_id = ?::uuid order by created_at, id",
             ).use {
                 it.setString(1, householdId)
@@ -123,6 +124,7 @@ class PgDevices(private val db: Database) : DeviceDirectory, DeviceInventory {
                                     name = rows.getString(3),
                                     lastSeenAt = rows.getTimestamp(4)?.toInstant()?.toString(),
                                     revokedAt = rows.getTimestamp(5)?.toInstant()?.toString(),
+                                    memberId = rows.getString(6),
                                 ),
                             )
                         }

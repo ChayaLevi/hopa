@@ -692,7 +692,9 @@ paths:
       description: |
         Every device in the caller's household, revoked ones included, ordered by
         creation time then id. `current` marks the device whose token made the
-        call. Another household's devices never appear.
+        call, and `memberId` the member it belongs to (a holder of `board.private`
+        wraps the private key for the devices of the members who hold it, ADR-0033
+        Amendment 3). Another household's devices never appear.
       security:
         - bearerAuth: []
       responses:
@@ -704,9 +706,10 @@ paths:
                 type: array
                 items:
                   type: object
-                  required: [id, platform, name, current]
+                  required: [id, memberId, platform, name, current]
                   properties:
                     id: { type: string, format: uuid }
+                    memberId: { type: string, format: uuid }
                     platform: { type: string, enum: [android, windows] }
                     name: { type: string }
                     lastSeenAt: { type: string, format: date-time, nullable: true }
@@ -976,7 +979,9 @@ paths:
         The household's encrypted board ops in one scope with a seq above `after`,
         oldest first, at most `limit` (and never more than 500) per page. `fromDevice`
         and `memberId` are attested by the server from the appending device's token
-        (ADR-0033 D12); `ct` is the ciphertext the server never read. Seqs are shared
+        (ADR-0033 D12), and `actorPermissions` is that member's permission set when
+        the op was appended (Amendment 3), which clients check the author's rights
+        against; `ct` is the ciphertext the server never read. Seqs are shared
         by both scopes, so a device reading only `shared` sees gaps. `private` needs
         the current private-scope key on this device, otherwise 403 `E_SCOPE`.
       security:
@@ -1009,12 +1014,16 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [seq, opId, fromDevice, memberId, at, keyEpoch, ct]
+                      required: [seq, opId, fromDevice, memberId, actorPermissions, at, keyEpoch, ct]
                       properties:
                         seq: { type: integer, format: int64, minimum: 1 }
                         opId: { type: string, format: uuid }
                         fromDevice: { type: string, format: uuid }
                         memberId: { type: string, format: uuid }
+                        actorPermissions:
+                          type: array
+                          description: The author's permissions when the op was appended, sorted.
+                          items: { $ref: "#/components/schemas/Permission" }
                         at: { type: string, format: date-time, description: When the server stored the op. }
                         keyEpoch: { type: integer, minimum: 0 }
                         ct: { type: string, format: byte, description: "Base64 of IV(12) || ciphertext || tag(16)." }
