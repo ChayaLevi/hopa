@@ -76,6 +76,7 @@ class BoardRuntime(
         devicePrivateKey: ByteArray,
         token: suspend () -> String,
         scope: CoroutineScope,
+        alertLoop: Boolean = true,
     ) {
         val boardLink = BoardLink(OkHttpBoardHttp(BackendUrls.httpBase(gatewayUrl), token), send = link::send)
         link.onBoard = boardLink::receive
@@ -124,7 +125,7 @@ class BoardRuntime(
         board.attach()
         use(board, alertClock)
         board.run(scope)
-        alertClock.run(scope)
+        if (alertLoop) alertClock.run(scope)
         scope.launch {
             var wasLive = false
             link.state.collect { state ->

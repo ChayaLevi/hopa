@@ -66,7 +66,7 @@ class BoardProtocolTest {
         return runBlocking {
             withTimeout(5_000) {
                 while (true) {
-                    frames.firstOrNull { it.text("id") == id }?.let { return@withTimeout it }
+                    synchronized(frames) { frames.firstOrNull { it.text("id") == id } }?.let { return@withTimeout it }
                     delay(10)
                 }
                 @Suppress("UNREACHABLE_CODE")
@@ -171,7 +171,7 @@ class BoardProtocolTest {
         assertEquals(before, frames.size)
         assertTrue(rig.keys.loaded)
         assertEquals(3, rig.keys.currentPrivate()!!.first)
-        assertTrue(logs.none { keyB64 in it })
+        assertTrue(synchronized(logs) { logs.none { keyB64 in it } })
     }
 
     @Test
@@ -188,6 +188,6 @@ class BoardProtocolTest {
         )
         val snoozed = request("alert.snooze", "a-4", mapOf("key" to JsonPrimitive("nope:2026-11-29.confirm:a1")))
         assertEquals("alert.answered", snoozed.text("type"))
-        assertTrue(frames.any { it.text("type") == "alert.cancel" })
+        assertTrue(synchronized(frames) { frames.any { it.text("type") == "alert.cancel" } })
     }
 }

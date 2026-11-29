@@ -91,10 +91,12 @@ class AlertClock(
             val routed = AlertRouting.route(due, local.quietHours, now, zone)
             var keys = local.shownAlerts
             for (alert in routed.send.flatMap { it.alerts }) {
-                // A newer attempt of the same reminder replaces the older toast.
-                keys.filter { it.substringBeforeLast(':') == alert.reminderKey }.forEach { cancelled += it }
+                // A newer attempt of the same reminder replaces the older toast. The older key leaves
+                // the shown set: DueAlerts counts everything before the newest shown attempt as covered.
+                val replaced = keys.filter { it.substringBeforeLast(':') == alert.reminderKey }
+                cancelled += replaced
                 shown += render(alert, view)
-                keys = keys + alert.key
+                keys = keys - replaced.toSet() + alert.key
             }
             val plan = engine.plan(now - WITHDRAW_WINDOW_MS, now + 1, settings(), local.snoozes)
             val gone = DueAlerts.withdrawn(keys, plan)

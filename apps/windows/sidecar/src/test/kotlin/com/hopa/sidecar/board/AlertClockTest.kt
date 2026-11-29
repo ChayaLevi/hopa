@@ -88,6 +88,11 @@ class AlertClockTest {
         val (shown, cancelled) = clock.tick()
         assertEquals(listOf("pickup:2026-11-29.confirm:a2"), shown)
         assertEquals(listOf("pickup:2026-11-29.confirm:a1"), cancelled)
+
+        // The next attempt cancels only the toast it replaces, and a2 is not shown again.
+        rig.now = at("2026-11-29T13:50:00.000Z")
+        assertEquals(listOf("pickup:2026-11-29.confirm:a3") to listOf("pickup:2026-11-29.confirm:a2"), clock.tick())
+        assertEquals(emptyList<String>() to emptyList<String>(), clock.tick())
     }
 
     @Test
