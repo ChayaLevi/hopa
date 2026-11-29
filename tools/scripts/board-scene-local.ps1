@@ -96,8 +96,10 @@ if (-not $SkipBuild) {
 }
 $exe = $null
 if (-not $Unattended) {
+    # The newest build: an older target framework's folder may still hold a build without the board.
     $exe = Get-ChildItem (Join-Path $root "apps/windows/Hopa.Windows/bin/Debug") -Recurse -Filter "Hopa.Windows.exe" |
-        Select-Object -First 1
+        Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    Say "Window: $($exe.FullName)" DarkGray
     if ($null -eq $exe) { throw "Hopa.Windows.exe is not built; run without -SkipBuild" }
 }
 
