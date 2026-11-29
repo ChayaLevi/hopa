@@ -3,7 +3,7 @@
 The family board is one household's shared list of tasks, events and shopping,
 kept as an **append-only log of encrypted operations**. The server orders and
 relays the ops; it never reads them. Every device replays the ops it may read,
-in order, through the same pure reducer (`core/family`), so they all reach the
+in order, through the same pure reducer (`core/board`), so they all reach the
 same state. The decisions are in
 [ADR-0033](../decisions/0033-family-board-encrypted-op-log.md); this page shows
 how the backend serves them.
