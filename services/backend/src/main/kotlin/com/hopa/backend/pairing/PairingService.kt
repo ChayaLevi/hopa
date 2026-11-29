@@ -3,6 +3,7 @@ package com.hopa.backend.pairing
 import com.hopa.backend.http.RateLimiter
 import com.hopa.backend.members.FounderPermissions
 import com.hopa.backend.store.Database
+import java.sql.Connection
 import java.sql.Timestamp
 import java.time.Instant
 import java.util.Base64
@@ -68,7 +69,7 @@ class PairingService(
                 return PairingOutcome.Refused("E_SCHEMA", "unknown household")
             }
         }
-        val member = UUID.randomUUID().toString()
+        val founder = UUID.randomUUID().toString()
         val session = Tokens.mint()
         val expiresAt = clock() + SESSION_MS
 
@@ -80,14 +81,17 @@ class PairingService(
                     it.executeUpdate()
                 }
             }
-            connection.prepareStatement(
-                "insert into members(id, household_id, role, display_name) " +
-                    "values (?::uuid, ?::uuid, 'owner', ?)",
-            ).use {
-                it.setString(1, member)
-                it.setString(2, household)
-                it.setString(3, memberName)
-                it.executeUpdate()
+            // A device minted into an existing household joins that household's
+            // owner member; a household of one per device would split the group.
+            // Only a household with no owner yet gets a member here.
+            val member = if (householdId == null) {
+                insertOwner(connection, household, founder, memberName)
+                founder
+            } else {
+                ownerOf(connection, household) ?: run {
+                    insertOwner(connection, household, founder, memberName)
+                    founder
+                }
             }
             if (householdId == null) FounderPermissions.grant(connection, household, member)
             connection.prepareStatement(
@@ -218,6 +222,33 @@ class PairingService(
         value.length > MAX_NAME -> "$label is longer than $MAX_NAME characters"
         else -> null
     }
+
+    /** Inserts the household's owner member. */
+    private fun insertOwner(connection: Connection, household: String, member: String, name: String) {
+        connection.prepareStatement(
+            "insert into members(id, household_id, role, display_name) " +
+                "values (?::uuid, ?::uuid, 'owner', ?)",
+        ).use {
+            it.setString(1, member)
+            it.setString(2, household)
+            it.setString(3, name)
+            it.executeUpdate()
+        }
+    }
+
+    /**
+     * The household's first owner member, under the caller's tenant setting.
+     * Ordered by `created_at, id` so an older roster without a founder still
+     * resolves deterministically.
+     */
+    private fun ownerOf(connection: Connection, household: String): String? =
+        connection.prepareStatement(
+            "select id from members where household_id = ?::uuid and role = 'owner' " +
+                "order by created_at, id limit 1",
+        ).use {
+            it.setString(1, household)
+            it.executeQuery().use { rows -> if (rows.next()) rows.getString(1) else null }
+        }
 
     private fun decodeKey(value: String): ByteArray? =
         try {
