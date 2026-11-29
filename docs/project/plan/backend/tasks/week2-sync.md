@@ -1,0 +1,88 @@
+# Sync v0: the per-member op log
+
+> Week 2 backend slice, part of [#32](https://github.com/agents-demo/hopa/issues/32)
+> Phase 2. Written before the client work so the wire shape is fixed once.
+
+**Goal.** Two devices of one household member — a phone and a PC — exchange
+conversation turns through the backend without any plaintext leaving either
+device. The server appends sealed ops to a log, hands out seqs and serves them
+back after a client-owned cursor. Merge and rendering stay on the clients; the
+server only orders.
+
+## Tables (`V10__sync.sql`)
+
+`sync_heads(household_id uuid pk, last_seq bigint >= 0)` is the household's seq
+allocator. An append locks the row (inserting it at 0 when missing), takes the
+next seq and updates it in the same tenant transaction, so one household's seqs
+have no gap and no duplicate.
+
+`sync_ops` holds one row per op, with `pk (household_id, seq)` and
+`unique (household_id, op_id)`:
+
+| column | type | meaning |
+|---|---|---|
+| `household_id`, `seq` | uuid, bigint | tenant and server order |
+| `op_id` | text | client-chosen id, unique per household |
+| `kind` | text | `thread.upsert` or `turn.append` |
+| `thread_id` | text | client thread id (`c-…`) |
+| `turn_id` | text null | client turn id (`m-…`), only on `turn.append` |
+| `from_device`, `member_id` | uuid | server-attested actor |
+| `body` | bytea | AES-GCM ciphertext the server never reads |
+| `body_hash` | bytea | SHA-256 of `body`, for replay checks |
+| `size`, `client_at` | int, bigint | ciphertext length and the author's clock |
+| `created_at` | timestamptz | the server's clock, the merge's authority |
+
+`op_id`, `thread_id` and `turn_id` are `text` on purpose: they are client ids
+(`c-…`, `m-…`), not UUIDs. A partial unique index on
+`(household_id, thread_id, turn_id) where kind = 'turn.append'` stores a turn
+once per thread; a violation is answered `E_CONFLICT`, never a 500.
+`(household_id, member_id, seq)` serves the pull. Both tables enable and **force**
+row level security with the board's household policy, and the log is append-only:
+the app role gets `select, insert` on `sync_ops` and no `update` or `delete`.
+
+## Op kinds and sealed payloads
+
+`ct` is AES-256-GCM over canonical JSON under the household key (ADR-0026):
+`IV(12) || ciphertext || tag(16)`, so the minimum is 28 bytes. The server treats
+it as opaque; it stores the hash and size only to dedupe and bound.
+
+| kind | `turn_id` | plaintext (canonical JSON) |
+|---|---|---|
+| `thread.upsert` | absent | `{"id":"c-…","title":"…","titleAt":0,"created":0,"updated":0,"deletedAt":0}` |
+| `turn.append` | `m-…` | `{"id":"m-…","role":"user\|assistant","text":"…","at":0}` |
+
+A `thread.upsert` carries the thread's current metadata and supersedes the
+previous one; a turn is immutable and lands once per thread.
+
+## Cursor rule
+
+The cursor is **client-owned**: `GET /v1/sync/ops?after=<seq>&limit=<n>`, with
+no server cursor table. Each device stores the last seq it applied and passes it
+as `after`; `after=0` reads from the start. The seq belongs to the household, so
+a member sees gaps where another member appended.
+
+## Merge rule
+
+Server `seq` order is authoritative and the log is append-only. `clientAt` is
+advisory — shown in the UI and usable by a client for its own tie-breaks — and
+never orders ops on the server, so a clock-skewed device cannot insert an op
+before one already stored.
+
+## Tombstones
+
+`thread.upsert` with `deletedAt > 0` is final in v0: a deleted thread stays
+deleted and there is no restore. Deleting a thread does not delete its turns;
+clients drop them locally and stop appending to the thread.
+
+## Limits
+
+- 100 ops per push, whole batch refused (`E_SCHEMA`) before any write if one op is bad
+- 64 KiB ciphertext per op, 28 bytes minimum (IV + tag)
+- 256 KiB request body
+- pull page 1..200 ops, default and cap 200
+
+## Out of scope in v0
+
+attachments, pins, archive, shared household threads (the log is per member) and
+push wake. No server-side merge, no compaction, no per-op ACL beyond the tenant
+and member scoping.

@@ -45,8 +45,11 @@ import com.hopa.backend.store.DbProbe
 import com.hopa.backend.store.PgBoardStore
 import com.hopa.backend.store.PgDevices
 import com.hopa.backend.store.PgMemberStore
+import com.hopa.backend.store.PgSyncStore
 import com.hopa.backend.store.PgTaskStore
 import com.hopa.backend.store.PostgresProbe
+import com.hopa.backend.sync.InMemorySyncStore
+import com.hopa.backend.sync.syncRoutes
 import com.hopa.backend.tasks.DeviceDirectory
 import com.hopa.backend.tasks.InMemoryTaskStore
 import com.hopa.backend.tasks.TaskStore
@@ -85,6 +88,7 @@ fun Application.module(config: ServerConfig) {
     consoleRoutes(config)
     traceRoutes(config)
     boardRoutes(config)
+    syncRoutes(config)
     scopeKeyRoutes(config)
     memberRoutes(config)
     gatewayRoutes(config)
@@ -203,6 +207,7 @@ fun main() {
         tokenIssuer = tokens,
         tasks = database?.let { PgTaskStore(it) } ?: InMemoryTaskStore(),
         boardStore = database?.let { PgBoardStore(it) } ?: InMemoryBoardStore(),
+        syncStore = database?.let { PgSyncStore(it) } ?: InMemorySyncStore(),
         members = database?.let { PgMemberStore(it) } ?: MemberStore.Empty,
         push = push,
         traces = traceStore ?: TraceRecorder.None,
