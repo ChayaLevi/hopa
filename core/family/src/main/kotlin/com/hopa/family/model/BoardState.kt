@@ -93,12 +93,3 @@ data class Member(
     /** Holds `board.private` in this roster (today's rights; an op is judged by its attested ones). */
     val holdsPrivate: Boolean get() = Permissions.BOARD_PRIVATE in permissions
 }
-
-/** The group permissions the server knows (D17). */
-object Permissions {
-    /** Read and write the private scope and hold its key. */
-    const val BOARD_PRIVATE = "board.private"
-
-    /** Change the members' permissions. */
-    const val GROUP_MANAGE = "group.manage"
-}
