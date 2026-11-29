@@ -15,7 +15,7 @@ import java.sql.Connection
  * household transaction, so the policies decide what this store can see: a
  * member of another household reads as absent.
  *
- * A change takes the household's member lock, then the `parents` wrap lock
+ * A change takes the household's member lock, then the `private` wrap lock
  * that [PgBoardStore.writeWrap] takes. So two managers cannot both step down,
  * and a wrap for a member losing [Permissions.BOARD_PRIVATE] is either written
  * before the drop (and dropped with it) or refused after it.
@@ -43,7 +43,7 @@ class PgMemberStore(private val db: Database) : MemberStore {
 
     override fun change(householdId: String, change: PermissionChange): PermissionOutcome = db.tenant(householdId) { connection ->
         AdvisoryLocks.members(connection, householdId)
-        AdvisoryLocks.scopeKeyWraps(connection, householdId, BoardScopes.PARENTS)
+        AdvisoryLocks.scopeKeyWraps(connection, householdId, BoardScopes.PRIVATE)
         val target = permissionsOf(connection, change.memberId)
         val snapshot = PermissionSnapshot(
             caller = permissionsOf(connection, change.callerMemberId).orEmpty(),
@@ -53,7 +53,7 @@ class PgMemberStore(private val db: Database) : MemberStore {
         PermissionRules.decide(change, snapshot)?.let { return@tenant PermissionOutcome.Refused(it) }
         replace(connection, householdId, change.memberId, change.permissions)
         val lostPrivate = if (Permissions.BOARD_PRIVATE in target!! && Permissions.BOARD_PRIVATE !in change.permissions) {
-            dropParentsWraps(connection, householdId, change.memberId)
+            dropPrivateWraps(connection, householdId, change.memberId)
         } else {
             emptyList()
         }
@@ -109,8 +109,8 @@ class PgMemberStore(private val db: Database) : MemberStore {
         }
     }
 
-    /** Drops the `parents` wraps of all the member's devices; returns those devices. */
-    private fun dropParentsWraps(connection: Connection, householdId: String, memberId: String): List<String> {
+    /** Drops the `private` wraps of all the member's devices; returns those devices. */
+    private fun dropPrivateWraps(connection: Connection, householdId: String, memberId: String): List<String> {
         connection.prepareStatement(
             """
             delete from scope_key_wraps
@@ -119,7 +119,7 @@ class PgMemberStore(private val db: Database) : MemberStore {
             """.trimIndent(),
         ).use {
             it.setString(1, householdId)
-            it.setString(2, BoardScopes.PARENTS)
+            it.setString(2, BoardScopes.PRIVATE)
             it.setString(3, memberId)
             it.executeUpdate()
         }

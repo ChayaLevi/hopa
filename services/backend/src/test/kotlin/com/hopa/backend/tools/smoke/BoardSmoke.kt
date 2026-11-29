@@ -25,7 +25,7 @@ import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
 
 /**
- * The family board smoke run (B4.7): N `family` ops appended over a real
+ * The board smoke run (B4.7): N `shared` ops appended over a real
  * gateway socket, then pulled back over HTTP, against a deployed instance.
  * Reports p50 and p95 of the append round-trip (op sent to ack received) and
  * of one pull page. The op bodies are random bytes: the server cannot tell
@@ -54,7 +54,7 @@ object BoardSmoke {
                 Json.parseToJsonElement(response.bodyAsText()).jsonObject
             }
 
-            val start = json("/v1/board/head")["heads"]!!.jsonObject["family"]?.jsonPrimitive?.long ?: 0L
+            val start = json("/v1/board/head")["heads"]!!.jsonObject["shared"]?.jsonPrimitive?.long ?: 0L
             val device = FakeDevice("board-smoke", token)
             device.connect(http, base.replaceFirst("http", "ws") + "/v1/gateway")
             device.send(hello())
@@ -77,7 +77,7 @@ object BoardSmoke {
             var pulled = 0
             do {
                 val sent = System.nanoTime()
-                val page = json("/v1/board/ops?scope=family&after=$after&limit=$pageSize")
+                val page = json("/v1/board/ops?scope=shared&after=$after&limit=$pageSize")
                 pullMs += (System.nanoTime() - sent) / 1_000_000
                 val seqs = page["ops"]!!.jsonArray.map { it.jsonObject["seq"]!!.jsonPrimitive.long }
                 pulled += seqs.size
@@ -115,7 +115,7 @@ object BoardSmoke {
         type = "board.op",
         ts = System.currentTimeMillis(),
         body = buildJsonObject {
-            put("scope", "family")
+            put("scope", "shared")
             put("ct", Base64.getEncoder().encodeToString(Random.nextBytes(256)))
             put("keyEpoch", 0)
         },

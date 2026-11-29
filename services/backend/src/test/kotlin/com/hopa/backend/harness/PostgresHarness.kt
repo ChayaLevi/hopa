@@ -160,7 +160,7 @@ fun seedHousehold(db: Database, household: String, device: String, member: Strin
 
 /**
  * Adds a member with one device to an existing household. Multi-member
- * households and family roles are seeded here, never through a production
+ * households and permissions are seeded here, never through a production
  * route (O2: no members or roles write API in this work).
  */
 fun seedMember(db: Database, household: String, member: String, device: String, permissions: Set<String> = emptySet()) {

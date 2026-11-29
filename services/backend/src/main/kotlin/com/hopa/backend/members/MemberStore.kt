@@ -10,7 +10,7 @@ interface MemberStore {
     /**
      * Applies [change] when [PermissionRules] allow it. The rules are checked on a
      * snapshot read in the same transaction as the write, serialized per
-     * household. When the member loses [Permissions.BOARD_PRIVATE], the `parents`
+     * household. When the member loses [Permissions.BOARD_PRIVATE], the `private`
      * wraps of all their devices go in the same transaction.
      */
     fun change(householdId: String, change: PermissionChange): PermissionOutcome

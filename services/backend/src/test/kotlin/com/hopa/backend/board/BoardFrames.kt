@@ -29,7 +29,7 @@ object BoardFrames {
 
     fun op(
         scope: String,
-        keyEpoch: Int = if (scope == BoardScopes.FAMILY) 0 else 1,
+        keyEpoch: Int = if (scope == BoardScopes.SHARED) 0 else 1,
         ct: ByteArray = ciphertext(),
         opId: String = UUID.randomUUID().toString(),
         trace: String? = null,

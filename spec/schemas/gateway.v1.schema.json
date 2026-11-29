@@ -114,8 +114,8 @@
   ],
   "$defs": {
     "boardScope": {
-      "enum": ["family", "parents"],
-      "description": "family is read with the household key; parents only by a device holding the parents key at the current epoch (ADR-0033)."
+      "enum": ["shared", "private"],
+      "description": "shared is read with the household key; private only by a device holding the private-scope key at the current epoch (ADR-0033)."
     },
     "boardOp": {
       "type": "object",
@@ -133,7 +133,7 @@
         "keyEpoch": {
           "type": "integer",
           "minimum": 0,
-          "description": "0 for family (the household key has no epochs in v1); the current parents epoch for parents."
+          "description": "0 for shared (the household key has no epochs in v1); the current private-scope epoch for private."
         }
       }
     },

@@ -163,7 +163,7 @@ class PgDevices(private val db: Database) : DeviceDirectory, DeviceInventory {
 
     /**
      * Every effect of a revoke commits together: the device row, its access
-     * tokens, its refresh family, its household key wrap and its family board
+     * tokens, its refresh family, its household key wrap and its board
      * scope-key wraps (ADR-0033). The first read is
      * also the tenancy check; row-level security hides another household's id.
      */

@@ -2,7 +2,7 @@ package com.hopa.backend.board
 
 /**
  * The household's board log. Every call is scoped to one household; the
- * scope rule (who may read `parents`) lives in [BoardService], not here.
+ * scope rule (who may read `private`) lives in [BoardService], not here.
  */
 interface BoardStore {
     /**

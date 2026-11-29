@@ -2,7 +2,7 @@ package com.hopa.backend.store
 
 import com.hopa.backend.board.BoardHouseholds
 import com.hopa.backend.board.BoardHouseholds.MANAGER
-import com.hopa.backend.board.BoardHouseholds.PARENT
+import com.hopa.backend.board.BoardHouseholds.HOLDER
 import com.hopa.backend.board.BoardScopes
 import com.hopa.backend.board.WrapRequest
 import com.hopa.backend.harness.PostgresHarness
@@ -38,18 +38,18 @@ class PgMemberStoreTest {
     @Test
     fun `two managers stepping down at once leave exactly one manager`() {
         repeat(10) {
-            val (mom, dad) = BoardHouseholds.seed(listOf(MANAGER, MANAGER))
+            val (ana, ben) = BoardHouseholds.seed(listOf(MANAGER, MANAGER))
             val keep = setOf(Permissions.BOARD_PRIVATE)
 
             val (a, b) = together(
-                { members.change(mom.householdId, PermissionChange(mom.memberId, mom.memberId, keep)) },
-                { members.change(dad.householdId, PermissionChange(dad.memberId, dad.memberId, keep)) },
+                { members.change(ana.householdId, PermissionChange(ana.memberId, ana.memberId, keep)) },
+                { members.change(ben.householdId, PermissionChange(ben.memberId, ben.memberId, keep)) },
             )
 
             assertEquals(1, listOf(a, b).count { it is PermissionOutcome.Changed })
             val refused = listOf(a, b).filterIsInstance<PermissionOutcome.Refused>().single()
             assertEquals("E_CONFLICT", refused.error.code)
-            val managers = members.list(mom.householdId).count { Permissions.GROUP_MANAGE in it.permissions }
+            val managers = members.list(ana.householdId).count { Permissions.GROUP_MANAGE in it.permissions }
             assertEquals(1, managers)
         }
     }
@@ -57,20 +57,20 @@ class PgMemberStoreTest {
     @Test
     fun `a wrap racing the loss of board private never outlives it`() {
         repeat(10) {
-            val (mom, dad) = BoardHouseholds.seed(listOf(MANAGER, PARENT))
-            board.putWrap(mom.householdId, BoardScopes.PARENTS, 1, mom.deviceId, ByteArray(60), mom.deviceId)
+            val (ana, ben) = BoardHouseholds.seed(listOf(MANAGER, HOLDER))
+            board.putWrap(ana.householdId, BoardScopes.PRIVATE, 1, ana.deviceId, ByteArray(60), ana.deviceId)
 
             together(
                 {
                     board.writeWrap(
-                        mom.householdId,
-                        WrapRequest(BoardScopes.PARENTS, mom.deviceId, dad.deviceId, 1, ByteArray(60)),
+                        ana.householdId,
+                        WrapRequest(BoardScopes.PRIVATE, ana.deviceId, ben.deviceId, 1, ByteArray(60)),
                     )
                 },
-                { members.change(mom.householdId, PermissionChange(mom.memberId, dad.memberId, emptySet())) },
+                { members.change(ana.householdId, PermissionChange(ana.memberId, ben.memberId, emptySet())) },
             )
 
-            assertEquals(null, board.heldEpoch(dad.householdId, dad.deviceId, BoardScopes.PARENTS))
+            assertEquals(null, board.heldEpoch(ben.householdId, ben.deviceId, BoardScopes.PRIVATE))
         }
     }
 }

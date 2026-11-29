@@ -3,9 +3,9 @@ package com.hopa.backend.members
 import com.hopa.backend.ServerConfig
 import com.hopa.backend.auth.DeviceIdentity
 import com.hopa.backend.board.BoardHouseholds
-import com.hopa.backend.board.BoardHouseholds.CHILD
+import com.hopa.backend.board.BoardHouseholds.MEMBER
 import com.hopa.backend.board.BoardHouseholds.MANAGER
-import com.hopa.backend.board.BoardHouseholds.PARENT
+import com.hopa.backend.board.BoardHouseholds.HOLDER
 import com.hopa.backend.harness.MapAuth
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.module
@@ -68,11 +68,11 @@ class MemberHttpTest {
 
     @Test
     fun `any device lists its own group's members with their permissions`() = testApplication {
-        val (mom, dad, kid) = BoardHouseholds.seed(listOf(MANAGER, PARENT, CHILD))
+        val (ana, ben, dan) = BoardHouseholds.seed(listOf(MANAGER, HOLDER, MEMBER))
         val other = BoardHouseholds.seed(listOf(MANAGER))
-        application { module(config(listOf(mom, dad, kid), other)) }
+        application { module(config(listOf(ana, ben, dan), other)) }
 
-        val response = client.membersOf(kid)
+        val response = client.membersOf(dan)
 
         assertEquals(HttpStatusCode.OK, response.status)
         val members = response.json()["members"]!!.jsonArray.map { it.jsonObject }
@@ -80,52 +80,52 @@ class MemberHttpTest {
         assertFalse(members.any { it["hasAccount"]!!.jsonPrimitive.boolean }, "seeded members have no account")
         assertEquals(
             mapOf(
-                mom.memberId to listOf("board.private", "group.manage"),
-                dad.memberId to listOf("board.private"),
-                kid.memberId to emptyList(),
+                ana.memberId to listOf("board.private", "group.manage"),
+                ben.memberId to listOf("board.private"),
+                dan.memberId to emptyList(),
             ),
-            client.permissionsSeenBy(kid),
+            client.permissionsSeenBy(dan),
         )
         assertFalse(response.bodyAsText().contains(other.single().memberId), "never another group's member")
     }
 
     @Test
     fun `a manager sets a member's permissions and gets the member back`() = testApplication {
-        val family = BoardHouseholds.seed(listOf(MANAGER, PARENT, CHILD))
-        val (mom, _, kid) = family
-        application { module(config(family)) }
+        val group = BoardHouseholds.seed(listOf(MANAGER, HOLDER, MEMBER))
+        val (ana, _, dan) = group
+        application { module(config(group)) }
 
-        val response = client.setPermissions(mom, kid.memberId, """{"permissions":["board.private"]}""")
+        val response = client.setPermissions(ana, dan.memberId, """{"permissions":["board.private"]}""")
 
         assertEquals(HttpStatusCode.OK, response.status)
         val body = response.json()
-        assertEquals(kid.memberId, body["id"]!!.jsonPrimitive.content)
+        assertEquals(dan.memberId, body["id"]!!.jsonPrimitive.content)
         assertEquals(listOf("board.private"), body["permissions"]!!.jsonArray.map { it.jsonPrimitive.content })
-        assertEquals(listOf("board.private"), client.permissionsSeenBy(kid)[kid.memberId])
+        assertEquals(listOf("board.private"), client.permissionsSeenBy(dan)[dan.memberId])
     }
 
     @Test
     fun `only a member who manages the group changes permissions`() = testApplication {
-        val family = BoardHouseholds.seed(listOf(MANAGER, PARENT, CHILD))
-        val (_, dad, kid) = family
-        application { module(config(family)) }
+        val group = BoardHouseholds.seed(listOf(MANAGER, HOLDER, MEMBER))
+        val (_, ben, dan) = group
+        application { module(config(group)) }
 
-        val byParent = client.setPermissions(dad, kid.memberId, """{"permissions":["board.private"]}""")
-        val bySelf = client.setPermissions(kid, kid.memberId, """{"permissions":["group.manage"]}""")
+        val byHolder = client.setPermissions(ben, dan.memberId, """{"permissions":["board.private"]}""")
+        val bySelf = client.setPermissions(dan, dan.memberId, """{"permissions":["group.manage"]}""")
 
-        assertEquals(HttpStatusCode.Forbidden, byParent.status)
-        assertEquals("E_SCOPE", byParent.code())
+        assertEquals(HttpStatusCode.Forbidden, byHolder.status)
+        assertEquals("E_SCOPE", byHolder.code())
         assertEquals(HttpStatusCode.Forbidden, bySelf.status)
-        assertEquals(emptyList<String>(), client.permissionsSeenBy(kid)[kid.memberId])
+        assertEquals(emptyList<String>(), client.permissionsSeenBy(dan)[dan.memberId])
     }
 
     @Test
     fun `a member of another group is not found and stays unchanged`() = testApplication {
-        val family = BoardHouseholds.seed(listOf(MANAGER, CHILD))
-        val other = BoardHouseholds.seed(listOf(MANAGER, CHILD))
-        application { module(config(family, other)) }
+        val group = BoardHouseholds.seed(listOf(MANAGER, MEMBER))
+        val other = BoardHouseholds.seed(listOf(MANAGER, MEMBER))
+        application { module(config(group, other)) }
 
-        val response = client.setPermissions(family[0], other[1].memberId, """{"permissions":["group.manage"]}""")
+        val response = client.setPermissions(group[0], other[1].memberId, """{"permissions":["group.manage"]}""")
 
         assertEquals(HttpStatusCode.NotFound, response.status)
         assertEquals("E_TENANT", response.code())
@@ -134,15 +134,15 @@ class MemberHttpTest {
 
     @Test
     fun `malformed requests are E_SCHEMA and a missing token is E_AUTH`() = testApplication {
-        val family = BoardHouseholds.seed(listOf(MANAGER, CHILD))
-        val (mom, kid) = family
-        application { module(config(family)) }
+        val group = BoardHouseholds.seed(listOf(MANAGER, MEMBER))
+        val (ana, dan) = group
+        application { module(config(group)) }
 
         val answers = listOf(
-            client.setPermissions(mom, kid.memberId, """{"permissions":["parent"]}"""),
-            client.setPermissions(mom, kid.memberId, """{"permissions":["board.private","board.private"]}"""),
-            client.setPermissions(mom, "not-a-uuid", """{"permissions":[]}"""),
-            client.setPermissions(mom, kid.memberId, """{}"""),
+            client.setPermissions(ana, dan.memberId, """{"permissions":["holder"]}"""),
+            client.setPermissions(ana, dan.memberId, """{"permissions":["board.private","board.private"]}"""),
+            client.setPermissions(ana, "not-a-uuid", """{"permissions":[]}"""),
+            client.setPermissions(ana, dan.memberId, """{}"""),
         )
 
         answers.forEach {
@@ -150,28 +150,28 @@ class MemberHttpTest {
             assertEquals("E_SCHEMA", it.code())
         }
         assertEquals(HttpStatusCode.Unauthorized, client.get("/v1/members").status)
-        assertEquals(emptyList<String>(), client.permissionsSeenBy(kid)[kid.memberId])
+        assertEquals(emptyList<String>(), client.permissionsSeenBy(dan)[dan.memberId])
     }
 
     @Test
     fun `the last manager cannot step down, one of two can`() = testApplication {
-        val family = BoardHouseholds.seed(listOf(MANAGER, PARENT))
-        val (mom, dad) = family
-        application { module(config(family)) }
+        val group = BoardHouseholds.seed(listOf(MANAGER, HOLDER))
+        val (ana, ben) = group
+        application { module(config(group)) }
 
-        val alone = client.setPermissions(mom, mom.memberId, """{"permissions":["board.private"]}""")
-        val promoted = client.setPermissions(mom, dad.memberId, """{"permissions":["board.private","group.manage"]}""")
-        val stepped = client.setPermissions(mom, mom.memberId, """{"permissions":["board.private"]}""")
-        val dadAlone = client.setPermissions(dad, dad.memberId, """{"permissions":[]}""")
+        val alone = client.setPermissions(ana, ana.memberId, """{"permissions":["board.private"]}""")
+        val promoted = client.setPermissions(ana, ben.memberId, """{"permissions":["board.private","group.manage"]}""")
+        val stepped = client.setPermissions(ana, ana.memberId, """{"permissions":["board.private"]}""")
+        val benAlone = client.setPermissions(ben, ben.memberId, """{"permissions":[]}""")
 
         assertEquals(HttpStatusCode.Conflict, alone.status)
         assertEquals("E_CONFLICT", alone.code())
         assertEquals(HttpStatusCode.OK, promoted.status)
         assertEquals(HttpStatusCode.OK, stepped.status)
-        assertEquals(HttpStatusCode.Conflict, dadAlone.status)
+        assertEquals(HttpStatusCode.Conflict, benAlone.status)
         assertEquals(
-            mapOf(mom.memberId to listOf("board.private"), dad.memberId to listOf("board.private", "group.manage")),
-            client.permissionsSeenBy(mom),
+            mapOf(ana.memberId to listOf("board.private"), ben.memberId to listOf("board.private", "group.manage")),
+            client.permissionsSeenBy(ana),
         )
     }
 }

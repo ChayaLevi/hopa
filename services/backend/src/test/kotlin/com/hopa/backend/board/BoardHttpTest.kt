@@ -2,8 +2,8 @@ package com.hopa.backend.board
 
 import com.hopa.backend.ServerConfig
 import com.hopa.backend.auth.DeviceIdentity
-import com.hopa.backend.board.BoardHouseholds.CHILD
-import com.hopa.backend.board.BoardHouseholds.PARENT
+import com.hopa.backend.board.BoardHouseholds.MEMBER
+import com.hopa.backend.board.BoardHouseholds.HOLDER
 import com.hopa.backend.harness.MapAuth
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.module
@@ -41,23 +41,23 @@ class BoardHttpTest {
     private val store = PgBoardStore(db)
     private val service = BoardService(store)
 
-    /** Parent (holds the parents key at epoch 1), parent, teen. */
+    /** Holder (holds the private key at epoch 1), holder, non-holder. */
     private fun household(): List<DeviceIdentity> {
-        val family = BoardHouseholds.seed(listOf(PARENT, PARENT, CHILD))
-        store.putWrap(family[0].householdId, BoardScopes.PARENTS, 1, family[0].deviceId, ByteArray(60), null)
-        return family
+        val group = BoardHouseholds.seed(listOf(HOLDER, HOLDER, MEMBER))
+        store.putWrap(group[0].householdId, BoardScopes.PRIVATE, 1, group[0].deviceId, ByteArray(60), null)
+        return group
     }
 
-    private fun config(family: List<DeviceIdentity>) = ServerConfig(
+    private fun config(group: List<DeviceIdentity>) = ServerConfig(
         version = "0.1.0",
-        auth = MapAuth(family.associateBy { "tok-${it.deviceId}" }),
+        auth = MapAuth(group.associateBy { "tok-${it.deviceId}" }),
         devices = PgDevices(db),
         boardStore = store,
     )
 
     private fun append(device: DeviceIdentity, scope: String, ct: ByteArray = BoardFrames.ciphertext()): String {
         val opId = UUID.randomUUID().toString()
-        val epoch = if (scope == BoardScopes.FAMILY) 0 else 1
+        val epoch = if (scope == BoardScopes.SHARED) 0 else 1
         val result = service.append(device, opId, scope, epoch, ct)
         check(result is BoardResult.Ok) { "append failed: $result" }
         return opId
@@ -77,23 +77,23 @@ class BoardHttpTest {
 
     @Test
     fun `ops are pulled with the attested actor and the stored ciphertext`() = testApplication {
-        val family = household()
-        val (mom, dad) = family
-        application { module(config(family)) }
+        val group = household()
+        val (ana, ben) = group
+        application { module(config(group)) }
         val ct = BoardFrames.ciphertext(80)
-        val opId = append(mom, BoardScopes.FAMILY, ct)
+        val opId = append(ana, BoardScopes.SHARED, ct)
 
-        val response = client.getAs(dad, "/v1/board/ops?scope=family&after=0")
+        val response = client.getAs(ben, "/v1/board/ops?scope=shared&after=0")
 
         assertEquals(HttpStatusCode.OK, response.status)
         val body = response.json()
-        assertEquals("family", body["scope"]!!.jsonPrimitive.content)
+        assertEquals("shared", body["scope"]!!.jsonPrimitive.content)
         assertFalse(body["hasMore"]!!.jsonPrimitive.boolean)
         val op = body["ops"]!!.jsonArray.single().jsonObject
         assertEquals(1L, op["seq"]!!.jsonPrimitive.long)
         assertEquals(opId, op["opId"]!!.jsonPrimitive.content)
-        assertEquals(mom.deviceId, op["fromDevice"]!!.jsonPrimitive.content)
-        assertEquals(mom.memberId, op["memberId"]!!.jsonPrimitive.content)
+        assertEquals(ana.deviceId, op["fromDevice"]!!.jsonPrimitive.content)
+        assertEquals(ana.memberId, op["memberId"]!!.jsonPrimitive.content)
         assertEquals(0, op["keyEpoch"]!!.jsonPrimitive.int)
         assertEquals(Base64.getEncoder().encodeToString(ct), op["ct"]!!.jsonPrimitive.content)
         assertTrue(op["at"]!!.jsonPrimitive.content.endsWith("Z"))
@@ -101,54 +101,54 @@ class BoardHttpTest {
 
     @Test
     fun `every board route answers 401 without a known token`() = testApplication {
-        val family = household()
-        application { module(config(family)) }
-        val stranger = DeviceIdentity(UUID.randomUUID().toString(), family[0].householdId, family[0].memberId)
+        val group = household()
+        application { module(config(group)) }
+        val stranger = DeviceIdentity(UUID.randomUUID().toString(), group[0].householdId, group[0].memberId)
 
         for (device in listOf(null, stranger)) {
-            assertEquals(HttpStatusCode.Unauthorized, client.getAs(device, "/v1/board/ops?scope=family").status)
+            assertEquals(HttpStatusCode.Unauthorized, client.getAs(device, "/v1/board/ops?scope=shared").status)
             assertEquals(HttpStatusCode.Unauthorized, client.getAs(device, "/v1/board/head").status)
-            val cursor = client.putCursor(device, """{"scope":"family","seq":1}""")
+            val cursor = client.putCursor(device, """{"scope":"shared","seq":1}""")
             assertEquals(HttpStatusCode.Unauthorized, cursor.status)
             assertEquals("E_AUTH", cursor.json()["code"]!!.jsonPrimitive.content)
         }
     }
 
     @Test
-    fun `a device without the parents key is refused on every parents route`() = testApplication {
-        val family = household()
-        val (mom, dad, teen) = family
-        application { module(config(family)) }
-        append(mom, BoardScopes.PARENTS)
-        append(mom, BoardScopes.FAMILY)
+    fun `a device without the private key is refused on every private route`() = testApplication {
+        val group = household()
+        val (ana, ben, cai) = group
+        application { module(config(group)) }
+        append(ana, BoardScopes.PRIVATE)
+        append(ana, BoardScopes.SHARED)
 
-        for (device in listOf(dad, teen)) {
-            val ops = client.getAs(device, "/v1/board/ops?scope=parents")
+        for (device in listOf(ben, cai)) {
+            val ops = client.getAs(device, "/v1/board/ops?scope=private")
             assertEquals(HttpStatusCode.Forbidden, ops.status)
             assertEquals("E_SCOPE", ops.json()["code"]!!.jsonPrimitive.content)
-            val cursor = client.putCursor(device, """{"scope":"parents","seq":1}""")
+            val cursor = client.putCursor(device, """{"scope":"private","seq":1}""")
             assertEquals(HttpStatusCode.Forbidden, cursor.status)
             assertEquals("E_SCOPE", cursor.json()["code"]!!.jsonPrimitive.content)
             val heads = client.getAs(device, "/v1/board/head").json()["heads"]!!.jsonObject
-            assertEquals(mapOf("family" to 2L), heads.mapValues { it.value.jsonPrimitive.long })
+            assertEquals(mapOf("shared" to 2L), heads.mapValues { it.value.jsonPrimitive.long })
         }
-        val momHeads = client.getAs(mom, "/v1/board/head").json()["heads"]!!.jsonObject
-        assertEquals(mapOf("family" to 2L, "parents" to 1L), momHeads.mapValues { it.value.jsonPrimitive.long })
-        assertEquals(1, client.getAs(mom, "/v1/board/ops?scope=parents").json()["ops"]!!.jsonArray.size)
+        val anaHeads = client.getAs(ana, "/v1/board/head").json()["heads"]!!.jsonObject
+        assertEquals(mapOf("shared" to 2L, "private" to 1L), anaHeads.mapValues { it.value.jsonPrimitive.long })
+        assertEquals(1, client.getAs(ana, "/v1/board/ops?scope=private").json()["ops"]!!.jsonArray.size)
     }
 
     @Test
     fun `paging returns every op once, in order`() = testApplication {
-        val family = household()
-        val (mom, dad) = family
-        application { module(config(family)) }
-        val appended = (1..7).map { append(if (it % 2 == 0) dad else mom, BoardScopes.FAMILY) }
+        val group = household()
+        val (ana, ben) = group
+        application { module(config(group)) }
+        val appended = (1..7).map { append(if (it % 2 == 0) ben else ana, BoardScopes.SHARED) }
         val seen = mutableListOf<String>()
         var after = 0L
         var pages = 0
 
         do {
-            val page = client.getAs(dad, "/v1/board/ops?scope=family&after=$after&limit=3").json()
+            val page = client.getAs(ben, "/v1/board/ops?scope=shared&after=$after&limit=3").json()
             val ops = page["ops"]!!.jsonArray.map { it.jsonObject }
             seen += ops.map { it["opId"]!!.jsonPrimitive.content }
             after = ops.lastOrNull()?.get("seq")?.jsonPrimitive?.long ?: after
@@ -157,22 +157,22 @@ class BoardHttpTest {
 
         assertEquals(appended, seen)
         assertEquals(3, pages)
-        assertTrue(client.getAs(dad, "/v1/board/ops?scope=family&after=7").json()["ops"]!!.jsonArray.isEmpty())
+        assertTrue(client.getAs(ben, "/v1/board/ops?scope=shared&after=7").json()["ops"]!!.jsonArray.isEmpty())
     }
 
     @Test
     fun `malformed queries and bodies are E_SCHEMA`() = testApplication {
-        val family = household()
-        val mom = family[0]
-        application { module(config(family)) }
+        val group = household()
+        val ana = group[0]
+        application { module(config(group)) }
 
-        for (query in listOf("", "?scope=school", "?scope=family&after=-1", "?scope=family&after=x", "?scope=family&limit=0", "?scope=family&limit=x")) {
-            val response = client.getAs(mom, "/v1/board/ops$query")
+        for (query in listOf("", "?scope=school", "?scope=shared&after=-1", "?scope=shared&after=x", "?scope=shared&limit=0", "?scope=shared&limit=x")) {
+            val response = client.getAs(ana, "/v1/board/ops$query")
             assertEquals(HttpStatusCode.BadRequest, response.status, query)
             assertEquals("E_SCHEMA", response.json()["code"]!!.jsonPrimitive.content, query)
         }
-        for (body in listOf("{}", "not json", """{"scope":"family","seq":-1}""", """{"scope":"school","seq":1}""")) {
-            val response = client.putCursor(mom, body)
+        for (body in listOf("{}", "not json", """{"scope":"shared","seq":-1}""", """{"scope":"school","seq":1}""")) {
+            val response = client.putCursor(ana, body)
             assertEquals(HttpStatusCode.BadRequest, response.status, body)
             assertEquals("E_SCHEMA", response.json()["code"]!!.jsonPrimitive.content, body)
         }
@@ -180,15 +180,15 @@ class BoardHttpTest {
 
     @Test
     fun `a cursor is recorded per device and scope`() = testApplication {
-        val family = household()
-        val (mom, dad) = family
-        application { module(config(family)) }
+        val group = household()
+        val (ana, ben) = group
+        application { module(config(group)) }
 
-        assertEquals(HttpStatusCode.NoContent, client.putCursor(mom, """{"scope":"family","seq":5}""").status)
-        assertEquals(HttpStatusCode.NoContent, client.putCursor(mom, """{"scope":"parents","seq":3}""").status)
-        assertEquals(HttpStatusCode.NoContent, client.putCursor(mom, """{"scope":"family","seq":6}""").status)
+        assertEquals(HttpStatusCode.NoContent, client.putCursor(ana, """{"scope":"shared","seq":5}""").status)
+        assertEquals(HttpStatusCode.NoContent, client.putCursor(ana, """{"scope":"private","seq":3}""").status)
+        assertEquals(HttpStatusCode.NoContent, client.putCursor(ana, """{"scope":"shared","seq":6}""").status)
 
-        assertEquals(mapOf("family" to 6L, "parents" to 3L), store.cursors(mom.householdId, mom.deviceId))
-        assertEquals(emptyMap<String, Long>(), store.cursors(dad.householdId, dad.deviceId))
+        assertEquals(mapOf("shared" to 6L, "private" to 3L), store.cursors(ana.householdId, ana.deviceId))
+        assertEquals(emptyMap<String, Long>(), store.cursors(ben.householdId, ben.deviceId))
     }
 }

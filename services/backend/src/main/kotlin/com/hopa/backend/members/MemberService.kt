@@ -10,7 +10,7 @@ import java.util.UUID
  * member always come from [DeviceIdentity]. A member who loses
  * [Permissions.BOARD_PRIVATE] has their live sockets closed after the commit,
  * so their devices start again from what they may read now; from then on the
- * server gives them no `parents` op and no new wrap.
+ * server gives them no `private` op and no new wrap.
  */
 class MemberService(
     private val store: MemberStore,

@@ -21,7 +21,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 
 /**
- * The gateway side of the family board (ADR-0033): one `board.op` frame in,
+ * The gateway side of the board (ADR-0033): one `board.op` frame in,
  * the sender's answer out, and the news to everyone else who may read it.
  *
  * After a new op is stored, every other online device of the household that
@@ -29,7 +29,7 @@ import kotlinx.serialization.json.put
  * offline one that may read it and has a push token gets a board wake. The
  * sender gets neither; a duplicate tells nobody, because the first append
  * already did. Who may read is [BoardService.mayRead], so a teen device hears
- * nothing about a `parents` op.
+ * nothing about a `private` op.
  */
 class BoardGateway(
     private val service: BoardService,

@@ -12,14 +12,14 @@ import java.util.UUID
 
 /** Seeds board households in Postgres through the harness. */
 object BoardHouseholds {
-    /** Shown to users as a parent: holds the private scope. */
-    val PARENT: Set<String> = setOf(Permissions.BOARD_PRIVATE)
+    /** Holds `board.private`: may read and write the private scope. */
+    val HOLDER: Set<String> = setOf(Permissions.BOARD_PRIVATE)
 
-    /** A parent who also manages the group, as a household founder is. */
+    /** Holds `board.private` and manages the group, as a household founder does. */
     val MANAGER: Set<String> = Permissions.FOUNDER
 
-    /** Shown to users as a child: no permission. */
-    val CHILD: Set<String> = emptySet()
+    /** A member with no permission. */
+    val MEMBER: Set<String> = emptySet()
 
     /** A new household with one device per entry of [members], each of its own member with those permissions. */
     fun seed(members: List<Set<String>>): List<DeviceIdentity> {

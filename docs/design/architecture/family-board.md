@@ -12,17 +12,18 @@ how the backend serves them.
 
 | Scope | Encrypted with | Who reads and writes it |
 |---|---|---|
-| `family` | the household key (ADR-0026) | every device of the household |
-| `parents` | the parents key, epoch `n` | only a device holding a wrap of the parents key at the current epoch |
+| `shared` | the household key (ADR-0026) | every device of the group |
+| `private` | the private-scope key, epoch `n` | only a device holding a wrap of that key at the current epoch; the key goes only to members holding `board.private` |
 
-The server enforces the `parents` rule in `BoardService` (row-level security
+The server enforces the `private` rule in `BoardService` (row-level security
 stays household-level, as on every table). The cryptography enforces it too: a
 device of a member without `board.private` never receives a wrap, so it could
-not decrypt a `parents` op even if it got one.
+not decrypt a `private` op even if it got one.
 
-"Parent" is a permission, not a role (ADR-0033, Amendment 1): a member holding
-`board.private` may hold the parents key, and clients show them as a parent;
-everyone else is shown as a child. See "Members and permissions" below.
+The server stores rights, never family words (ADR-0033, Amendments 1 and 2): a
+member holding `board.private` may hold the private-scope key. What a client
+calls the scopes and the members on screen is its own business. See "Members and
+permissions" below.
 
 ## Appending an op
 
@@ -76,8 +77,8 @@ sends the latest once the window has passed.
 
 | Route | Answer |
 |---|---|
-| `GET /v1/scope-keys/parents` | this device's wrap at the current epoch and the wrapper's public key; 404 with `currentEpoch`, `bootstrapEpoch`, `lostEpoch` otherwise |
-| `POST /v1/scope-keys/parents` | `{deviceId, wrappedKey, keyEpoch}`: store a wrap for a device of a member holding `board.private` |
+| `GET /v1/scope-keys/private` | this device's wrap at the current epoch and the wrapper's public key; 404 with `currentEpoch`, `bootstrapEpoch`, `lostEpoch` otherwise |
+| `POST /v1/scope-keys/private` | `{deviceId, wrappedKey, keyEpoch}`: store a wrap for a device of a member holding `board.private` |
 
 `ScopeKeyRules` decide, on a snapshot read under a Postgres advisory lock on
 (household, scope):
@@ -95,23 +96,23 @@ bootstrap creates a new epoch and the ops of the old one stay unreadable; the
 404 and the bootstrap answer say which epoch was lost, and the client must show
 it.
 
-## Losing the parents scope
+## Losing the private scope
 
 - **Revoking a device** deletes its scope wraps in the same transaction as its
   device row, tokens and household wrap; its socket is closed.
-- **A member who loses `board.private`** loses the `parents` wraps of all their
+- **A member who loses `board.private`** loses the `private` wraps of all their
   devices in one transaction (`PUT /v1/members/{id}/permissions`, through
-  `MemberService` and `PgMemberStore`), and their sockets are closed without a tombstone, so they reconnect at once with `family` rights
+  `MemberService` and `PgMemberStore`), and their sockets are closed without a tombstone, so they reconnect at once with `shared` rights
   only.
 
 ## Members and permissions
 
 A household is a group; what a member may do in it is a set of permissions
-(`member_permissions`, V7), not a family role.
+(`member_permissions`, V7), not a role.
 
-| Permission | Lets the member | Clients show it as |
+| Permission | Lets the member | |
 |---|---|---|
-| `board.private` | read and write `parents`, and hold its key | a parent (without it: a child) |
+| `board.private` | read and write `private`, and hold its key | |
 | `group.manage` | change the members' permissions | |
 
 | Route | Answer |
@@ -121,8 +122,8 @@ A household is a group; what a member may do in it is a set of permissions
 
 The member who creates a household (sign-up, or pairing a new household) gets
 both permissions in the same transaction. Granting `board.private` hands out no
-key: a device that holds the parents key wraps it for the new holder's devices.
-A change runs under the household's member lock and then the `parents` wrap lock,
+key: a device that holds the private-scope key wraps it for the new holder's devices.
+A change runs under the household's member lock and then the `private` wrap lock,
 so two managers cannot both step down and no wrap outlives a lost permission.
 
 ## What the server stores

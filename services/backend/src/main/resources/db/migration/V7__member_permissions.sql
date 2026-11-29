@@ -1,10 +1,10 @@
--- Schema v7: member permissions (family board B5, ADR-0033 amendment).
+-- Schema v7: member permissions (board B5, ADR-0033 Amendment 1).
 --
 -- A household is a group; what a member may do in it is a set of permissions,
--- not a fixed family role. Clients show a member with `board.private` as a
--- parent and one without it as a child; the server stores no such word.
+-- not a fixed role. The server stores permissions only; how a client names
+-- their holders is its own business.
 --
---   board.private  read and write the private board scope (`parents`) and
+--   board.private  read and write the private board scope and
 --                  hold its key
 --   group.manage   change the members' permissions
 --
@@ -24,7 +24,8 @@ create index member_permissions_household_idx on member_permissions (household_i
 -- transaction only (DDL is transactional) and restored below.
 alter table members no force row level security;
 
--- V6's family role becomes a permission: a parent keeps the private scope.
+-- V6's `family_role` becomes a permission: its 'parent' value keeps the
+-- private scope (the value is V6's, not a word this schema uses).
 insert into member_permissions (household_id, member_id, permission)
 select household_id, id, 'board.private' from members where family_role = 'parent';
 

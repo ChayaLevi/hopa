@@ -971,14 +971,14 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
   /v1/board/ops:
     get:
-      summary: Family board ops after a seq, ascending
+      summary: Board ops after a seq, ascending
       description: |
         The household's encrypted board ops in one scope with a seq above `after`,
         oldest first, at most `limit` (and never more than 500) per page. `fromDevice`
         and `memberId` are attested by the server from the appending device's token
         (ADR-0033 D12); `ct` is the ciphertext the server never read. Seqs are shared
-        by both scopes, so a device reading only `family` sees gaps. `parents` needs
-        the current parents key on this device, otherwise 403 `E_SCOPE`.
+        by both scopes, so a device reading only `shared` sees gaps. `private` needs
+        the current private-scope key on this device, otherwise 403 `E_SCOPE`.
       security:
         - bearerAuth: []
       parameters:
@@ -1029,8 +1029,8 @@ paths:
     get:
       summary: The latest seq of every board scope this device may read
       description: |
-        One entry per readable scope: `family` always, `parents` only while this device
-        holds the current parents key. 0 for a scope with no op yet.
+        One entry per readable scope: `shared` always, `private` only while this device
+        holds the current private-scope key. 0 for a scope with no op yet.
       security:
         - bearerAuth: []
       responses:
@@ -1045,7 +1045,7 @@ paths:
                   heads:
                     type: object
                     additionalProperties: { type: integer, format: int64, minimum: 0 }
-                    example: { family: 42, parents: 40 }
+                    example: { shared: 42, private: 40 }
         "401": { $ref: "#/components/responses/Unauthorized" }
   /v1/board/cursor:
     put:
@@ -1078,15 +1078,15 @@ paths:
       - name: scope
         in: path
         required: true
-        description: Only `parents` has a scope key; `family` reads with the household key (400 otherwise).
-        schema: { type: string, enum: [parents] }
+        description: Only `private` has a scope key; `shared` reads with the household key (400 otherwise).
+        schema: { type: string, enum: [private] }
     get:
       summary: This device's wrap of the scope key at the current epoch
       description: |
         The 60-byte KeyWrap blob for this device and the wrapping device's raw X25519
         public key, which the recipient needs to unwrap (ADR-0033 §3). 404 when this
         device holds no current wrap; the body then says where the key stands: with no
-        key in the household, `bootstrapEpoch` is the epoch a parent's device creates
+        key in the household, `bootstrapEpoch` is the epoch a holder's device creates
         next and `lostEpoch`, when set, is the earlier epoch whose ops no device can
         read any more (the client must say so).
       security:
@@ -1100,7 +1100,7 @@ paths:
                 type: object
                 required: [scope, keyEpoch, wrappedKey]
                 properties:
-                  scope: { type: string, enum: [parents] }
+                  scope: { type: string, enum: [private] }
                   keyEpoch: { type: integer, minimum: 1 }
                   wrappedKey: { type: string, description: base64url, 60 bytes }
                   wrapperDeviceId: { type: string, format: uuid, nullable: true }
@@ -1124,13 +1124,13 @@ paths:
                       bootstrapEpoch: { type: integer, nullable: true }
                       lostEpoch: { type: integer, nullable: true }
     post:
-      summary: Store a wrap of the scope key for a parent's device, or bootstrap it
+      summary: Store a wrap of the scope key for a device of a `board.private` holder, or bootstrap it
       description: |
         The caller wraps the key for `deviceId` itself, only for a public key it
         verified (it admitted that device, or the person compared a fingerprint on
         both screens; ADR-0033 D16). The target must be a live device of a member
-        whose family role is `parent`, and so must the caller. With no wrap in the
-        household, a parent's device bootstraps the key for itself at
+        holding `board.private`, and so must the caller. With no wrap in the
+        household, such a device bootstraps the key for itself at
         `bootstrapEpoch` (a Postgres advisory lock lets one of two concurrent
         bootstraps win; the other gets 409). Otherwise only a device holding the
         current epoch may wrap, at that epoch.
@@ -1156,7 +1156,7 @@ paths:
                 type: object
                 required: [scope, deviceId, keyEpoch, bootstrap]
                 properties:
-                  scope: { type: string, enum: [parents] }
+                  scope: { type: string, enum: [private] }
                   deviceId: { type: string, format: uuid }
                   keyEpoch: { type: integer, minimum: 1 }
                   bootstrap: { type: boolean, description: This request created the scope's key. }
@@ -1182,9 +1182,9 @@ paths:
     get:
       summary: The members of this device's group and their permissions
       description: >-
-        Any device of the group reads the list (V7). Clients show a member holding
-        `board.private` as a parent and one without it as a child; the server stores
-        permissions, never those words. The group always comes from the bearer token.
+        Any device of the group reads the list (V7). The server stores permissions
+        only; how a client names their holders is its own business. The group always
+        comes from the bearer token.
       security:
         - bearerAuth: []
       responses:
@@ -1205,7 +1205,7 @@ paths:
       summary: Set a member's permissions (only a member holding `group.manage`)
       description: >-
         Replaces the member's permissions with exactly the listed ones. Taking
-        `board.private` away drops the `parents` key wraps of all the member's devices
+        `board.private` away drops the `private` key wraps of all the member's devices
         in the same transaction and closes their sockets. Granting it hands out no key:
         a device that holds the key wraps it for the member's devices. A group keeps at
         least one member with `group.manage`.
@@ -1323,12 +1323,12 @@ components:
         preferred: { type: boolean }
     BoardScope:
       type: string
-      enum: [family, parents]
-      description: "family reads with the household key; parents only with the current parents key (ADR-0033)."
+      enum: [shared, private]
+      description: "shared reads with the household key; private only with the current private-scope key (ADR-0033)."
     Permission:
       type: string
       enum: [board.private, group.manage]
-      description: "board.private: read and write the parents scope and hold its key (shown as a parent). group.manage: change the members' permissions."
+      description: "board.private: read and write the private scope and hold its key. group.manage: change the members' permissions."
     GroupMember:
       type: object
       required: [id, displayName, permissions, hasAccount]
@@ -1361,7 +1361,7 @@ components:
         traceId: { type: string }
   responses:
     ScopeRefused:
-      description: This device holds no current key for the `parents` scope (`E_SCOPE`)
+      description: This device holds no current key for the `private` scope (`E_SCOPE`)
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }

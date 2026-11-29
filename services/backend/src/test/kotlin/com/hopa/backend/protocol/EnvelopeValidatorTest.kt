@@ -160,7 +160,7 @@ class EnvelopeValidatorTest {
             type = "board.op",
             to = null,
             body = buildJsonObject {
-                put("scope", JsonPrimitive("family"))
+                put("scope", JsonPrimitive("shared"))
                 put("keyEpoch", JsonPrimitive(0))
                 put(
                     "ct",
@@ -188,7 +188,7 @@ class EnvelopeValidatorTest {
             type = "board.op",
             to = null,
             body = Json.parseToJsonElement(
-                """{"scope":"parents","keyEpoch":1,"ct":"${Base64.getEncoder().encodeToString(ByteArray(40))}"}""",
+                """{"scope":"private","keyEpoch":1,"ct":"${Base64.getEncoder().encodeToString(ByteArray(40))}"}""",
             ).jsonObject,
         )
 

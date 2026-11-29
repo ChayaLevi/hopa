@@ -24,9 +24,8 @@ internal class PermissionsRequest(val permissions: List<String>)
 /**
  * The group's members and their permissions (V7). Any device of the group
  * reads the list; only a member holding `group.manage` sets a member's
- * permissions. Clients show `board.private` as "parent". The household always
- * comes from the bearer token, so a member of another group answers 404
- * `E_TENANT`.
+ * permissions. The household always comes from the bearer token, so a member
+ * of another group answers 404 `E_TENANT`.
  */
 fun Application.memberRoutes(
     config: ServerConfig,

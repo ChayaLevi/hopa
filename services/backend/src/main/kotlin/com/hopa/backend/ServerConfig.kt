@@ -56,7 +56,7 @@ data class ServerConfig(
     val bootstrapToken: String? = null,
     val tokenIssuer: TokenIssuer? = null,
     val tasks: TaskStore = InMemoryTaskStore(),
-    /** The family board log and scope-key wraps (ADR-0033); Postgres in production. */
+    /** The board log and scope-key wraps (ADR-0033); Postgres in production. */
     val boardStore: BoardStore = InMemoryBoardStore(),
     /** The group's members and their permissions (V7); Postgres in production. */
     val members: MemberStore = MemberStore.Empty,

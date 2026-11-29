@@ -6,7 +6,7 @@ import com.hopa.backend.protocol.GatewayError
 sealed interface PermissionOutcome {
     /**
      * Stored. [lostPrivate] lists the member's devices when the change took
-     * [Permissions.BOARD_PRIVATE] away: their `parents` wraps are already gone,
+     * [Permissions.BOARD_PRIVATE] away: their `private` wraps are already gone,
      * and their sockets should be closed.
      */
     class Changed(val member: GroupMember, val lostPrivate: List<String>) : PermissionOutcome
