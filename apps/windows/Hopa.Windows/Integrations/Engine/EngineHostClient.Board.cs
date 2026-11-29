@@ -6,7 +6,7 @@ namespace Hopa.Windows.Integrations.Engine;
 /// The family board families (W1.5): pages, proposals, the roster, the private key, and the
 /// board's events. The sidecar decides (WD1); this class only carries requests and replies.
 /// </summary>
-public sealed partial class EngineHostClient
+public sealed partial class EngineHostClient : IBoardEngine
 {
     private static readonly TimeSpan BoardWait = TimeSpan.FromSeconds(20);
 

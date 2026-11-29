@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Text.Json.Nodes;
 using Hopa.Windows.Integrations.Engine;
 using Hopa.Windows.Storage;
+using Hopa.Windows.Ui.Board;
 using Xunit;
 
 namespace Hopa.Windows.IntegrationTests;
@@ -99,6 +100,25 @@ public sealed class EngineBoardTests
 
         Assert.Equal("op-alert", await client.AnswerAlertAsync(alert.Key, "confirm"));
         Assert.Equal(alert.Key, await Within(cancelled));
+    }
+
+    [Fact]
+    public async Task TheBoardPagesWorkOverTheEngineProcess()
+    {
+        await using var host = FakeEngineProcess.Start();
+        await using var client = new EngineHostClient(host.Transport);
+        var model = new BoardViewModel(client);
+
+        await model.LoadAsync("myDay");
+        Assert.True(await model.AddAsync("Buy milk"));
+        await model.LoadAsync("group");
+        Assert.Equal(new[] { "Parent", "Child" }, model.Rows.Take(2).Select(row => row.Badge));
+        Assert.Contains(model.Rows, row => row.Title == "Buy milk");
+
+        await model.LoadAsync("keys");
+        var peer = model.Rows.Single(row => row.Buttons.Count > 0);
+        Assert.True(await model.ActAsync(peer, peer.Buttons[0]));
+        Assert.Equal("This PC now holds the parents' key.", model.Status);
     }
 
     [Fact]

@@ -52,6 +52,9 @@ internal static class DevRunModes
             case RunMode.ToastCheck:
                 Finish(ToastCheck.Run(command.Arg(0)), app);
                 return;
+            case RunMode.BoardShot:
+                Finish(BoardShot.Run(command.Arg(0)), app);
+                return;
         }
 
         var window = new MainWindow();
