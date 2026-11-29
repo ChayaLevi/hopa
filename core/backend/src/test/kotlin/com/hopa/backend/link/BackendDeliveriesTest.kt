@@ -529,10 +529,9 @@ class BackendDeliveriesTest {
         "task":"task-1","trace":"$TRACE","body":{"goal":"open settings"}}
     """.trimIndent()
 
-    private fun presence(peers: List<String>): String =
-        """{"v":1,"id":"p1","type":"presence","ts":2,
+    private fun presence(peers: List<String>): String = """{"v":1,"id":"p1","type":"presence","ts":2,
         "body":{"device":"dev-2","online":true,"peers":${peers.joinToString(", ", "[", "]") { "\"$it\"" }}}}
-        """.trimIndent()
+    """.trimIndent()
 
     private fun reply(type: String, task: String): String =
         """{"v":1,"id":"msg-$task","type":"$type","ts":2,"from":"dev-9","to":"dev-1",
