@@ -31,6 +31,12 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import com.hopa.app.link.push.FirebaseToken
 
+/**
+ * A bound on a hang, not a latency assertion: a loaded CI runner can take
+ * seconds to claim and open the MockWebServer link.
+ */
+private const val WAIT_MS = 10_000L
+
 class BackendSessionTest {
     @Test
     fun `pairing stores the credentials and reports the device`() = runBlocking {
@@ -110,7 +116,7 @@ class BackendSessionTest {
         FirebaseToken.set("tok")
         try {
             session.onForeground()
-            val link = withTimeout(2_000) { created.await() }
+            val link = withTimeout(WAIT_MS) { created.await() }
             session.onForeground()
             delay(100)
 
@@ -139,7 +145,7 @@ class BackendSessionTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         try {
             session.wake(scope)
-            withTimeout(2_000) { created.await() }
+            withTimeout(WAIT_MS) { created.await() }
             session.wake(scope)
             delay(100)
 
@@ -171,7 +177,7 @@ class BackendSessionTest {
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
             try {
                 session.wake(scope)
-                val link = withTimeout(2_000) { created.await() }
+                val link = withTimeout(WAIT_MS) { created.await() }
 
                 val refreshed = link.refresh()
 
@@ -197,7 +203,7 @@ class BackendSessionTest {
         })
         try {
             session.onForeground()
-            val link = withTimeout(2_000) { created.await() }
+            val link = withTimeout(WAIT_MS) { created.await() }
             session.taskStarted()
 
             session.disconnect()
@@ -206,7 +212,7 @@ class BackendSessionTest {
             assertFalse(link.stopped)
 
             session.taskFinished()
-            withTimeout(2_000) { while (!link.stopped) delay(20) }
+            withTimeout(WAIT_MS) { while (!link.stopped) delay(20) }
             assertTrue(link.stopped)
         } finally {
             session.disconnect()
@@ -224,8 +230,8 @@ class BackendSessionTest {
         session.onDiagnostic = { frame -> handled.complete(frame) }
         try {
             session.onForeground()
-            val link = withTimeout(2_000) { created.await() }
-            withTimeout(2_000) { while (link.onDiagnostic == null) delay(10) }
+            val link = withTimeout(WAIT_MS) { created.await() }
+            withTimeout(WAIT_MS) { while (link.onDiagnostic == null) delay(10) }
 
             val frame = BackendEnvelope(
                 id = "d1",
@@ -238,7 +244,7 @@ class BackendSessionTest {
             )
             requireNotNull(link.onDiagnostic).invoke(frame)
 
-            assertEquals(frame, withTimeout(2_000) { handled.await() })
+            assertEquals(frame, withTimeout(WAIT_MS) { handled.await() })
             assertEquals(1, link.acks.size)
             assertEquals("task-1", link.acks.single().task)
             assertEquals(TRACE, link.acks.single().trace)
@@ -257,8 +263,8 @@ class BackendSessionTest {
         session.onDiagnostic = { throw IllegalStateException("boom") }
         try {
             session.onForeground()
-            val link = withTimeout(2_000) { created.await() }
-            withTimeout(2_000) { while (link.onDiagnostic == null) delay(10) }
+            val link = withTimeout(WAIT_MS) { created.await() }
+            withTimeout(WAIT_MS) { while (link.onDiagnostic == null) delay(10) }
 
             val frame = BackendEnvelope(
                 id = "d1",
@@ -337,7 +343,7 @@ class BackendSessionTest {
                 privateKey = "key",
             )
 
-            withTimeout(2_000) {
+            withTimeout(WAIT_MS) {
                 while (links.isEmpty()) delay(10)
             }
             assertEquals(1, links.size)
@@ -357,7 +363,7 @@ class BackendSessionTest {
 
         try {
             session.onForeground()
-            withTimeout(2_000) {
+            withTimeout(WAIT_MS) {
                 while (links.isEmpty()) delay(10)
             }
             // A token refresh writes the same device id; the link must survive.
