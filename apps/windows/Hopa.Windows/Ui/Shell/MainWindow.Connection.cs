@@ -53,6 +53,7 @@ public partial class MainWindow : Window
 
             session = started;
             client = started.Client;
+            AttachBoard(started.Client);
             chatController = new ChatController(started.Client, Chat.Model, Sidebar.Model);
             chatController.MessagesChanged += Chat.ScrollToEnd;
             started.Start();

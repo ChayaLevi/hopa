@@ -49,6 +49,9 @@ internal static class DevRunModes
             case RunMode.WebCheck:
                 Finish(WebCheck.Run(command.Arg(0)), app);
                 return;
+            case RunMode.ToastCheck:
+                Finish(ToastCheck.Run(command.Arg(0)), app);
+                return;
         }
 
         var window = new MainWindow();
