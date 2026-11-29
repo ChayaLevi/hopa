@@ -1,7 +1,8 @@
 package com.hopa.backend.sync.client
 
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.longOrNull
 
 /**
@@ -9,10 +10,12 @@ import kotlinx.serialization.json.longOrNull
  * [SyncTarget] merges into the app's store and [SyncCursor] remembers the last
  * applied seq.
  *
- * A pull never skips an op it cannot open (a bad tag throws and leaves the
- * cursor at the last good seq) but does skip an op whose kind this build does
- * not know, writing the cursor past it so a newer client cannot wedge an older
- * one.
+ * A pull reports what it skipped. An op it cannot open (a bad tag, or plaintext
+ * that is not a JSON object) throws and leaves the cursor at the last good seq,
+ * even when the store already holds the turn. An op with a shape or value
+ * problem (an unknown kind, a blank turn id, a role other than `user` or
+ * `assistant`, a non-string title, a non-numeric `deletedAt`) is a recorded skip:
+ * the cursor moves past it so it cannot wedge the member's log.
  */
 class SyncEngine(
     private val http: SyncHttp,
@@ -23,16 +26,21 @@ class SyncEngine(
     private val baseUrl: () -> String,
 ) {
     /**
-     * Seals every draft, then sends them in batches of at most [MAX_BATCH] and
-     * merges the answers ([PushAnswer.head] of the last batch, acks in order).
-     * An empty input makes no call. A push never advances the cursor.
+     * Seals every draft, then sends them in batches bounded by [MAX_BATCH] ops
+     * and roughly [MAX_BATCH_BYTES] of JSON, and merges the answers
+     * ([PushAnswer.head] of the last batch, acks in order). An empty input makes
+     * no call. A push never advances the cursor.
+     *
+     * A failure part-way loses the acks of the batches already sent; retrying
+     * the whole list is safe because ids are deterministic and the server
+     * dedupes them.
      */
     suspend fun push(drafts: List<SyncDraft>): PushAnswer {
         if (drafts.isEmpty()) return PushAnswer(cursor.read(), emptyList())
         val sealed = drafts.map(codec::seal)
         var head = cursor.read()
         val accepted = mutableListOf<PushAck>()
-        for (batch in sealed.chunked(MAX_BATCH)) {
+        for (batch in batches(sealed)) {
             val answer = http.push(token(), baseUrl(), batch)
             head = answer.head
             accepted += answer.accepted
@@ -40,10 +48,40 @@ class SyncEngine(
         return PushAnswer(head, accepted)
     }
 
-    /** Pulls every page after the cursor and returns how many ops were applied. */
-    suspend fun pull(limit: Int = DEFAULT_PULL_LIMIT): Int {
+    /**
+     * Splits on count and on an upper bound of the JSON body size, keeping
+     * headroom under the server's 256 KiB cap. The estimate is conservative:
+     * base64 lengths are exact and each op gets more overhead than its keys and
+     * punctuation need. One op over the budget still travels alone.
+     */
+    private fun batches(sealed: List<SealedOp>): List<List<SealedOp>> {
+        val batches = mutableListOf<List<SealedOp>>()
+        var current = mutableListOf<SealedOp>()
+        var size = BODY_OVERHEAD_BYTES
+        for (op in sealed) {
+            val opBytes = OP_OVERHEAD_BYTES + op.ct.length + op.opId.length + op.kind.wire.length +
+                op.threadId.length + (op.turnId?.length ?: 0)
+            if (current.isNotEmpty() && (current.size >= MAX_BATCH || size + opBytes > MAX_BATCH_BYTES)) {
+                batches += current
+                current = mutableListOf()
+                size = BODY_OVERHEAD_BYTES
+            }
+            current += op
+            size += opBytes
+        }
+        if (current.isNotEmpty()) batches += current
+        return batches
+    }
+
+    /**
+     * Pulls every page after the cursor and reports what was applied and what
+     * was skipped. A skipped op still advances the cursor; an op that cannot be
+     * opened throws and leaves the cursor at the last good seq.
+     */
+    suspend fun pull(limit: Int = DEFAULT_PULL_LIMIT): SyncReport {
         require(limit > 0) { "limit must be positive" }
         var applied = 0
+        val skipped = mutableListOf<Long>()
         var more: Boolean
         do {
             val before = cursor.read()
@@ -51,49 +89,84 @@ class SyncEngine(
             var last = before
             for (op in page.ops.sortedBy { it.seq }) {
                 if (op.seq <= last) continue
-                if (apply(op)) applied++
+                when (apply(op)) {
+                    Outcome.APPLIED -> applied++
+                    Outcome.SKIPPED -> skipped += op.seq
+                    Outcome.DUPLICATE -> Unit
+                }
                 cursor.write(op.seq)
                 last = op.seq
             }
             more = page.hasMore && last > before
         } while (more)
-        return applied
+        return SyncReport(applied, skipped)
     }
 
-    private suspend fun apply(op: RemoteSyncOp): Boolean = when (op.kind) {
+    private suspend fun apply(op: RemoteSyncOp): Outcome = when (op.kind) {
         SyncKind.TURN_APPEND -> applyTurn(op)
         SyncKind.THREAD_UPSERT -> applyThread(op)
-        null -> false
+        null -> Outcome.SKIPPED
     }
 
-    private suspend fun applyTurn(op: RemoteSyncOp): Boolean {
+    private suspend fun applyTurn(op: RemoteSyncOp): Outcome {
+        // Open first: a bad tag must throw even when the store already has the turn.
+        val payload = codec.open(op)
         val turnId = op.turnId
-        if (turnId.isNullOrBlank()) return false
-        if (target.hasTurn(op.threadId, turnId)) return false
-        val payload = codec.open(op)
-        val role = payload["role"]?.jsonPrimitive?.contentOrNull
-        val text = payload["text"]?.jsonPrimitive?.contentOrNull
-        if (role == null || role !in ROLES || text.isNullOrBlank()) return false
-        val at = payload["at"]?.jsonPrimitive?.longOrNull ?: op.clientAt
+        if (turnId.isNullOrBlank()) return Outcome.SKIPPED
+        if (target.hasTurn(op.threadId, turnId)) return Outcome.DUPLICATE
+        val role = payload.stringField("role")
+        val text = payload.stringField("text")
+        if (role == null || role !in ROLES || text.isNullOrBlank()) return Outcome.SKIPPED
+        val at = payload.longField("at") ?: op.clientAt
         target.appendTurn(op.threadId, turnId, role, text, at)
-        return true
+        return Outcome.APPLIED
     }
 
-    private suspend fun applyThread(op: RemoteSyncOp): Boolean {
+    private suspend fun applyThread(op: RemoteSyncOp): Outcome {
         val payload = codec.open(op)
-        val deletedAt = payload["deletedAt"]?.jsonPrimitive?.longOrNull ?: 0L
-        val title = payload["title"]?.jsonPrimitive?.contentOrNull
-        val clientAt = payload["clientAt"]?.jsonPrimitive?.longOrNull ?: op.clientAt
+        val deletedElement = payload["deletedAt"]
+        val deletedAt = when {
+            deletedElement == null || deletedElement is JsonNull -> 0L
+            else -> payload.longField("deletedAt") ?: return Outcome.SKIPPED
+        }
+        val titleElement = payload["title"]
+        val title = when {
+            titleElement == null || titleElement is JsonNull -> null
+            titleElement is JsonPrimitive && titleElement.isString -> titleElement.content
+            else -> return Outcome.SKIPPED
+        }
+        val clientAt = payload.longField("clientAt") ?: op.clientAt
         target.applyThread(op.threadId, title, deletedAt, clientAt)
-        return true
+        return Outcome.APPLIED
+    }
+
+    /** A string field, or null when absent, JSON null, or another JSON type. */
+    private fun JsonObject.stringField(key: String): String? {
+        val primitive = this[key] as? JsonPrimitive ?: return null
+        return if (primitive.isString) primitive.content else null
+    }
+
+    /** A numeric field, or null when absent, JSON null, or another JSON type. */
+    private fun JsonObject.longField(key: String): Long? = (this[key] as? JsonPrimitive)?.longOrNull
+
+    private enum class Outcome {
+        APPLIED,
+        SKIPPED,
+        DUPLICATE,
     }
 
     companion object {
         /** Ops one push may carry, matching the server. */
         const val MAX_BATCH = 100
 
+        /** A conservative ceiling for one push body, under the server's 256 KiB. */
+        const val MAX_BATCH_BYTES = 200 * 1024
+
         /** The default page size, matching the server's maximum. */
         const val DEFAULT_PULL_LIMIT = 200
+
+        private const val BODY_OVERHEAD_BYTES = 32
+        private const val OP_OVERHEAD_BYTES = 256
 
         private val ROLES = setOf("user", "assistant")
     }

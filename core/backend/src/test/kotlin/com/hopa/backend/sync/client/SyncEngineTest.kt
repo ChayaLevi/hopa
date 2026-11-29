@@ -1,6 +1,7 @@
 package com.hopa.backend.sync.client
 
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -80,12 +81,12 @@ class SyncEngineTest {
 
         a.push(listOf(turn("m-1", text = "hello", at = 100)))
         aTarget.appendTurn("c-1", "m-1", "user", "hello", 100)
-        assertEquals(1, b.pull())
+        assertEquals(1, b.pull().applied)
         assertEquals(listOf("hello"), bTarget.orderedTurns().map { it.text })
         assertEquals(1L, bCursor.read())
 
         b.push(listOf(turn("m-2", text = "back", at = 200)))
-        assertEquals(1, a.pull())
+        assertEquals(1, a.pull().applied)
         assertEquals(listOf("hello", "back"), aTarget.orderedTurns().map { it.text })
         assertEquals(2L, aCursor.read())
     }
@@ -102,7 +103,7 @@ class SyncEngineTest {
         assertTrue(second.duplicate)
         assertEquals(first.seq, second.seq)
 
-        assertEquals(1, engine(target = target).pull())
+        assertEquals(1, engine(target = target).pull().applied)
         assertEquals(1, target.turnCount())
     }
 
@@ -125,7 +126,7 @@ class SyncEngineTest {
         engine().push(listOf(title("t-2", value = "", at = 20, deletedAt = 123)))
         engine().push(listOf(title("t-3", value = "after", at = 30)))
 
-        assertEquals(3, engine(target = target).pull())
+        assertEquals(3, engine(target = target).pull().applied)
 
         assertTrue(target.isDeleted("c-1"))
         assertNull(target.titleOf("c-1"))
@@ -138,7 +139,7 @@ class SyncEngineTest {
         val target = MemoryTarget()
         val cursor = MemoryCursor()
 
-        assertEquals(5, engine(target = target, cursor = cursor).pull(limit = 2))
+        assertEquals(5, engine(target = target, cursor = cursor).pull(limit = 2).applied)
 
         assertEquals(listOf(0L to 2, 2L to 2, 4L to 2), http.pulls)
         assertEquals(5L, cursor.read())
@@ -152,7 +153,7 @@ class SyncEngineTest {
         seed(turn("m-4"), turn("m-5"), turn("m-6"))
         val target = MemoryTarget()
 
-        assertEquals(3, engine(target = target, cursor = cursor).pull())
+        assertEquals(3, engine(target = target, cursor = cursor).pull().applied)
 
         assertEquals(listOf("m-4", "m-5", "m-6"), target.orderedTurns().map { it.turnId })
         assertEquals(6L, cursor.read())
@@ -188,6 +189,108 @@ class SyncEngineTest {
     }
 
     @Test
+    fun `a payload with a wrong field type is skipped instead of wedging the pull`() = runBlocking {
+        val malformed = SyncCodec(key).seal(
+            turn("m-1").copy(
+                payload = buildJsonObject {
+                    put("role", buildJsonObject { put("unexpected", "object") })
+                    put("text", "hello")
+                    put("at", 1)
+                },
+            ),
+        )
+        http.push("tok", "http://sync.test", listOf(malformed))
+        val target = MemoryTarget()
+        val cursor = MemoryCursor()
+
+        val report = engine(target = target, cursor = cursor).pull()
+
+        assertEquals(0, report.applied)
+        assertEquals(listOf(1L), report.skipped)
+        assertEquals(0, target.turnCount())
+        assertEquals(1L, cursor.read())
+    }
+
+    @Test
+    fun `wrong values are recorded as skips and the cursor advances`() = runBlocking {
+        val codec = SyncCodec(key)
+        val blank = codec.seal(turn("m-blank")).ct
+        val badRole = codec.seal(
+            turn("m-role").copy(
+                payload = buildJsonObject {
+                    put("role", "system")
+                    put("text", "hello")
+                    put("at", 1)
+                },
+            ),
+        ).ct
+        val blankText = codec.seal(
+            turn("m-text").copy(
+                payload = buildJsonObject {
+                    put("role", "user")
+                    put("text", " ")
+                    put("at", 1)
+                },
+            ),
+        ).ct
+        http.seedRaw("turn.append", "c-1", turnId = " ", ct = blank)
+        http.seedRaw("turn.append", "c-1", turnId = "m-role", ct = badRole)
+        http.seedRaw("turn.append", "c-1", turnId = "m-text", ct = blankText)
+        val target = MemoryTarget()
+        val cursor = MemoryCursor()
+
+        val report = engine(target = target, cursor = cursor).pull()
+
+        assertEquals(0, report.applied)
+        assertEquals(listOf(1L, 2L, 3L), report.skipped)
+        assertEquals(0, target.turnCount())
+        assertEquals(3L, cursor.read())
+    }
+
+    @Test
+    fun `a thread payload with a wrong deletedAt type is recorded as skipped`() = runBlocking {
+        val malformed = SyncCodec(key).seal(
+            title("t-1", value = "keep", at = 5).copy(
+                payload = buildJsonObject {
+                    put("title", "keep")
+                    put("deletedAt", buildJsonObject { put("unexpected", "object") })
+                    put("clientAt", 5)
+                },
+            ),
+        )
+        http.push("tok", "http://sync.test", listOf(malformed))
+        val target = MemoryTarget()
+        val cursor = MemoryCursor()
+
+        val report = engine(target = target, cursor = cursor).pull()
+
+        assertEquals(0, report.applied)
+        assertEquals(listOf(1L), report.skipped)
+        assertTrue(target.appliedTitles().isEmpty())
+        assertEquals(1L, cursor.read())
+    }
+
+    @Test
+    fun `a bad tag on an already held turn still throws and holds the cursor`() {
+        val target = MemoryTarget()
+        val cursor = MemoryCursor()
+        assertThrows(AEADBadTagException::class.java) {
+            runBlocking {
+                seed(turn("m-1"))
+                engine(target = target, cursor = cursor).pull()
+                http.seedRaw(
+                    wireKind = "turn.append",
+                    threadId = "c-1",
+                    turnId = "m-1",
+                    ct = Base64.getEncoder().encodeToString(ByteArray(32) { 7 }),
+                )
+                engine(target = target, cursor = cursor).pull()
+            }
+        }
+        assertEquals(1L, cursor.read())
+    }
+
+    @Test
     fun `an unknown kind is skipped and the cursor moves past it`() = runBlocking {
         http.seedRaw(
             wireKind = "thread.rename",
@@ -199,8 +302,10 @@ class SyncEngineTest {
         val target = MemoryTarget()
         val cursor = MemoryCursor()
 
-        assertEquals(1, engine(target = target, cursor = cursor).pull())
+        val report = engine(target = target, cursor = cursor).pull()
 
+        assertEquals(1, report.applied)
+        assertEquals(listOf(1L), report.skipped)
         assertEquals(1, target.turnCount())
         assertEquals(2L, cursor.read())
     }
@@ -219,11 +324,61 @@ class SyncEngineTest {
     }
 
     @Test
+    fun `near cap ops are split so no push body exceeds the server cap`() = runBlocking {
+        val text = "x".repeat(65_476)
+        val drafts = (1..3).map { turn("m-$it", text = text, at = it.toLong()) }
+
+        val answer = engine().push(drafts)
+
+        assertEquals(3, answer.accepted.size)
+        assertTrue(http.pushBatches.size >= 2, "one body would exceed the server cap")
+        assertEquals(3, http.pushBatches.sumOf { it.size })
+        http.pushBatches.forEach { assertTrue(bodyBytes(it) < MAX_BODY_BYTES) }
+    }
+
+    @Test
+    fun `a large op mixed with small ones still makes progress`() = runBlocking {
+        val large = turn("m-large", text = "x".repeat(65_476), at = 9)
+        val small = (1..120).map { turn("m-$it", text = "y".repeat(1_800), at = it.toLong()) }
+
+        val answer = engine().push(listOf(large) + small)
+
+        assertEquals(121, answer.accepted.size)
+        assertEquals(121L, answer.head)
+        assertEquals(121, http.pushBatches.sumOf { it.size })
+        assertEquals(1, http.pushBatches.sumOf { batch -> batch.count { it.opId == "m-large" } })
+        http.pushBatches.forEach { assertTrue(bodyBytes(it) < MAX_BODY_BYTES) }
+    }
+
+    @Test
     fun `an empty push makes no request`() = runBlocking {
         val cursor = MemoryCursor(4)
 
         assertEquals(PushAnswer(4, emptyList()), engine(cursor = cursor).push(emptyList()))
         assertTrue(http.pushBatches.isEmpty())
+    }
+
+    /** The same JSON shape and encoding OkHttpSyncHttp puts on the wire. */
+    private fun bodyBytes(ops: List<SealedOp>): Int = buildJsonObject {
+        put(
+            "ops",
+            JsonArray(
+                ops.map { op ->
+                    buildJsonObject {
+                        put("opId", op.opId)
+                        put("kind", op.kind.wire)
+                        put("threadId", op.threadId)
+                        op.turnId?.let { put("turnId", it) }
+                        put("ct", op.ct)
+                        put("clientAt", op.clientAt)
+                    }
+                },
+            ),
+        )
+    }.toString().toByteArray(Charsets.UTF_8).size
+
+    private companion object {
+        const val MAX_BODY_BYTES = 256 * 1024
     }
 
     private class MemoryCursor(private var seq: Long = 0) : SyncCursor {

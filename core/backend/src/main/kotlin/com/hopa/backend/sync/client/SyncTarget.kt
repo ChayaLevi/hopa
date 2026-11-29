@@ -11,6 +11,9 @@ interface SyncTarget {
 
     suspend fun appendTurn(threadId: String, turnId: String, role: String, text: String, at: Long)
 
-    /** A tombstone (deletedAt > 0) hides the thread; deleted threads never take a title. */
+    /**
+     * A tombstone (deletedAt > 0) hides the thread; deleted threads never take a
+     * title. [title] `null` means "no title change", never "clear the title".
+     */
     suspend fun applyThread(threadId: String, title: String?, deletedAt: Long, clientAt: Long)
 }
