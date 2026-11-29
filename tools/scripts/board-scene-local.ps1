@@ -16,6 +16,10 @@ The scene:
   4. Nobody answers, so Mom's device gets the escalation (this script prints it).
   5. Answer "I'm on it" on the PC's toast: Mom's escalation is withdrawn by its key.
 
+-NoPrompts opens the window but asks nothing: it waits -KeyWaitSeconds for the key comparison,
+writes marker files (window.pid, escalation, passed) into the scene folder for a UI Automation
+driver, and stops the backend once the scene is over.
+
 -Unattended checks the script itself: Dad is a second headless sidecar instead of the window, and
 answers by itself once Mom has the escalation. No window, no questions.
 
@@ -28,7 +32,9 @@ param(
     [int]$Port = 8787,
     [int]$LeadMinutes = 15,
     [switch]$SkipBuild,
-    [switch]$Unattended
+    [switch]$Unattended,
+    [switch]$NoPrompts,
+    [int]$KeyWaitSeconds = 90
 )
 
 $ErrorActionPreference = "Stop"
@@ -200,7 +206,8 @@ try {
         Say "3/4 opening HOPA as Dad's PC (its own data folder: $scene\pc)" Cyan
         $env:HOPA_DATA_DIR = Join-Path $scene "pc"
         $env:HOPA_SIDECAR_LIB = $lib
-        Start-Process -FilePath $exe.FullName | Out-Null
+        $window = Start-Process -FilePath $exe.FullName -PassThru
+        Set-Content (Join-Path $scene "window.pid") $window.Id
         Remove-Item Env:HOPA_DATA_DIR
         Start-Sleep -Seconds 8
         Send-Device $mom @{ type = "sync" } | Out-Null
@@ -210,7 +217,8 @@ try {
         Say "      $($info.momFingerprint)" White
         Say "If it matches, press 'The codes match'. The page then says the PC holds the key." White
         Say "(This PC's own code is $($info.pcFingerprint).)" DarkGray
-        Read-Host "Press Enter when done (or to go on without it)" | Out-Null
+        if ($NoPrompts) { Start-Sleep -Seconds $KeyWaitSeconds }
+        else { Read-Host "Press Enter when done (or to go on without it)" | Out-Null }
     }
 
     Say "4/4 Mom assigns a critical pickup to Dad, starting in $LeadMinutes minutes" Cyan
@@ -235,7 +243,7 @@ try {
     }
     $until = (Get-Date).AddMinutes($LeadMinutes + 5)
     while (-not $script:withdrawn -and (Get-Date) -lt $until) {
-        if (-not $Unattended -and [Console]::KeyAvailable -and [Console]::ReadKey($true).Key -eq "Q") { break }
+        if (-not $Unattended -and -not $NoPrompts -and [Console]::KeyAvailable -and [Console]::ReadKey($true).Key -eq "Q") { break }
         if ($dad) {
             Send-Device $dad @{ type = "sync" } | Out-Null
             Send-Device $dad @{ type = "clock"; at = (Now-Iso) } | Out-Null
@@ -244,6 +252,7 @@ try {
         Send-Device $mom @{ type = "clock"; at = (Now-Iso) } | Out-Null
         if ($script:escalation -and -not $script:announced) {
             $script:announced = $true
+            Set-Content (Join-Path $scene "escalation") $script:escalation
             Say ""
             if ($dad) {
                 Say "Mom got the escalation; Dad's device answers 'confirm' on its last alert" White
@@ -260,6 +269,7 @@ try {
     if ($script:withdrawn) {
         Say ""
         Say "Scene 1 passed: Dad answered and Mom's escalation was withdrawn by its key." Green
+        Set-Content (Join-Path $scene "passed") $script:escalation
         $items = Send-Device $mom @{ type = "items" }
         Say "   Mom's board: $(($items.items | ForEach-Object { "$($_.id) confirmed=$($_.confirmed)" }) -join ', ')" Gray
     } else {
@@ -271,7 +281,7 @@ try {
         Say "  - a normal chat turn, for example: say hello" White
         Say "  - an action through ActionExecutor, for example: open Notepad (approve it when asked)" White
         Say "Take screenshots of the board pages, the toast and the chat. Close HOPA when done." White
-        Read-Host "Press Enter to stop the local backend" | Out-Null
+        if (-not $NoPrompts) { Read-Host "Press Enter to stop the local backend" | Out-Null }
     }
 } finally {
     Stop-Device $dad
