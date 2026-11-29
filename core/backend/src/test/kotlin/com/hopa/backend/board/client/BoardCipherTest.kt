@@ -74,7 +74,7 @@ class BoardCipherTest {
     @Test
     fun `two seals of the same op differ`() {
         val key = ByteArray(32) { 7 }
-        val place = BoardCipher.Place("h", "family", "op-1", 0)
+        val place = BoardCipher.Place("h", "shared", "op-1", 0)
         val a = BoardCipher.seal(key, place, "x".toByteArray())
         val b = BoardCipher.seal(key, place, "x".toByteArray())
         assert(!a.contentEquals(b)) { "a fresh IV every time" }

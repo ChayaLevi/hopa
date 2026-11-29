@@ -177,9 +177,12 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op1-scene-1-dad-does-not-answer",
@@ -269,9 +272,12 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op1-scene-1-dad-confirms",
@@ -284,9 +290,12 @@
         },
         {
           "seq": 2,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op2-scene-1-dad-confirms",
@@ -349,9 +358,12 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op1-scene-1-dad-confirms-early",
@@ -364,9 +376,12 @@
         },
         {
           "seq": 2,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op2-scene-1-dad-confirms-early",
@@ -416,9 +431,12 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op1-scene-1-done-early",
@@ -431,9 +449,12 @@
         },
         {
           "seq": 2,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op2-scene-1-done-early",
@@ -483,9 +504,12 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op1-scene-1-with-backup-contact",
@@ -601,9 +625,12 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op1-scene-1-dad-snoozes",
@@ -699,9 +726,12 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op1-assigned-late-asks-at-once",
@@ -902,9 +932,12 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op1-open-normal-escalates-before-start",
@@ -987,18 +1020,21 @@
       ]
     },
     {
-      "name": "teen-owner-critical-escalates-to-both-parents",
+      "name": "child-owner-critical-escalates-to-both-parents",
       "description": "A critical pickup assigned to Maya: when she does not answer, both parents are told.",
       "backupContact": false,
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
-            "opId": "op1-teen-owner-critical-escalates-to-both-parents",
+            "opId": "op1-child-owner-critical-escalates-to-both-parents",
             "at": "2026-11-11T13:00:00.000Z",
             "kind": "assign",
             "itemId": "pickup-today",
@@ -1092,8 +1128,8 @@
       ]
     },
     {
-      "name": "parents-event-reminds-parents-only",
-      "description": "The parents-only counselor meeting: Mom's heads-up, and nothing for Maya.",
+      "name": "private-event-reminds-parents-only",
+      "description": "The private counselor meeting: Mom's heads-up, and nothing for Maya.",
       "backupContact": false,
       "log": [],
       "snoozes": [],
@@ -1123,9 +1159,12 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op1-weekly-after-the-change-in-new-york",
@@ -1178,9 +1217,12 @@
       "log": [
         {
           "seq": 1,
-          "scope": "parents",
+          "scope": "private",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op1-sensitive-and-recurring-alerts",

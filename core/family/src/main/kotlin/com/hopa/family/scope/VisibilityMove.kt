@@ -20,7 +20,7 @@ import com.hopa.family.model.Scope
  * importance, unavailability, repetition with its cancelled dates, the source and whether it is a
  * proposal. What it loses: the Chinese title (seeded text, as an edit of the title would), the
  * history (it is a new item), and an open reason (it names an event in the old scope). An owner
- * who cannot own items in the new scope (a teen, for `parents`) turns into "Who is taking this?",
+ * who cannot own items in the new scope (a member without `board.private`, for `private`) turns into "Who is taking this?",
  * and candidates are cut to those who may own items there.
  *
  * The reducer applies these ops like any others, so every device reaches the same result; the

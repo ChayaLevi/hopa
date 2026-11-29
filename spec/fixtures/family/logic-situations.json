@@ -5,13 +5,16 @@
   "cases": [
     {
       "name": "noa-sick-today",
-      "description": "Noa (a child) is sick today. Her pickup and drop-off are cancelled, the dentist is postponed a week, ballet is skipped once, the parents-only therapist is a suggestion only for a parent's view, an event that already started is left alone, and both parents are asked who stays home.",
+      "description": "Noa (a child) is sick today. Her pickup and drop-off are cancelled, the dentist is postponed a week, ballet is skipped once, the private therapist is a suggestion only for a parent's view, an event that already started is left alone, and both parents are asked who stays home.",
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op1-noa-sick-today",
@@ -37,9 +40,12 @@
         },
         {
           "seq": 2,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op2-noa-sick-today",
@@ -59,9 +65,12 @@
         },
         {
           "seq": 3,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op3-noa-sick-today",
@@ -80,9 +89,12 @@
         },
         {
           "seq": 4,
-          "scope": "parents",
+          "scope": "private",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op4-noa-sick-today",
@@ -102,9 +114,12 @@
         },
         {
           "seq": 5,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op5-noa-sick-today",
@@ -231,7 +246,7 @@
           ],
           "failed": [],
           "itemsAfter": {
-            "family": [
+            "shared": [
               {
                 "forMemberIds": [
                   "noa"
@@ -542,7 +557,7 @@
                 "titleZh": "在家照顾诺娅"
               }
             ],
-            "parents": [
+            "private": [
               {
                 "forMemberIds": [
                   "mom",
@@ -693,7 +708,7 @@
           ],
           "failed": [],
           "itemsAfter": {
-            "family": [
+            "shared": [
               {
                 "forMemberIds": [
                   "noa"
@@ -1004,7 +1019,7 @@
                 "titleZh": "在家照顾诺娅"
               }
             ],
-            "parents": [
+            "private": [
               {
                 "forMemberIds": [
                   "mom",
@@ -1165,7 +1180,7 @@
           ],
           "failed": [],
           "itemsAfter": {
-            "family": [
+            "shared": [
               {
                 "forMemberIds": [
                   "noa"
@@ -1476,7 +1491,7 @@
                 "titleZh": "在家照顾诺娅"
               }
             ],
-            "parents": [
+            "private": [
               {
                 "forMemberIds": [
                   "mom",
@@ -1534,13 +1549,16 @@
     },
     {
       "name": "maya-sick-tomorrow",
-      "description": "Maya (a teen) is sick tomorrow: her piano lesson is postponed, the task she owns opens to the others; no stay-home task for a teen.",
+      "description": "Maya is sick tomorrow. Without board.private she is a child to the core (D17: no teen), so besides her piano lesson being postponed and the task she owns opening to the others, the parents are asked who stays home.",
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op1-maya-sick-tomorrow",
@@ -1599,13 +1617,42 @@
               "dad"
             ]
           },
+          "stayHome": {
+            "id": "item-mwc3jrk0",
+            "type": "task",
+            "title": "Stay home with Maya",
+            "forMemberIds": [
+              "maya"
+            ],
+            "ownership": {
+              "state": "open",
+              "candidateIds": [
+                "mom",
+                "dad"
+              ]
+            },
+            "sensitive": false,
+            "importance": "normal",
+            "unavailableMemberIds": [],
+            "status": "open",
+            "source": {
+              "kind": "chat",
+              "label": "Mom"
+            },
+            "createdBy": "mom",
+            "version": 1,
+            "notes": "Maya is sick (reported by Mom).",
+            "start": "2026-11-11T22:00:00.000Z",
+            "allDay": true,
+            "titleZh": "在家照顾玛雅"
+          },
           "applied": [
             "p1",
             "p2"
           ],
           "failed": [],
           "itemsAfter": {
-            "family": [
+            "shared": [
               {
                 "forMemberIds": [
                   "noa"
@@ -1809,9 +1856,38 @@
                 "createdBy": "mom",
                 "version": 2,
                 "start": "2026-11-12T16:00:00.000Z"
+              },
+              {
+                "id": "item-mwc3jrk0",
+                "type": "task",
+                "title": "Stay home with Maya",
+                "forMemberIds": [
+                  "maya"
+                ],
+                "ownership": {
+                  "state": "open",
+                  "candidateIds": [
+                    "mom",
+                    "dad"
+                  ]
+                },
+                "sensitive": false,
+                "importance": "normal",
+                "unavailableMemberIds": [],
+                "status": "open",
+                "source": {
+                  "kind": "chat",
+                  "label": "Mom"
+                },
+                "createdBy": "mom",
+                "version": 1,
+                "notes": "Maya is sick (reported by Mom).",
+                "start": "2026-11-11T22:00:00.000Z",
+                "allDay": true,
+                "titleZh": "在家照顾玛雅"
               }
             ],
-            "parents": [
+            "private": [
               {
                 "forMemberIds": [
                   "mom",
@@ -1850,9 +1926,12 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op1-noa-sick-both-parents-away",
@@ -1943,7 +2022,7 @@
           ],
           "failed": [],
           "itemsAfter": {
-            "family": [
+            "shared": [
               {
                 "forMemberIds": [
                   "noa"
@@ -2178,7 +2257,7 @@
                 "titleZh": "在家照顾诺娅"
               }
             ],
-            "parents": [
+            "private": [
               {
                 "forMemberIds": [
                   "mom",

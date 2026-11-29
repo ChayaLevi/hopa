@@ -1,5 +1,5 @@
 {
-  "description": "Availability. Each case starts from seed.state.json and applies `log`. `conflicts` per scope (an event and an item in different scopes never clash): items assigned to someone while an event in the same scope makes them unavailable, clashing in [from, to). `unavailability` per member: who is unavailable when, from the events that member may see. `during`: who is unavailable at an instant or in a range, on a device with both scopes and on one with family only. `proposals` per scope: the items of that scope after opening every conflict as `propose.memberId` at `propose.at`, and the ids opened (a weekly item: its occurrence is cancelled and a one-off copy `<itemId>-<date>` opened). Computed by Homemind's availability.ts. Generated; do not edit by hand.",
+  "description": "Availability. Each case starts from seed.state.json and applies `log`. `conflicts` per scope (an event and an item in different scopes never clash): items assigned to someone while an event in the same scope makes them unavailable, clashing in [from, to). `unavailability` per member: who is unavailable when, from the events that member may see. `during`: who is unavailable at an instant or in a range, on a device with both scopes and on one with `shared` only. `proposals` per scope: the items of that scope after opening every conflict as `propose.memberId` at `propose.at`, and the ids opened (a weekly item: its occurrence is cancelled and a one-off copy `<itemId>-<date>` opened). Computed by Homemind's availability.ts. Generated; do not edit by hand.",
   "generator": "scripts/family-fixtures/time.ts (ChayaLevi/digitalmate-web, branch feat/family-fixtures), running Homemind availability.ts",
   "seed": "seed.state.json",
   "cases": [
@@ -9,9 +9,12 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op1-wedding-clashes-with-pickup-and-swim",
@@ -31,9 +34,12 @@
         },
         {
           "seq": 2,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op2-wedding-clashes-with-pickup-and-swim",
@@ -56,7 +62,7 @@
       "from": "2026-11-11T00:00:00.000Z",
       "to": "2026-11-20T00:00:00.000Z",
       "conflicts": {
-        "family": [
+        "shared": [
           {
             "memberId": "mom",
             "eventId": "wedding",
@@ -76,7 +82,7 @@
             "end": "2026-11-17T15:00:00.000Z"
           }
         ],
-        "parents": []
+        "private": []
       },
       "unavailability": {
         "mom": [
@@ -152,29 +158,29 @@
       "during": [
         {
           "start": "2026-11-11T15:45:00.000Z",
-          "parentDevice": [
+          "holderDevice": [
             "mom"
           ],
-          "familyDevice": [
+          "sharedDevice": [
             "mom"
           ]
         },
         {
           "start": "2026-11-17T14:00:00.000Z",
           "end": "2026-11-17T14:45:00.000Z",
-          "parentDevice": [
+          "holderDevice": [
             "dad",
             "mom"
           ],
-          "familyDevice": [
+          "sharedDevice": [
             "dad",
             "mom"
           ]
         },
         {
           "start": "2026-11-11T21:00:00.000Z",
-          "parentDevice": [],
-          "familyDevice": []
+          "holderDevice": [],
+          "sharedDevice": []
         }
       ],
       "propose": {
@@ -182,7 +188,7 @@
         "at": "2026-11-11T12:33:00.000Z"
       },
       "proposals": {
-        "family": {
+        "shared": {
           "openedItemIds": [
             "swim-today",
             "pickup-tuesday"
@@ -440,9 +446,12 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op1-weekly-item-opens-one-occurrence",
@@ -472,9 +481,12 @@
         },
         {
           "seq": 2,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op2-weekly-item-opens-one-occurrence",
@@ -496,7 +508,7 @@
       "from": "2026-11-11T00:00:00.000Z",
       "to": "2026-11-26T00:00:00.000Z",
       "conflicts": {
-        "family": [
+        "shared": [
           {
             "memberId": "dad",
             "eventId": "trip",
@@ -507,7 +519,7 @@
             "end": "2026-11-18T16:30:00.000Z"
           }
         ],
-        "parents": []
+        "private": []
       },
       "unavailability": {
         "mom": [
@@ -541,10 +553,10 @@
       "during": [
         {
           "start": "2026-11-18T15:30:00.000Z",
-          "parentDevice": [
+          "holderDevice": [
             "dad"
           ],
-          "familyDevice": [
+          "sharedDevice": [
             "dad"
           ]
         }
@@ -554,7 +566,7 @@
         "at": "2026-11-11T12:33:00.000Z"
       },
       "proposals": {
-        "family": {
+        "shared": {
           "openedItemIds": [
             "swim-weekly-2026-11-18"
           ],
@@ -834,17 +846,20 @@
       }
     },
     {
-      "name": "parents-event-makes-no-family-conflict",
-      "description": "Mom's parents-only appointment overlaps her family swim, but per scope there is no conflict, and a teen's view has no unavailability; the busy event derived into family makes one.",
+      "name": "private-event-makes-no-shared-conflict",
+      "description": "Mom's private appointment overlaps her shared swim, but per scope there is no conflict, and a shared-only view has no unavailability; the busy event derived into shared makes one.",
       "log": [
         {
           "seq": 1,
-          "scope": "parents",
+          "scope": "private",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
-            "opId": "op1-parents-event-makes-no-family-conflict",
+            "opId": "op1-private-event-makes-no-shared-conflict",
             "at": "2026-11-11T12:31:00.000Z",
             "kind": "create",
             "item": {
@@ -861,12 +876,15 @@
         },
         {
           "seq": 2,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
-            "opId": "op2-parents-event-makes-no-family-conflict",
+            "opId": "op2-private-event-makes-no-shared-conflict",
             "at": "2026-11-11T12:40:00.000Z",
             "kind": "create",
             "item": {
@@ -885,7 +903,7 @@
       "from": "2026-11-11T00:00:00.000Z",
       "to": "2026-11-12T00:00:00.000Z",
       "conflicts": {
-        "family": [
+        "shared": [
           {
             "memberId": "mom",
             "eventId": "mom-busy",
@@ -896,7 +914,7 @@
             "end": "2026-11-11T16:30:00.000Z"
           }
         ],
-        "parents": []
+        "private": []
       },
       "unavailability": {
         "mom": [
@@ -944,10 +962,10 @@
       "during": [
         {
           "start": "2026-11-11T15:30:00.000Z",
-          "parentDevice": [
+          "holderDevice": [
             "mom"
           ],
-          "familyDevice": [
+          "sharedDevice": [
             "mom"
           ]
         }
@@ -957,7 +975,7 @@
         "at": "2026-11-11T12:41:00.000Z"
       },
       "proposals": {
-        "family": {
+        "shared": {
           "openedItemIds": [
             "swim-today"
           ],
@@ -1183,9 +1201,12 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op1-nobody-free-offers-everyone-else",
@@ -1208,7 +1229,7 @@
       "from": "2026-11-17T00:00:00.000Z",
       "to": "2026-11-18T00:00:00.000Z",
       "conflicts": {
-        "family": [
+        "shared": [
           {
             "memberId": "mom",
             "eventId": "conference",
@@ -1219,7 +1240,7 @@
             "end": "2026-11-17T15:00:00.000Z"
           }
         ],
-        "parents": []
+        "private": []
       },
       "unavailability": {
         "mom": [
@@ -1274,11 +1295,11 @@
       "during": [
         {
           "start": "2026-11-17T14:30:00.000Z",
-          "parentDevice": [
+          "holderDevice": [
             "dad",
             "mom"
           ],
-          "familyDevice": [
+          "sharedDevice": [
             "dad",
             "mom"
           ]
@@ -1289,7 +1310,7 @@
         "at": "2026-11-11T12:32:00.000Z"
       },
       "proposals": {
-        "family": {
+        "shared": {
           "openedItemIds": [
             "pickup-tuesday"
           ],

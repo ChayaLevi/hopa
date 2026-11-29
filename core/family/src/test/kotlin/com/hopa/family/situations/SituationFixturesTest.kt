@@ -2,6 +2,7 @@ package com.hopa.family.situations
 
 import com.hopa.contracts.json.CanonicalJson
 import com.hopa.family.board.BoardJson
+import com.hopa.family.board.SeedPermissions
 import com.hopa.family.model.BoardOp
 import com.hopa.family.model.Item
 import com.hopa.family.model.LogEntry
@@ -132,6 +133,7 @@ class SituationFixturesTest {
         scope = scope,
         memberId = member,
         fromDevice = "$member-device",
+        actorPermissions = SeedPermissions.of(member),
         op = BoardJson.json.encodeToJsonElement(BoardOp.serializer(), op).jsonObject,
     )
 }

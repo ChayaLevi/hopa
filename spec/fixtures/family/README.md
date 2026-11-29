@@ -15,7 +15,7 @@ through the same pure reducer, so these files are what keeps the clients in step
 
 | File | What it is |
 | --- | --- |
-| [`seed.state.json`](seed.state.json) | Homemind's demo seed (`seedState` in `server/homemind/seed.ts`, branch `feat/homemind` of `ChayaLevi/digitalmate-web`), at the demo clock 2026-11-11 14:30 `Asia/Jerusalem`, in the v1 shape: each item moved into the scope named by its `visibility` (and the field dropped), the family roster cut to `id`, `name`, `nameZh`, `timezone` and members' `id`, `name`, `nameZh`, `role`, `hasAccount`; reminders, rules, preferences, shopping and the other non-board parts left out. |
+| [`seed.state.json`](seed.state.json) | Homemind's demo seed (`seedState` in `server/homemind/seed.ts`, branch `feat/homemind` of `ChayaLevi/digitalmate-web`), at the demo clock 2026-11-11 14:30 `Asia/Jerusalem`, in the v1 shape: each item moved into the scope named by its `visibility` (and the field dropped), the family roster cut to `id`, `name`, `nameZh`, `timezone` and members' `id`, `name`, `nameZh`, `permissions`, `hasAccount` (a Homemind `parent` holds `board.private`; a `teen` or `child` holds nothing, D17); the scopes named `shared` and `private` (Homemind's `family` and `parents` visibility, D18); reminders, rules, preferences, shopping and the other non-board parts left out. |
 | [`schema-cases.json`](schema-cases.json) | Shape cases: an accepted op of every kind, ops and states that must be refused (each says why), and log entries. |
 | `board-*.json` | Behaviour cases for the board reducer, grouped by topic (`create`, `ownership`, `done`, `undo`, `stale`, `scopes`, `visibility`, `split`, `time`, `versioning`). Generated, never edited by hand (see below). |
 | `time-zones.json` | The family's clock rules from Homemind's `clock.ts`: local time to instant (daylight-saving gaps and overlaps in five zones), instant to local parts, occurrences of weekly items across clock changes, quiet hours and the evening summary time. |
@@ -27,18 +27,19 @@ through the same pure reducer, so these files are what keeps the clients in step
 
 Every case starts from `seed.state.json` and has:
 
-- `log`: log entries in seq order (`seq`, `scope`, server-attested `memberId` and
-  `fromDevice`, and the decrypted `op`);
+- `log`: log entries in seq order (`seq`, `scope`, server-attested `memberId`,
+  `fromDevice` and `actorPermissions`, and the decrypted `op`);
 - `results`: one per entry the reducer reached, `applied` or `rejected` with a
   `code` (`invalid`, `forbidden`, `not_found`, `stale`, `conflict`);
 - `stoppedAt` (optional): the seq of an op with an unknown `kind` or a higher `v`.
   Replay stops there, and no later entry has a result (D15);
-- `after`: the state of a parent device (both scopes) after the replay;
-- `hashes`: `state` for the whole of `after`, `family` and `parents` for
-  `after.scopes.family` and `after.scopes.parents`.
+- `after`: the state of a device holding `board.private` (both scopes) after the replay;
+- `hashes`: `state` for the whole of `after`, `shared` and `private` for
+  `after.scopes.shared` and `after.scopes.private`.
 
-A device that holds only `family` (a teen) replays only the `family` entries. It must
-reach the same `hashes.family`, with the same results for those entries. The generator
+A device that holds only `shared` (its member has no `board.private`) replays only the
+`shared` entries. It must reach the same `hashes.shared`, with the same results for those
+entries. The generator
 checks this for every case.
 
 How a reducer applies one entry (the order of the checks decides the code):
@@ -49,7 +50,10 @@ How a reducer applies one entry (the order of the checks decides the code):
 3. Run the change against the op's own scope only. The items of the other scope do not
    exist for it (D11), so a reference across scopes, in either direction, is `not_found`
    or `invalid`, never `forbidden`. A create must carry its item id.
-4. Take the actor from `memberId` and the time from `at`. The new activity's id is the
+4. Take the actor from `memberId` and the time from `at`. Judge the actor's rights by the
+   entry's `actorPermissions` (what the server attested when it appended the op, ADR-0033
+   Amendment 3), never by the roster: `board-permissions.json` has cases where the two
+   differ. Other members are judged by the roster. The new activity's id is the
    `opId`, and each new split part takes the `id` given in the op (D10, D12). A split
    part whose id already exists in the scope is a `conflict`, checked after the
    change's own checks.

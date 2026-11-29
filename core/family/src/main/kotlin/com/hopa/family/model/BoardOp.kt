@@ -265,6 +265,9 @@ sealed interface OwnershipInput {
 /**
  * What the reducer is fed for one seq: the fields the server attests and the decrypted op, kept
  * as JSON so an op of an unknown kind or version can be recognised and stop the replay (D15).
+ * [actorPermissions] are the author's permissions when the server appended the op (ADR-0033
+ * Amendment 3): the reducers judge the author's rights by them, never by today's roster, so a
+ * replay after a permission change reaches what every other device reached.
  */
 @Serializable
 data class LogEntry(
@@ -272,5 +275,9 @@ data class LogEntry(
     val scope: Scope,
     val memberId: String,
     val fromDevice: String,
+    val actorPermissions: List<String>,
     val op: JsonObject,
-)
+) {
+    /** The author held `board.private` when the op was appended. */
+    val actorHoldsPrivate: Boolean get() = Permissions.BOARD_PRIVATE in actorPermissions
+}

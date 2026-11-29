@@ -1,7 +1,6 @@
 package com.hopa.family.reminders
 
 import com.hopa.family.model.BoardState
-import com.hopa.family.model.FamilyRole
 import com.hopa.family.model.Importance
 import com.hopa.family.model.Item
 import com.hopa.family.model.ItemStatus
@@ -16,7 +15,7 @@ internal class Asks(private val state: BoardState, private val scope: Scope) {
     }
 
     private fun parentIds(): List<String> =
-        state.family.members.filter { it.role == FamilyRole.PARENT && it.hasAccount }.map { it.id }
+        state.family.members.filter { it.holdsPrivate && it.hasAccount }.map { it.id }
 
     fun askFor(item: Item): Ask? {
         if (item.status != ItemStatus.OPEN || item.start == null || item.allDay == true) return null

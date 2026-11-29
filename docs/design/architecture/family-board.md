@@ -58,7 +58,7 @@ device ◀──board.op.ack {scope, seq, duplicate}
 
 | Route | Answer |
 |---|---|
-| `GET /v1/board/ops?scope=&after=&limit=` | ops above `after`, ascending, at most 500, with `seq, opId, fromDevice, memberId, at, keyEpoch, ct` and `hasMore` |
+| `GET /v1/board/ops?scope=&after=&limit=` | ops above `after`, ascending, at most 500, with `seq, opId, fromDevice, memberId, actorPermissions, at, keyEpoch, ct` and `hasMore` (`actorPermissions`: the author's permissions when the op was appended, ADR-0033 Amendment 3) |
 | `GET /v1/board/head` | the latest seq of every scope this device may read |
 | `PUT /v1/board/cursor` | `{scope, seq}`: what this device has applied |
 

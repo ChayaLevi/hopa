@@ -21,7 +21,8 @@ import java.util.Base64
 
 /**
  * The client side of the family board's wire (PLAN §4): `board.op` over the gateway socket, the pull,
- * head and cursor routes, and the scope-key routes. It moves ciphertext only; [BoardCipher] seals and
+ * head and cursor routes, the scope-key routes, and the group's members and devices the private key
+ * goes to (D16, D17). It moves ciphertext only; [BoardCipher] seals and
  * opens. The app wires [receive] to the gateway's board frames (`BackendLink.onBoard`) and [send] to
  * `BackendLink.send`.
  *
@@ -103,6 +104,7 @@ class BoardLink(
                     opId = op.getValue("opId").jsonPrimitive.content,
                     fromDevice = op.getValue("fromDevice").jsonPrimitive.content,
                     memberId = op.getValue("memberId").jsonPrimitive.content,
+                    actorPermissions = op.getValue("actorPermissions").jsonArray.map { it.jsonPrimitive.content },
                     at = op.getValue("at").jsonPrimitive.content,
                     keyEpoch = op.getValue("keyEpoch").jsonPrimitive.int,
                     ct = Base64.getDecoder().decode(op.getValue("ct").jsonPrimitive.content),
@@ -168,6 +170,34 @@ class BoardLink(
                 put("keyEpoch", keyEpoch)
             }.toString(),
         )
+
+    /** The group's members and their permissions (`GET /v1/members`, D17). */
+    suspend fun members(): List<GroupMember> = ok(
+        http.get("/v1/members"),
+    ).getValue("members").jsonArray.map { element ->
+        val member = element.jsonObject
+        GroupMember(
+            id = member.getValue("id").jsonPrimitive.content,
+            displayName = member.getValue("displayName").jsonPrimitive.content,
+            permissions = member.getValue("permissions").jsonArray.map { it.jsonPrimitive.content },
+            hasAccount = member.getValue("hasAccount").jsonPrimitive.boolean,
+        )
+    }
+
+    /** The group's devices and whose each is (`GET /v1/devices`). */
+    suspend fun devices(): List<GroupDevice> {
+        val answer = http.get("/v1/devices")
+        if (answer.status != OK) throw failure(answer)
+        return HopaJson.element.parseToJsonElement(answer.body).jsonArray.map { element ->
+            val device = element.jsonObject
+            GroupDevice(
+                id = device.getValue("id").jsonPrimitive.content,
+                memberId = device.getValue("memberId").jsonPrimitive.content,
+                revoked = device["revokedAt"]?.jsonPrimitive?.contentOrNull != null,
+                current = device.getValue("current").jsonPrimitive.boolean,
+            )
+        }
+    }
 
     private fun b64url(text: String): ByteArray = Base64.getUrlDecoder().decode(text)
 

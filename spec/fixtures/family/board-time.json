@@ -1,8 +1,8 @@
 {
-  "description": "Family board fixtures, group \"time\". Each case starts from seed.state.json, replays `log` in seq order through the board reducer on a parent device (both scopes), and must end with `results` (one per applied or rejected entry; none from `stoppedAt` on) and `after`. A family-only device replaying the family entries reaches the same `hashes.family`. Generated; do not edit by hand.",
+  "description": "Family board fixtures, group \"time\". Each case starts from seed.state.json, replays `log` in seq order through the board reducer on a device holding `board.private` (both scopes), and must end with `results` (one per applied or rejected entry; none from `stoppedAt` on) and `after`. A shared-only device replaying the shared entries reaches the same `hashes.shared`. Generated; do not edit by hand.",
   "generator": "scripts/family-fixtures (ChayaLevi/digitalmate-web, branch feat/family-fixtures), running Homemind core.ts applyChange",
   "seed": "seed.state.json",
-  "hash": "Lowercase hex SHA-256 of the UTF-8 canonical JSON: object keys sorted, no whitespace, strings escaped as JSON.stringify does, integers in decimal (RFC 8785 for these types). `state` hashes the whole state, `family` and `parents` the scope partitions (`scopes.family`, `scopes.parents`).",
+  "hash": "Lowercase hex SHA-256 of the UTF-8 canonical JSON: object keys sorted, no whitespace, strings escaped as JSON.stringify does, integers in decimal (RFC 8785 for these types). `state` hashes the whole state, `shared` and `private` the scope partitions (`scopes.shared`, `scopes.private`).",
   "cases": [
     {
       "name": "weekly-event-near-midnight-uses-family-zone",
@@ -14,9 +14,12 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "create",
@@ -40,9 +43,12 @@
         },
         {
           "seq": 2,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "cancel_occurrence",
@@ -55,9 +61,12 @@
         },
         {
           "seq": 3,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "cancel_occurrence",
@@ -96,34 +105,38 @@
               "id": "mom",
               "name": "Mom",
               "nameZh": "妈妈",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "dad",
               "name": "Dad",
               "nameZh": "爸爸",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "maya",
               "name": "Maya",
               "nameZh": "玛雅",
-              "role": "teen",
+              "permissions": [],
               "hasAccount": true
             },
             {
               "id": "noa",
               "name": "Noa",
               "nameZh": "诺娅",
-              "role": "child",
+              "permissions": [],
               "hasAccount": false
             }
           ]
         },
         "scopes": {
-          "family": {
+          "shared": {
             "items": [
               {
                 "forMemberIds": [
@@ -402,7 +415,7 @@
               }
             ]
           },
-          "parents": {
+          "private": {
             "items": [
               {
                 "forMemberIds": [
@@ -437,9 +450,9 @@
         }
       },
       "hashes": {
-        "state": "1823c588b7ecdf6769881267c8d27781709449939837b6adb3a066504899a15e",
-        "family": "64029c44fab95649a95371a4d1a55ea79cae60361d142447e8bb9efd89d50177",
-        "parents": "c0d7f801a2d7f3c72ad50cf349d7f17b8f5960cd71767f1c6dbe4b6e9ba39f62"
+        "state": "33605a0ad50caada72e1445e20a8fa4cd277fb5d77aa3c1e8c1fbe20ae98a0f9",
+        "shared": "64029c44fab95649a95371a4d1a55ea79cae60361d142447e8bb9efd89d50177",
+        "private": "c0d7f801a2d7f3c72ad50cf349d7f17b8f5960cd71767f1c6dbe4b6e9ba39f62"
       }
     }
   ]

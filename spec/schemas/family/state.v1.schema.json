@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://hopa.dev/contracts/schemas/family/state.v1.schema.json",
   "title": "Family board state v1",
-  "description": "The board as one device holds it after replaying the op log through the reducer. Stored on the device only, never on the server. Ported from the board part of Homemind's HomemindState (server/homemind/types.ts): the family roster, the items, and the activity log Undo needs. Reminders, rules, preferences, shopping, group claims and the rest come in later versions (schemaVersion goes up, with a migration). The state is split into scopes (D11): a teen device holds only `family`, a parent device holds both, and the `family` part must be identical on both. An item has no visibility field: the scope it sits in is its visibility. Nothing here is read from a clock or minted by the reducer (D10): ids and times come from the ops. Unknown fields are refused.",
+  "description": "The board as one device holds it after replaying the op log through the reducer. Stored on the device only, never on the server. Ported from the board part of Homemind's HomemindState (server/homemind/types.ts): the family roster, the items, and the activity log Undo needs. Reminders, rules, preferences, shopping, group claims and the rest come in later versions (schemaVersion goes up, with a migration). The state is split into scopes (D11, D18): a device without `board.private` holds only `shared`, a device that holds the private key holds both, and the `shared` part must be identical on both. An item has no visibility field: the scope it sits in is its visibility. Nothing here is read from a clock or minted by the reducer (D10): ids and times come from the ops. Unknown fields are refused.",
   "type": "object",
   "required": ["schemaVersion", "family", "scopes"],
   "additionalProperties": false,
@@ -14,16 +14,16 @@
     "family": { "$ref": "#/$defs/family" },
     "scopes": {
       "type": "object",
-      "required": ["family"],
+      "required": ["shared"],
       "additionalProperties": false,
       "properties": {
-        "family": {
+        "shared": {
           "$ref": "#/$defs/partition",
-          "description": "Seen by every member. Never references an id that lives in parents (D11)."
+          "description": "Seen by every member. Never references an id that lives in private (D11)."
         },
-        "parents": {
+        "private": {
           "$ref": "#/$defs/partition",
-          "description": "Present only on devices that hold the parents key."
+          "description": "Present only on devices that hold the private key (members with `board.private`)."
         }
       }
     }
@@ -32,6 +32,12 @@
     "id": { "$ref": "op.v1.schema.json#/$defs/id" },
     "instant": { "$ref": "op.v1.schema.json#/$defs/instant" },
     "localDate": { "$ref": "op.v1.schema.json#/$defs/localDate" },
+    "permissions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["board.private", "group.manage"] },
+      "description": "What the member may do in the group, as `GET /v1/members` returns it (D17). Only a holder of `board.private` may own or create a private item; screens show a holder as a parent and anyone else as a child."
+    },
     "memberIds": {
       "type": "array",
       "maxItems": 16,
@@ -40,16 +46,13 @@
     },
     "member": {
       "type": "object",
-      "required": ["id", "name", "role", "hasAccount"],
+      "required": ["id", "name", "permissions", "hasAccount"],
       "additionalProperties": false,
       "properties": {
         "id": { "$ref": "#/$defs/id" },
         "name": { "type": "string", "minLength": 1, "maxLength": 100 },
         "nameZh": { "type": "string", "minLength": 1, "maxLength": 100 },
-        "role": {
-          "enum": ["parent", "teen", "child"],
-          "description": "Family role (open question O2: who sets it). Only a parent may own or create a parents item."
-        },
+        "permissions": { "$ref": "#/$defs/permissions" },
         "hasAccount": {
           "type": "boolean",
           "description": "A member without an account (a small child) can be on items but cannot own or act."

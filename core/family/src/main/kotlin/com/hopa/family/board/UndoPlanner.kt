@@ -16,7 +16,7 @@ internal object UndoPlanner {
         val undo = original.undo ?: reject(RejectCode.NOT_FOUND)
         val touched = undo.items.mapNotNull { entry -> entry.before ?: view.find(entry.itemId) }
         if (touched.isNotEmpty() && !view.canSee(actor)) reject(RejectCode.NOT_FOUND)
-        if (original.actor != actor && !view.isParent(actor)) reject(RejectCode.FORBIDDEN)
+        if (original.actor != actor && !view.holdsPrivate(actor)) reject(RejectCode.FORBIDDEN)
         if (original.undone != null) reject(RejectCode.CONFLICT)
 
         val next = linkedMapOf<String, Item?>()

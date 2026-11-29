@@ -12,7 +12,7 @@ import kotlinx.serialization.json.JsonObject
 /**
  * Homemind's `validateIntent`: a model reply becomes a [ChatIntent] built from known fields only,
  * or the list of what was wrong. Ids must be ids the member may see ([IntentContext] is built from
- * their view), so a reply can never point a teen at a parents item, whatever the message said.
+ * their view), so a reply can never point a member without `board.private` at a private item, whatever the message said.
  * The fields are read in Homemind's order, so the problems come out in the same order.
  */
 object IntentValidator {

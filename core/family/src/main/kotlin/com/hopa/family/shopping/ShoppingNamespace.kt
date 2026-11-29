@@ -1,7 +1,6 @@
 package com.hopa.family.shopping
 
 import com.hopa.family.board.RejectCode
-import com.hopa.family.model.FamilyRole
 import com.hopa.family.model.Item
 import com.hopa.family.model.ItemStatus
 import com.hopa.family.model.Ownership
@@ -119,7 +118,7 @@ class ShoppingNamespace : Namespace {
                 if (store.run != null) return reject(RejectCode.CONFLICT)
                 change.record(raw.copy(stores = raw.stores.filter { it.id != store.id }))
             }
-            "undo" -> ShoppingUndoing.undo(raw, string(op["undoId"]), actor, isParent(context, actor), at, change)
+            "undo" -> ShoppingUndoing.undo(raw, string(op["undoId"]), actor, context.actorHoldsPrivate, at, change)
             else -> NamespaceStep.Stopped
         }
     }
@@ -195,9 +194,6 @@ class ShoppingNamespace : Namespace {
 
     private fun isRunTask(task: Item?, actor: String): Boolean =
         task != null && task.status == ItemStatus.OPEN && (task.ownership as? Ownership.Assigned)?.ownerId == actor
-
-    private fun isParent(context: NamespaceContext, id: String) =
-        context.family.members.any { it.id == id && it.role == FamilyRole.PARENT }
 
     /** A change being written: [record] keeps an Undo record of it, [keep] does not (a run). */
     class Edit(val before: ShoppingState, val opId: String, val at: String, val actor: String) {

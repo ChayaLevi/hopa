@@ -28,9 +28,9 @@ class AlertRoutingTest {
     fun `alerts the board no longer calls for are withdrawn by key`() {
         val shown = setOf("pickup-today:2026-11-11.open:a1", "swim-today:2026-11-11.heads-up:a1")
         val answered = seed.withPartition(
-            com.hopa.family.model.Scope.FAMILY,
-            seed.scopes.family.copy(
-                items = seed.scopes.family.items.map {
+            com.hopa.family.model.Scope.SHARED,
+            seed.scopes.shared.copy(
+                items = seed.scopes.shared.items.map {
                     if (it.id == "pickup-today") it.copy(status = com.hopa.family.model.ItemStatus.DONE) else it
                 },
             ),

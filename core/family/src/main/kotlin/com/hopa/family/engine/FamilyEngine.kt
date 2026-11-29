@@ -38,7 +38,9 @@ import kotlinx.serialization.json.JsonPrimitive
  *  - [alerts] plans this member's reminders from the view (D5);
  *  - [snapshot] is what the device stores ([EngineStore] versions it).
  *
- * The actor of a local proposal is this device's member, as the server will attest it (D12).
+ * The actor of a local proposal is this device's member, as the server will attest it (D12), with
+ * the member's permissions in the roster this device holds; the server attests the permissions it
+ * knows when it appends the op (ADR-0033 Amendment 3), and the confirmed board follows those.
  */
 class FamilyEngine(
     start: EngineSnapshot,
@@ -99,7 +101,7 @@ class FamilyEngine(
         if (view.partition(scope) == null) return Proposed.ScopeNotHeld
         val opId = (op["opId"] as? JsonPrimitive)?.takeIf { it.isString }?.content
             ?: return Proposed.Rejected(RejectCode.INVALID)
-        return when (val step = FamilyReducer.apply(view, LogEntry(0, scope, memberId, deviceId, op), namespaces)) {
+        return when (val step = FamilyReducer.apply(view, local(scope, op), namespaces)) {
             is FamilyStep.Applied -> {
                 view = step.state
                 outbox += PendingOp(scope, opId, op)
@@ -177,16 +179,20 @@ class FamilyEngine(
         return EngineUpdate(outcomes, confirmedOwn, dropped, updateRequired)
     }
 
-    /** The roster changed (members are lane B's, read from the server): same board, new family. */
+    /**
+     * The roster changed (`GET /v1/members`: names and permissions, D17): same board, new roster.
+     * Applied ops stay as they are: each was judged by its author's attested permissions, so nothing
+     * needs replaying. Pending proposals are checked again with this member's new permissions.
+     */
     fun updateRoster(family: Family) {
         confirmed = confirmed.copy(family = family)
         rebase(mutableListOf())
     }
 
-    /** This device now holds the parents key: start the parents partition from its first op. */
-    fun holdParents() {
-        if (confirmed.scopes.parents != null) return
-        confirmed = confirmed.copy(scopes = confirmed.scopes.copy(parents = Partition(emptyList(), emptyList())))
+    /** This device now holds the private key: start the private partition from its first op. */
+    fun holdPrivate() {
+        if (confirmed.scopes.private != null) return
+        confirmed = confirmed.copy(scopes = confirmed.scopes.copy(private = Partition(emptyList(), emptyList())))
         rebase(mutableListOf())
     }
 
@@ -243,6 +249,12 @@ class FamilyEngine(
         held = held.toList(),
     )
 
+    /** A local proposal as the reducers see it: this member, with their permissions in this roster. */
+    private fun local(scope: Scope, op: JsonObject): LogEntry {
+        val permissions = confirmed.family.members.firstOrNull { it.id == memberId }?.permissions.orEmpty()
+        return LogEntry(0, scope, memberId, deviceId, permissions, op)
+    }
+
     private fun hold(entry: LogEntry) {
         if (held.none { it.seq == entry.seq }) held += entry
     }
@@ -252,7 +264,7 @@ class FamilyEngine(
         var next = confirmed
         val keep = mutableListOf<PendingOp>()
         for (pending in outbox) {
-            val entry = LogEntry(0, pending.scope, memberId, deviceId, pending.op)
+            val entry = local(pending.scope, pending.op)
             when (val step = FamilyReducer.apply(next, entry, namespaces)) {
                 is FamilyStep.Applied -> {
                     next = step.state
@@ -274,12 +286,12 @@ class FamilyEngine(
             schemaVersion = BoardState.SCHEMA_VERSION,
             family = family,
             scopes = Scopes(
-                family = Partition(emptyList(), emptyList()),
-                parents = Partition(emptyList(), emptyList()).takeIf { Scope.PARENTS in scopes },
+                shared = Partition(emptyList(), emptyList()),
+                private = Partition(emptyList(), emptyList()).takeIf { Scope.PRIVATE in scopes },
             ),
         )
 
-        /** A new device's engine: an empty board for [family], `family` only until it gets the parents key. */
+        /** A new device's engine: an empty board for [family], `shared` only until it gets the private key. */
         fun start(
             family: Family,
             memberId: String,
@@ -290,7 +302,7 @@ class FamilyEngine(
                 engineVersion = EngineStore.CURRENT,
                 memberId = memberId,
                 deviceId = deviceId,
-                confirmed = empty(family, setOf(Scope.FAMILY)),
+                confirmed = empty(family, setOf(Scope.SHARED)),
                 applied = emptyMap(),
                 outbox = emptyList(),
             ),

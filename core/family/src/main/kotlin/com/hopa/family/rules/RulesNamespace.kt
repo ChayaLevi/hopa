@@ -1,7 +1,6 @@
 package com.hopa.family.rules
 
 import com.hopa.family.board.RejectCode
-import com.hopa.family.model.FamilyRole
 import com.hopa.family.model.Scope
 import com.hopa.family.namespace.Namespace
 import com.hopa.family.namespace.NamespaceContext
@@ -32,11 +31,11 @@ class RulesNamespace : Namespace {
     override fun apply(context: NamespaceContext, op: JsonObject): NamespaceStep {
         val kind = string(op["kind"]) ?: return NamespaceStep.Stopped
         if (kind !in KINDS) return NamespaceStep.Stopped
-        if (context.scope != Scope.FAMILY) return reject(RejectCode.INVALID)
+        if (context.scope != Scope.SHARED) return reject(RejectCode.INVALID)
         val at = string(op["at"]) ?: return reject(RejectCode.INVALID)
         val opId = string(op["opId"]) ?: return reject(RejectCode.INVALID)
         val actor = context.family.members.firstOrNull { it.id == context.actorId }
-        if (actor == null || actor.role != FamilyRole.PARENT || !actor.hasAccount) return reject(RejectCode.FORBIDDEN)
+        if (actor == null || !context.actorHoldsPrivate || !actor.hasAccount) return reject(RejectCode.FORBIDDEN)
         val state = context.own?.let { json.decodeFromJsonElement(RuleState.serializer(), it) } ?: RuleState()
         fun write(
             next: List<Rule>,

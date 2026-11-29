@@ -64,7 +64,7 @@ class ShoppingFixturesTest {
                     (want["code"]?.let { " ${it.jsonPrimitive.content}" } ?: "")
                 assertEquals(expected, got, "$name step ${step + 1}, seq ${entry.seq} (${entry.op["kind"]})")
             }
-            val lists = ShoppingView.of(state.scopes.family)
+            val lists = ShoppingView.of(state.scopes.shared)
             val wantLists = after[step].getValue("shopping").jsonObject
             assertEquals(
                 CanonicalJson.encode(wantLists.getValue("stores")),
@@ -84,7 +84,7 @@ class ShoppingFixturesTest {
             assertEquals(
                 CanonicalJson.encode(JsonArray(wantBoard)),
                 CanonicalJson.encode(
-                    BoardJson.json.encodeToJsonElement(ListSerializer(Item.serializer()), state.scopes.family.items),
+                    BoardJson.json.encodeToJsonElement(ListSerializer(Item.serializer()), state.scopes.shared.items),
                 ),
                 "$name step ${step + 1}: board",
             )

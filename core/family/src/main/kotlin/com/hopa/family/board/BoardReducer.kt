@@ -27,7 +27,8 @@ import kotlinx.serialization.json.intOrNull
  *  1. an unknown `kind` or a `v` other than 1 stops replay (D15);
  *  2. a malformed `opId` or `at` is invalid; an `opId` already applied in the scope is a conflict;
  *  3. an op the schema refuses is invalid;
- *  4. the actor, the server-attested `memberId` (D12), must be a member with an account;
+ *  4. the actor, the server-attested `memberId` (D12), must be a member with an account; the actor's
+ *     rights are the entry's attested `actorPermissions` (ADR-0033 Amendment 3), not the roster's;
  *  5. the change runs against its own scope only (D11), with ids and time from the op (D10);
  *  6. a split's new part ids are checked last: invalid, repeated (invalid) or taken (conflict).
  */
@@ -60,7 +61,8 @@ object BoardReducer {
         val member = state.family.members.firstOrNull { it.id == actor }
         if (member == null || !member.hasAccount) reject(RejectCode.FORBIDDEN)
 
-        val view = ScopeView(state.family, entry.scope, partition.items, partition.activity)
+        val view =
+            ScopeView(state.family, entry.scope, partition.items, partition.activity, actor, entry.actorHoldsPrivate)
         val draft = when (op) {
             is BoardOp.Create -> CreatePlanner.create(view, op.item, actor)
             is BoardOp.Undo -> UndoPlanner.plan(view, op.targetOpId, actor)

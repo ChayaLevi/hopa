@@ -15,7 +15,7 @@ import com.hopa.family.time.Occurrences
 
 /**
  * The evening summary and the week ahead (Homemind's `summary.ts`, `summaryFor`), built from one
- * member's own view, so a parents-only item or away event leaves no trace in a teen's summary.
+ * member's own view, so a private item or away event leaves no trace in the summary of a member without `board.private`.
  * Order: what you need to do, then who is away, then the events everyone should know about.
  *
  * Local to the device, not on the board: which reminders got no answer ([unanswered]), the group

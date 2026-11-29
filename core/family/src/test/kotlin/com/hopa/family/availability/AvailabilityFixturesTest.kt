@@ -2,6 +2,7 @@ package com.hopa.family.availability
 
 import com.hopa.contracts.json.CanonicalJson
 import com.hopa.family.board.BoardJson
+import com.hopa.family.board.SeedPermissions
 import com.hopa.family.model.BoardOp
 import com.hopa.family.model.Item
 import com.hopa.family.model.LogEntry
@@ -69,13 +70,13 @@ class AvailabilityFixturesTest {
         for (range in case.getValue("during").jsonArray.map { it.jsonObject }) {
             val start = FamilyClock.millis(range.text("start"))
             val end = range["end"]?.jsonPrimitive?.content?.let(FamilyClock::millis)
-            val parent = range.getValue("parentDevice").jsonArray.map { it.jsonPrimitive.content }
-            val family = range.getValue("familyDevice").jsonArray.map { it.jsonPrimitive.content }
-            assertEquals(parent, Availability.unavailableDuring(state, start, end), "parent device $range")
+            val holder = range.getValue("holderDevice").jsonArray.map { it.jsonPrimitive.content }
+            val shared = range.getValue("sharedDevice").jsonArray.map { it.jsonPrimitive.content }
+            assertEquals(holder, Availability.unavailableDuring(state, start, end), "holder's device $range")
             assertEquals(
-                family,
-                Availability.unavailableDuring(state.viewOf(setOf(Scope.FAMILY)), start, end),
-                "family $range",
+                shared,
+                Availability.unavailableDuring(state.viewOf(setOf(Scope.SHARED)), start, end),
+                "shared-only device $range",
             )
         }
 
@@ -119,6 +120,7 @@ class AvailabilityFixturesTest {
         scope = op.scope,
         memberId = memberId,
         fromDevice = "$memberId-device",
+        actorPermissions = SeedPermissions.of(memberId),
         op = BoardJson.json.encodeToJsonElement(BoardOp.serializer(), op.op).jsonObject,
     )
 }

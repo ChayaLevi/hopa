@@ -43,7 +43,7 @@ class RuleFixturesTest {
                 }
                 val want = results[i].text("outcome") + (results[i]["code"]?.let { " ${it.jsonPrimitive.content}" } ?: "")
                 assertEquals(want, got, "seq ${entry.seq}")
-                val rules = RulesNamespace.of(state.scopes.family.ns?.get(RulesNamespace.NAME))
+                val rules = RulesNamespace.of(state.scopes.shared.ns?.get(RulesNamespace.NAME))
                 assertEquals(
                     CanonicalJson.encode(after[i]),
                     CanonicalJson.encode(

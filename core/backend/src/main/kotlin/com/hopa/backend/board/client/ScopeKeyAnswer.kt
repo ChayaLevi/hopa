@@ -17,7 +17,7 @@ sealed interface ScopeKeyAnswer {
 
     /**
      * No wrap here. With no key in the household, [bootstrapEpoch] is the epoch to create; [lostEpoch],
-     * when set, is an earlier epoch whose `parents` ops no device can read any more (say so).
+     * when set, is an earlier epoch whose `private` ops no device can read any more (say so).
      */
     data class Missing(val currentEpoch: Int?, val bootstrapEpoch: Int?, val lostEpoch: Int?) : ScopeKeyAnswer
 

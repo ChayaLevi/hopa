@@ -9,11 +9,11 @@ import javax.crypto.spec.SecretKeySpec
 
 /**
  * The board op cipher (ADR-0033 D13): AES-256-GCM under the scope's key (the household key for
- * `family`, the parents key for `parents`), a fresh 12-byte IV, a 128-bit tag, and AAD that binds the
+ * `shared`, the private-scope key for `private`), a fresh 12-byte IV, a 128-bit tag, and AAD that binds the
  * ciphertext to its place, so it cannot be replayed under another op, scope, epoch or household, nor
  * read as a task body under the same household key (whose AAD is empty).
  *
- * The AAD byte layout, pinned here and by `spec/fixtures/family/board-cipher.json`:
+ * The AAD byte layout, pinned here and by `spec/fixtures/family/cipher/board-cipher.v1.json`:
  *
  * ```
  * "hopa.board.v1"                       13 bytes, ASCII, no length

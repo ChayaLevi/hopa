@@ -1,7 +1,6 @@
 package com.hopa.family.reminders
 
 import com.hopa.family.model.BoardState
-import com.hopa.family.model.FamilyRole
 import com.hopa.family.model.Importance
 import com.hopa.family.model.Item
 import com.hopa.family.model.Scope
@@ -50,7 +49,7 @@ object ReminderPlanner {
         val out = mutableListOf<PlannedAlert>()
         val earliestStart = fromMs - ReminderTiming.GRACE_AFTER_START_MINUTES * MINUTE
         val latestStart = toMs + ReminderTiming.LEAD_CRITICAL_MINUTES * MINUTE
-        for (scope in listOf(Scope.FAMILY, Scope.PARENTS)) {
+        for (scope in listOf(Scope.SHARED, Scope.PRIVATE)) {
             val partition = state.partition(scope) ?: continue
             val asks = Asks(state, scope)
             for (item in partition.items) {
@@ -162,7 +161,7 @@ object ReminderPlanner {
             .map { same -> same.maxBy { it.kind.ordinal } }
 
         private fun parents(): List<String> = state.family.members
-            .filter { it.role == FamilyRole.PARENT && it.hasAccount && ScopeAccess.mayWrite(it, scope) }
+            .filter { it.holdsPrivate && it.hasAccount && ScopeAccess.mayWrite(it, scope) }
             .map { it.id }
 
         private fun alert(recipient: String, kind: AlertKind, step: String, time: Long) = PlannedAlert(

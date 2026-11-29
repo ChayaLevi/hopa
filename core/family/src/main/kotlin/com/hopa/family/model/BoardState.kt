@@ -6,8 +6,9 @@ import kotlinx.serialization.json.JsonObject
 
 /**
  * The board one device holds after replaying the op log (`spec/schemas/family/state.v1.schema.json`).
- * Stored on the device only. A device without the parents key holds `scopes.family` only, and
- * that part must be identical on every device (D11).
+ * Stored on the device only. A device without the private key holds `scopes.shared` only, and
+ * that part must be identical on every device (D11). The scope names are the server's (D18); what a
+ * screen calls them is its own business.
  *
  * Optional fields default to null and are left out when written, so a state written here is
  * byte-for-byte the JSON every other client writes, and hashes the same.
@@ -19,18 +20,18 @@ data class BoardState(
     val scopes: Scopes,
 ) {
     fun partition(scope: Scope): Partition? = when (scope) {
-        Scope.FAMILY -> scopes.family
-        Scope.PARENTS -> scopes.parents
+        Scope.SHARED -> scopes.shared
+        Scope.PRIVATE -> scopes.private
     }
 
     fun withPartition(scope: Scope, partition: Partition): BoardState = when (scope) {
-        Scope.FAMILY -> copy(scopes = scopes.copy(family = partition))
-        Scope.PARENTS -> copy(scopes = scopes.copy(parents = partition))
+        Scope.SHARED -> copy(scopes = scopes.copy(shared = partition))
+        Scope.PRIVATE -> copy(scopes = scopes.copy(private = partition))
     }
 
     /** What a device that holds only [held] keeps of this state. */
     fun viewOf(held: Set<Scope>): BoardState =
-        copy(scopes = Scopes(family = scopes.family, parents = scopes.parents.takeIf { Scope.PARENTS in held }))
+        copy(scopes = Scopes(shared = scopes.shared, private = scopes.private.takeIf { Scope.PRIVATE in held }))
 
     companion object {
         /** 2: a partition may hold other capabilities' state (`ns`). v1 states read as they are. */
@@ -40,8 +41,8 @@ data class BoardState(
 
 @Serializable
 data class Scopes(
-    val family: Partition,
-    val parents: Partition? = null,
+    val shared: Partition,
+    val private: Partition? = null,
 )
 
 /**
@@ -57,13 +58,14 @@ data class Partition(
     val ns: Map<String, JsonObject>? = null,
 )
 
+/** The board scopes (D18): `shared` is every member's, `private` that of the holders of `board.private`. */
 @Serializable
 enum class Scope {
-    @SerialName("family")
-    FAMILY,
+    @SerialName("shared")
+    SHARED,
 
-    @SerialName("parents")
-    PARENTS,
+    @SerialName("private")
+    PRIVATE,
 }
 
 @Serializable
@@ -75,23 +77,28 @@ data class Family(
     val members: List<Member>,
 )
 
+/**
+ * A member of the group as `GET /v1/members` lists it (D17): their [permissions], never a role. A
+ * holder of `board.private` reads and writes the private scope; screens show a holder as a parent and
+ * anyone else as a child.
+ */
 @Serializable
 data class Member(
     val id: String,
     val name: String,
     val nameZh: String? = null,
-    val role: FamilyRole,
+    val permissions: List<String>,
     val hasAccount: Boolean,
-)
+) {
+    /** Holds `board.private` in this roster (today's rights; an op is judged by its attested ones). */
+    val holdsPrivate: Boolean get() = Permissions.BOARD_PRIVATE in permissions
+}
 
-@Serializable
-enum class FamilyRole {
-    @SerialName("parent")
-    PARENT,
+/** The group permissions the server knows (D17). */
+object Permissions {
+    /** Read and write the private scope and hold its key. */
+    const val BOARD_PRIVATE = "board.private"
 
-    @SerialName("teen")
-    TEEN,
-
-    @SerialName("child")
-    CHILD,
+    /** Change the members' permissions. */
+    const val GROUP_MANAGE = "group.manage"
 }

@@ -13,6 +13,6 @@ sealed interface Proposed {
     /** This device stopped at an op it cannot read (D15): no change until the app is updated. */
     data object UpdateRequired : Proposed
 
-    /** This device does not hold the scope (a teen and `parents`, or no parents key yet). */
+    /** This device does not hold the scope (`private` without `board.private`, or no private key yet). */
     data object ScopeNotHeld : Proposed
 }

@@ -3,7 +3,6 @@ package com.hopa.family.situations
 import com.hopa.family.availability.Availability
 import com.hopa.family.model.BoardOp
 import com.hopa.family.model.BoardState
-import com.hopa.family.model.FamilyRole
 import com.hopa.family.model.ItemPatch
 import com.hopa.family.model.ItemStatus
 import com.hopa.family.model.ItemType
@@ -108,7 +107,7 @@ object Situations {
         }
 
         val parents = state.family.members
-            .filter { it.role == FamilyRole.PARENT && it.hasAccount && it.id != report.memberId }
+            .filter { it.holdsPrivate && it.hasAccount && it.id != report.memberId }
             .map { it.id }
         val away = Availability.unavailabilityFor(state, reporterId, from, dayEnd)
             .filter { it.memberId in parents }
@@ -134,7 +133,8 @@ object Situations {
     ): ScopedOp? {
         val sick = state.family.members.firstOrNull { it.id == report.memberId } ?: return null
         val reporter = state.family.members.firstOrNull { it.id == reporterId } ?: return null
-        if (sick.role != FamilyRole.CHILD || plan.parents.isEmpty()) return null
+        // A member without `board.private` is a child to the screens (D17: no teen), so a stay-home task is asked for.
+        if (sick.holdsPrivate || plan.parents.isEmpty()) return null
         val item = NewItem(
             id = newId,
             type = ItemType.TASK,
@@ -147,7 +147,7 @@ object Situations {
             source = Source(SourceKind.CHAT, reporter.name),
             proposed = true.takeIf { !mayWrite },
         )
-        return ScopedOp(Scope.FAMILY, BoardOp.Create(BoardOp.VERSION, stamp.opId, stamp.at, item))
+        return ScopedOp(Scope.SHARED, BoardOp.Create(BoardOp.VERSION, stamp.opId, stamp.at, item))
     }
 
     /** The op for one suggestion against the item as it is now, or why it no longer fits. */

@@ -105,8 +105,8 @@ def check_board(validators: dict) -> tuple[int, int, int]:
             after = case["after"]
             expected = {
                 "state": state_hash(after),
-                "family": state_hash(after["scopes"]["family"]),
-                "parents": state_hash(after["scopes"].get("parents")),
+                "shared": state_hash(after["scopes"]["shared"]),
+                "private": state_hash(after["scopes"].get("private")),
             }
             if case["hashes"] != expected:
                 print(

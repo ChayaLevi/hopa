@@ -15,9 +15,9 @@ link live in `core/backend` (`com.hopa.backend.board.client`), and the app wires
 
 | package | what lives here | depends on |
 |---|---|---|
-| `model` | `BoardState` (scopes `family` and `parents`, each with items and activity), `Item`, `Ownership`, `Activity`, `BoardOp` (one class per op kind), `LogEntry` | contracts |
+| `model` | `BoardState` (scopes `shared` and `private`, each with items and activity; members with their `permissions`, D17), `Item`, `Ownership`, `Activity`, `BoardOp` (one class per op kind), `LogEntry` (with the author's attested `actorPermissions`) | contracts |
 | `board` | `BoardReducer` (one entry → applied, rejected or stopped), `BoardReplay` (a log on a device that holds some scopes), `BoardHash`, `BoardJson` | model |
-| `scope` | `ScopeAccess` (who holds and writes which scope), `MemberViews` (one member's merged view), `VisibilityMove` (a visibility change as a cancel plus a create, D11), `BusyDerivation` (a parents event told to the family as "busy") | model, board |
+| `scope` | `ScopeAccess` (who holds and writes which scope), `MemberViews` (one member's merged view), `VisibilityMove` (a visibility change as a cancel plus a create, D11), `BusyDerivation` (a private event told to everyone as "busy") | model, board |
 | `time` | `FamilyClock` (local time in the family's zone, DST gaps and overlaps as Homemind computes them), `Occurrences` (weekly items) | model |
 | `reminders` | `ReminderPlanner` (reminders and escalation as a pure function of the board, D5), `PlannedAlert` and its stable key, `QuietHours`, `AlertRouting`, `DueAlerts` | model, scope, time |
 | `availability` | `Availability` (conflicts and who is unavailable, per scope), `ConflictProposals` (the ops that open a conflict) | model, board, scope, time |
@@ -28,7 +28,7 @@ link live in `core/backend` (`com.hopa.backend.board.client`), and the app wires
 | `intents` | `IntentValidator`, `ExtractionValidator`, `IntentPrompts`, `ModelJobs`, `ModelPort` (chat intents and extraction, prompts byte for byte; the model behind a port) | model, scope, time |
 | `shopping` | `ShoppingNamespace`, `ShoppingView` (the shopping lists capability; a run's task is a board task it reads) | namespace, model |
 | `preferences` | `PreferencesNamespace`, `PreferenceMatching` (the preferences capability; where one applies; what a hard one blocks) | namespace, model |
-| `rules` | `RulesNamespace`, `RuleSchedule` (standing rules, changed by parents only; running one is the device's ActionExecutor) | namespace, time |
+| `rules` | `RulesNamespace`, `RuleSchedule` (standing rules, changed only by holders of `board.private`; running one is the device's ActionExecutor) | namespace, time |
 | `engine` | `FamilyEngine` (the confirmed log, the outbox and the view; rebase; capability-aware stops), `FamilyCapabilities` (what this build knows), `EngineSnapshot`, `EngineStore` (versioned local state with migrations) | everything above |
 
 ## Rules

@@ -7,12 +7,12 @@ import com.hopa.family.model.Scope
  * The view of the board for one member, the base for every screen, search and model context on a
  * device. A port of Homemind's `viewFor` (`server/homemind/visibility.ts`) under D11: the scope is
  * the visibility, and no item in one scope can name an item in the other, so there is nothing to
- * redact across scopes. What a teen must not see is simply not in the state their device holds.
+ * redact across scopes. What a member without `board.private` must not see is simply not in the state their device holds.
  */
 object MemberViews {
     /**
      * The view for [memberId], or null for someone who is not in the family. A parent on a device
-     * that does not hold the parents key yet sees `family` only, as a teen does.
+     * that does not hold the private key yet sees `shared` only, as a member without `board.private` does.
      */
     fun viewFor(state: BoardState, memberId: String): MemberView? {
         val member = state.family.members.firstOrNull { it.id == memberId } ?: return null
@@ -34,5 +34,5 @@ object MemberViews {
     fun find(state: BoardState, scope: Scope, itemId: String): ScopedItem? =
         state.partition(scope)?.items?.firstOrNull { it.id == itemId }?.let { ScopedItem(scope, it) }
 
-    private val SCOPE_ORDER = listOf(Scope.FAMILY, Scope.PARENTS)
+    private val SCOPE_ORDER = listOf(Scope.SHARED, Scope.PRIVATE)
 }

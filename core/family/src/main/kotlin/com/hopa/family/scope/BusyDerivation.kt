@@ -8,19 +8,19 @@ import com.hopa.family.model.NewItem
 import com.hopa.family.model.Scope
 
 /**
- * D11: a parent device may tell the family that someone is unavailable because of a parents-only
- * event, without telling why. It writes a new `family` event with the same times and the same
+ * D11: a holder's device may tell everyone that someone is unavailable because of a private
+ * event, without telling why. It writes a new `shared` event with the same times and the same
  * unavailable members, a neutral title, and nothing else: no notes, no one it is for, no source
  * that names the original. The family can then plan around it (an open may cite it as the
- * reason), and a teen device never learns what the parents event is.
+ * reason), and a device without `board.private` never learns what the private event is.
  *
- * The two events are not linked (a link would be a reference across scopes). If the parents event
+ * The two events are not linked (a link would be a reference across scopes). If the private event
  * moves, the device writes a fresh derivation and cancels the old one.
  */
 object BusyDerivation {
     const val DEFAULT_TITLE = "Busy"
 
-    /** The family op, or null when [eventId] is not a parents event that makes someone unavailable. */
+    /** The shared op, or null when [eventId] is not a private event that makes someone unavailable. */
     @Suppress("LongParameterList", "ReturnCount")
     fun derive(
         state: BoardState,
@@ -31,12 +31,12 @@ object BusyDerivation {
         title: String = DEFAULT_TITLE,
     ): ScopedOp? {
         val actor = state.family.members.firstOrNull { it.id == actorId } ?: return null
-        if (!ScopeAccess.mayWrite(actor, Scope.PARENTS)) return null
-        val event = state.partition(Scope.PARENTS)?.items?.firstOrNull { it.id == eventId } ?: return null
+        if (!ScopeAccess.mayWrite(actor, Scope.PRIVATE)) return null
+        val event = state.partition(Scope.PRIVATE)?.items?.firstOrNull { it.id == eventId } ?: return null
         if (event.type != ItemType.EVENT || event.status == ItemStatus.CANCELLED) return null
         if (event.unavailableMemberIds.isEmpty() || event.start == null || event.end == null) return null
         return ScopedOp(
-            Scope.FAMILY,
+            Scope.SHARED,
             BoardOp.Create(
                 v = BoardOp.VERSION,
                 opId = stamp.opId,

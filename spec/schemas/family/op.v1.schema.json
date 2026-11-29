@@ -152,7 +152,7 @@
         "eventId": { "$ref": "#/$defs/id" },
         "date": { "$ref": "#/$defs/localDate" }
       },
-      "description": "Why an item was opened: a member is unavailable because of an event. D11: in a family op the event must itself be in family; a parent device derives a family op from a parents event without the reason. The reducer enforces it."
+      "description": "Why an item was opened: a member is unavailable because of an event. D11: in a shared op the event must itself be in shared; a holder's device derives a shared op from a private event without the reason. The reducer enforces it."
     },
     "ownershipInput": {
       "description": "Ownership a create may set. `confirmed` is not an input: the reducer sets it (true only when the actor assigns to themselves).",
@@ -395,7 +395,7 @@
     },
     "logEntry": {
       "type": "object",
-      "required": ["seq", "scope", "memberId", "fromDevice", "op"],
+      "required": ["seq", "scope", "memberId", "fromDevice", "actorPermissions", "op"],
       "additionalProperties": false,
       "description": "What the reducer is fed for one seq: the fields the server attests (plaintext columns of the board log) and the decrypted op. The actor is memberId, never anything inside the op (D12). Used by the fixtures and the client engine; the server never sees `op` in the clear.",
       "properties": {
@@ -405,8 +405,8 @@
           "description": "The server's total order for the household."
         },
         "scope": {
-          "enum": ["family", "parents"],
-          "description": "Which key encrypted the op and which partition of the state it applies to."
+          "enum": ["shared", "private"],
+          "description": "Which key encrypted the op and which partition of the state it applies to (D18: `shared` is every member's, `private` that of the holders of `board.private`)."
         },
         "memberId": {
           "$ref": "#/$defs/id",
@@ -415,6 +415,12 @@
         "fromDevice": {
           "$ref": "#/$defs/id",
           "description": "Server-attested device that sent the op."
+        },
+        "actorPermissions": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["board.private", "group.manage"] },
+          "description": "Server-attested permissions of the author when the op was appended (ADR-0033 Amendment 3). The reducer checks the author's rights against these, never against the roster a device holds today, so a replay after a permission change reaches the same state."
         },
         "op": { "$ref": "#" }
       }

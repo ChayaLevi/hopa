@@ -13,9 +13,9 @@ import com.hopa.family.time.Occurrences
 
 /**
  * Availability: an event's `unavailableMemberIds` against the items those members own at that time.
- * A port of Homemind's `availability.ts`, run per scope (D11): an event in `parents` never clashes
- * with a `family` item, because a family op could not name it as the reason. A parent device makes
- * the family plan around a parents event by deriving a busy event first (`BusyDerivation`).
+ * A port of Homemind's `availability.ts`, run per scope (D11): an event in `private` never clashes
+ * with a `shared` item, because a shared op could not name it as the reason. A holder's device makes
+ * everyone plan around a private event by deriving a busy event first (`BusyDerivation`).
  * `spec/fixtures/family/time-availability.json` is the contract. Pure.
  */
 object Availability {
@@ -76,12 +76,12 @@ object Availability {
 
     /**
      * Who is unavailable when in `[fromMs, toMs)`, for [memberId]'s summary: only from the scopes
-     * that member may read, so a parents event leaves no trace in a teen's summary.
+     * that member may read, so a private event leaves no trace in the summary of a member without `board.private`.
      */
     fun unavailabilityFor(state: BoardState, memberId: String, fromMs: Long, toMs: Long): List<Unavailability> {
         val view = MemberViews.viewFor(state, memberId) ?: return emptyList()
         val out = mutableListOf<Unavailability>()
-        val events = listOf(Scope.FAMILY, Scope.PARENTS).filter { it in view.scopes }
+        val events = listOf(Scope.SHARED, Scope.PRIVATE).filter { it in view.scopes }
             .flatMap { unavailabilityEvents(requireNotNull(state.partition(it)).items) }
         for (event in events) {
             for (occ in Occurrences.of(event, fromMs - durationOf(event), toMs, state.family.timezone)) {
@@ -109,7 +109,7 @@ object Availability {
 
     /** [unavailableDuring] over every scope this device holds. */
     fun unavailableDuring(state: BoardState, startMs: Long, endMs: Long?): List<String> = unavailableDuring(
-        listOfNotNull(state.scopes.family, state.scopes.parents).flatMap { it.items },
+        listOfNotNull(state.scopes.shared, state.scopes.private).flatMap { it.items },
         state.family.timezone,
         startMs,
         endMs,

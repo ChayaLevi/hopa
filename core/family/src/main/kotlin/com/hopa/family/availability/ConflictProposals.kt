@@ -53,6 +53,8 @@ object ConflictProposals {
                 scope = scope,
                 memberId = actorId,
                 fromDevice = "planning",
+                // Planned as the actor is today; the server attests the same permissions when it appends.
+                actorPermissions = state.family.members.firstOrNull { it.id == actorId }?.permissions.orEmpty(),
                 op = BoardJson.json.encodeToJsonElement(BoardOp.serializer(), op) as JsonObject,
             )
             return when (val step = BoardReducer.apply(current, entry)) {

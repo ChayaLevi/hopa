@@ -34,7 +34,7 @@ object TimeFixtures {
     /** The parent-device state after the entries of [log] whose op time is at or before [atMs]. */
     fun stateAt(start: BoardState, log: List<LogEntry>, atMs: Long): BoardState {
         val due = log.filter { FamilyClock.millis(it.op.getValue("at").jsonPrimitive.content) <= atMs }
-        val result = BoardReplay.replay(start, due, setOf(Scope.FAMILY, Scope.PARENTS))
+        val result = BoardReplay.replay(start, due, setOf(Scope.SHARED, Scope.PRIVATE))
         check(result.outcomes.all { it.outcome == "applied" }) { "a fixture op was refused: ${result.outcomes}" }
         return result.state
     }

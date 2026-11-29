@@ -1,10 +1,10 @@
 package com.hopa.family.intents
 
-import com.hopa.family.model.FamilyRole
 import com.hopa.family.model.Importance
 import com.hopa.family.model.Item
 import com.hopa.family.model.ItemStatus
 import com.hopa.family.model.ItemType
+import com.hopa.family.model.Member
 import com.hopa.family.model.Ownership
 import com.hopa.family.model.Scope
 import com.hopa.family.scope.MemberView
@@ -58,7 +58,7 @@ object IntentPrompts {
         val me = view.family.members.firstOrNull { it.id == view.memberId }
         return IntentContext(
             memberId = view.memberId,
-            isParent = me?.role == FamilyRole.PARENT,
+            isParent = me?.holdsPrivate == true,
             nowMs = nowMs,
             timezone = view.family.timezone,
             memberIds = view.family.members.map { it.id },
@@ -87,7 +87,7 @@ object IntentPrompts {
                     buildJsonObject {
                         put("id", me.id)
                         put("name", me.name)
-                        put("role", role(me.role))
+                        put("role", role(me))
                     }
                 },
             )
@@ -99,7 +99,7 @@ object IntentPrompts {
                             put("id", m.id)
                             put("name", m.name)
                             m.nameZh?.let { put("nameZh", it) }
-                            put("role", role(m.role))
+                            put("role", role(m))
                         }
                     },
                 ),
@@ -155,7 +155,7 @@ object IntentPrompts {
         i.recurrence?.let { r -> put("weekly", JsonArray(r.byWeekday.map { JsonPrimitive(it) })) }
         i.parentEventId?.let { put("event", it) }
         if (i.status == ItemStatus.PROPOSED) put("proposed", true)
-        if (scope == Scope.PARENTS) put("parentsOnly", true)
+        if (scope == Scope.PRIVATE) put("parentsOnly", true)
         if (i.importance == Importance.CRITICAL) put("critical", true)
         put("for", JsonArray(i.forMemberIds.map { JsonPrimitive(it) }))
         if (i.unavailableMemberIds.isNotEmpty()) {
@@ -179,7 +179,8 @@ object IntentPrompts {
         if (!notes.isNullOrEmpty() && !i.sensitive) put("notes", notes.take(MAX_NOTES))
     }
 
-    private fun role(role: FamilyRole) = role.name.lowercase()
+    /** What the prompt calls a member (Homemind's words): a holder of `board.private` is a parent, anyone else a child (D17). */
+    private fun role(member: Member) = if (member.holdsPrivate) "parent" else "child"
 
     /** Data cannot close its own block: the markers are neutralised inside it. */
     fun escapeData(text: String): String = text.replace("<<<", "‹‹‹").replace(">>>", "›››")
@@ -246,7 +247,7 @@ object IntentPrompts {
     ): ModelRequest {
         val (line, offset) = todayLine(nowMs, view.family.timezone)
         val me = view.family.members.firstOrNull { it.id == view.memberId }
-        val writer = if (me != null) "${me.name} (id ${me.id}, ${role(me.role)})" else view.memberId
+        val writer = if (me != null) "${me.name} (id ${me.id}, ${role(me)})" else view.memberId
         val system = PromptText.intentSystem(line, offset, writer, lang.wire)
         val recentText = recentChatText(recent)
         val user = dataBlock("BOARD", boardContext(view, nowMs, stores, preferences)) + "\n\n" +

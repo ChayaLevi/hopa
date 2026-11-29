@@ -6,7 +6,7 @@
   "cases": [
     {
       "name": "seed",
-      "description": "The seed: Mom owns the swim and the Tuesday pickup, the library task is open, the family dinner, the parents-only counselor meeting.",
+      "description": "The seed: Mom owns the swim and the Tuesday pickup, the library task is open, the family dinner, the private counselor meeting.",
       "log": [],
       "unanswered": [],
       "summaries": [
@@ -759,13 +759,16 @@
     },
     {
       "name": "away-and-asked",
-      "description": "Mom is at a wedding tomorrow (family) and Dad at a parents-only appointment; Maya is asked to take the piano lesson; Dad owns a task with no date; Dad gets the Tuesday pickup.",
+      "description": "Mom is at a wedding tomorrow (shared) and Dad at a private appointment; Maya is asked to take the piano lesson; Dad owns a task with no date; Dad gets the Tuesday pickup.",
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op1-away-and-asked",
@@ -785,9 +788,12 @@
         },
         {
           "seq": 2,
-          "scope": "parents",
+          "scope": "private",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op2-away-and-asked",
@@ -807,9 +813,12 @@
         },
         {
           "seq": 3,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op3-away-and-asked",
@@ -825,9 +834,12 @@
         },
         {
           "seq": 4,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op4-away-and-asked",
@@ -846,9 +858,12 @@
         },
         {
           "seq": 5,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op5-away-and-asked",
@@ -1309,9 +1324,12 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op1-weekly-and-unanswered",
@@ -1335,9 +1353,12 @@
         },
         {
           "seq": 2,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op2-weekly-and-unanswered",
@@ -1349,9 +1370,12 @@
         },
         {
           "seq": 3,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op3-weekly-and-unanswered",

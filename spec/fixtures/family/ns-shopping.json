@@ -125,9 +125,12 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -144,9 +147,10 @@
         },
         {
           "seq": 2,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -161,9 +165,10 @@
         },
         {
           "seq": 3,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -178,9 +183,12 @@
         },
         {
           "seq": 4,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -193,9 +201,12 @@
         },
         {
           "seq": 5,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -208,9 +219,12 @@
         },
         {
           "seq": 6,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -224,9 +238,12 @@
         },
         {
           "seq": 7,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -240,9 +257,12 @@
         },
         {
           "seq": 8,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -256,9 +276,10 @@
         },
         {
           "seq": 9,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -272,9 +293,10 @@
         },
         {
           "seq": 10,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -288,9 +310,12 @@
         },
         {
           "seq": 11,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -303,9 +328,12 @@
         },
         {
           "seq": 12,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -318,9 +346,12 @@
         },
         {
           "seq": 13,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -3571,9 +3602,10 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -3588,9 +3620,10 @@
         },
         {
           "seq": 2,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -3605,9 +3638,10 @@
         },
         {
           "seq": 3,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -3622,9 +3656,12 @@
         },
         {
           "seq": 4,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -3637,9 +3674,10 @@
         },
         {
           "seq": 5,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -3652,9 +3690,12 @@
         },
         {
           "seq": 6,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -3667,9 +3708,12 @@
         },
         {
           "seq": 7,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -3682,9 +3726,12 @@
         },
         {
           "seq": 8,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -3697,9 +3744,10 @@
         },
         {
           "seq": 9,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -3712,9 +3760,10 @@
         },
         {
           "seq": 10,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -3727,9 +3776,10 @@
         },
         {
           "seq": 11,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -6530,9 +6580,12 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -6546,9 +6599,12 @@
         },
         {
           "seq": 2,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -6562,9 +6618,12 @@
         },
         {
           "seq": 3,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -6578,9 +6637,12 @@
         },
         {
           "seq": 4,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -6593,9 +6655,12 @@
         },
         {
           "seq": 5,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -6610,9 +6675,12 @@
         },
         {
           "seq": 6,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -6625,9 +6693,12 @@
         },
         {
           "seq": 7,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -6640,9 +6711,12 @@
         },
         {
           "seq": 8,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -8720,9 +8794,12 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -8737,9 +8814,12 @@
         },
         {
           "seq": 2,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -8754,9 +8834,12 @@
         },
         {
           "seq": 3,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -8771,9 +8854,12 @@
         },
         {
           "seq": 4,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "create",
@@ -8799,9 +8885,12 @@
         },
         {
           "seq": 5,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -8815,9 +8904,12 @@
         },
         {
           "seq": 6,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -8831,9 +8923,10 @@
         },
         {
           "seq": 7,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -8847,9 +8940,10 @@
         },
         {
           "seq": 8,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -8862,9 +8956,12 @@
         },
         {
           "seq": 9,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -8878,9 +8975,12 @@
         },
         {
           "seq": 10,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -8894,9 +8994,12 @@
         },
         {
           "seq": 11,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "done",
@@ -8908,9 +9011,12 @@
         },
         {
           "seq": 12,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -8925,9 +9031,12 @@
         },
         {
           "seq": 13,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "undo",
@@ -12561,9 +12670,12 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -12578,9 +12690,12 @@
         },
         {
           "seq": 2,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "create",
@@ -12606,9 +12721,12 @@
         },
         {
           "seq": 3,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -12622,9 +12740,12 @@
         },
         {
           "seq": 4,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op-b3",
@@ -12637,9 +12758,12 @@
         },
         {
           "seq": 5,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -12653,9 +12777,12 @@
         },
         {
           "seq": 6,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "opId": "op-b4",
@@ -12667,9 +12794,12 @@
         },
         {
           "seq": 7,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "create",
@@ -12695,9 +12825,12 @@
         },
         {
           "seq": 8,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -12711,9 +12844,12 @@
         },
         {
           "seq": 9,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -12726,9 +12862,12 @@
         },
         {
           "seq": 10,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "cancel",
@@ -14696,9 +14835,12 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -14713,9 +14855,10 @@
         },
         {
           "seq": 2,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 2,
             "ns": "shopping",
@@ -14742,9 +14885,10 @@
         },
         {
           "seq": 3,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 2,
             "ns": "shopping",

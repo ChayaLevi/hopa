@@ -66,7 +66,7 @@ class PreferenceFixturesTest {
             }
             val expected = want.text("outcome") + (want["code"]?.let { " ${it.jsonPrimitive.content}" } ?: "")
             assertEquals(expected, got, "${case.text("name")} seq ${entry.seq}")
-            val prefs = PreferencesNamespace.of(state.scopes.family.ns?.get(PreferencesNamespace.NAME))
+            val prefs = PreferencesNamespace.of(state.scopes.shared.ns?.get(PreferencesNamespace.NAME))
             assertEquals(
                 CanonicalJson.encode(after[i]),
                 CanonicalJson.encode(
@@ -130,10 +130,10 @@ class PreferenceFixturesTest {
     @Test
     fun `item contexts and blocked board changes match`() {
         val seed = FixtureLogs.seed
-        val items = seed.scopes.family.items
+        val items = seed.scopes.shared.items
         for (case in logic.getValue("itemContexts").jsonArray.map { it.jsonObject }) {
-            val item = (items + seed.scopes.parents!!.items).single { it.id == case.text("itemId") }
-            val scopeItems = if (item in items) items else seed.scopes.parents!!.items
+            val item = (items + seed.scopes.private!!.items).single { it.id == case.text("itemId") }
+            val scopeItems = if (item in items) items else seed.scopes.private!!.items
             val want = context(case.getValue("context").jsonObject)
             assertEquals(
                 want,

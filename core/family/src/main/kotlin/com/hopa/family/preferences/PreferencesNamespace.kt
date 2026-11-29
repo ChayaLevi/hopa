@@ -1,7 +1,6 @@
 package com.hopa.family.preferences
 
 import com.hopa.family.board.RejectCode
-import com.hopa.family.model.FamilyRole
 import com.hopa.family.model.Scope
 import com.hopa.family.namespace.Namespace
 import com.hopa.family.namespace.NamespaceContext
@@ -31,14 +30,14 @@ class PreferencesNamespace : Namespace {
     override fun apply(context: NamespaceContext, op: JsonObject): NamespaceStep {
         val kind = string(op["kind"]) ?: return NamespaceStep.Stopped
         if (kind !in KINDS) return NamespaceStep.Stopped
-        if (context.scope != Scope.FAMILY) return reject(RejectCode.INVALID)
+        if (context.scope != Scope.SHARED) return reject(RejectCode.INVALID)
         val at = string(op["at"]) ?: return reject(RejectCode.INVALID)
         val opId = string(op["opId"]) ?: return reject(RejectCode.INVALID)
         val state = context.own?.let { json.decodeFromJsonElement(PreferenceState.serializer(), it) }
             ?: PreferenceState()
         val actor = context.family.members.firstOrNull { it.id == context.actorId }
             ?: return reject(RejectCode.NOT_FOUND)
-        val isParent = actor.role == FamilyRole.PARENT
+        val isParent = context.actorHoldsPrivate
         val change = Writer(state, opId, at, actor.id)
         return when (kind) {
             "remove" -> {

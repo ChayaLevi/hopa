@@ -44,7 +44,7 @@ internal object CreatePlanner {
         } else if (input.parentEventId != null) {
             reject(RejectCode.INVALID)
         }
-        if (view.scope == Scope.PARENTS && !view.isParent(actor)) reject(RejectCode.FORBIDDEN)
+        if (view.scope == Scope.PRIVATE && !view.holdsPrivate(actor)) reject(RejectCode.FORBIDDEN)
 
         val source = input.source ?: Source(SourceKind.MANUAL, "Added by ${view.nameOf(actor)}")
         val proposed = input.proposed == true || source.kind.proposes
@@ -125,7 +125,7 @@ internal object CreatePlanner {
                 checkId = false,
             )
             next[created.id] = created
-            working = ScopeView(view.family, view.scope, working.items + created, view.activity)
+            working = working.withItems(working.items + created)
         }
         return Draft(next, ActivityKind.EDIT, item.id, "Split into ${op.parts.size} items")
     }

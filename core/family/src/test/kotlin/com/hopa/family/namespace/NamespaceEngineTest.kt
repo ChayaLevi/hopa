@@ -4,6 +4,7 @@ import com.hopa.family.board.BoardHash
 import com.hopa.family.board.BoardJson
 import com.hopa.family.board.FixtureLogs
 import com.hopa.family.board.RejectCode
+import com.hopa.family.board.SeedPermissions
 import com.hopa.family.engine.EngineStore
 import com.hopa.family.engine.FamilyEngine
 import com.hopa.family.engine.Proposed
@@ -38,7 +39,7 @@ class NamespaceEngineTest {
     ) as JsonObject
 
     private fun log(vararg ops: JsonObject): List<LogEntry> =
-        ops.mapIndexed { i, op -> LogEntry(i + 1L, Scope.FAMILY, "mom", "mom-phone", op) }
+        ops.mapIndexed { i, op -> LogEntry(i + 1L, Scope.SHARED, "mom", "mom-phone", SeedPermissions.of("mom"), op) }
 
     /** Board, notes and census ops interleaved: the census counts the board at its own seq. */
     private val mixed = log(
@@ -52,7 +53,7 @@ class NamespaceEngineTest {
     )
 
     private fun counts(engine: FamilyEngine) =
-        engine.view.scopes.family.ns!!.getValue("census").getValue("counts").jsonArray.map { it.jsonPrimitive.int }
+        engine.view.scopes.shared.ns!!.getValue("census").getValue("counts").jsonArray.map { it.jsonPrimitive.int }
 
     @Test
     fun `a device that does not know a capability keeps it aside and the rest stays identical`() {
@@ -62,10 +63,10 @@ class NamespaceEngineTest {
         val update = old.receive(mixed)
         assertFalse(update.updateRequired, "an unknown capability is not an update for the board")
         assertEquals(setOf("notes", "census"), old.keptAside)
-        assertEquals(knows.view.scopes.family.items, old.view.scopes.family.items)
-        assertEquals(knows.view.scopes.family.activity, old.view.scopes.family.activity)
-        assertNull(old.view.scopes.family.ns)
-        assertEquals(7L, old.cursor(Scope.FAMILY))
+        assertEquals(knows.view.scopes.shared.items, old.view.scopes.shared.items)
+        assertEquals(knows.view.scopes.shared.activity, old.view.scopes.shared.activity)
+        assertNull(old.view.scopes.shared.ns)
+        assertEquals(7L, old.cursor(Scope.SHARED))
         assertFalse(old.needsRebuild, "this build still cannot read them")
         assertEquals(listOf(1, 2), counts(knows))
     }
@@ -100,19 +101,19 @@ class NamespaceEngineTest {
         )
         assertTrue(update.updateRequired)
         assertEquals(setOf("notes"), engine.stopped)
-        val notes = engine.view.scopes.family.ns!!.getValue("notes").getValue("notes").jsonArray
+        val notes = engine.view.scopes.shared.ns!!.getValue("notes").getValue("notes").jsonArray
         assertEquals(
             listOf("n1"),
             notes.map { it.jsonObject["id"]!!.jsonPrimitive.content },
             "nothing of notes after the stop",
         )
-        assertEquals(listOf("a"), engine.view.scopes.family.items.map { it.id }, "the board goes on")
+        assertEquals(listOf("a"), engine.view.scopes.shared.items.map { it.id }, "the board goes on")
         assertEquals(listOf(1), counts(engine), "census does not read notes, so it goes on")
         assertEquals(
             Proposed.UpdateRequired,
-            engine.propose(Scope.FAMILY, op("notes", "add", "op-x", fields = arrayOf("id" to "n9"))),
+            engine.propose(Scope.SHARED, op("notes", "add", "op-x", fields = arrayOf("id" to "n9"))),
         )
-        assertTrue(engine.propose(Scope.FAMILY, board("z", "op-y", 50)) is Proposed.Queued)
+        assertTrue(engine.propose(Scope.SHARED, board("z", "op-y", 50)) is Proposed.Queued)
     }
 
     @Test
@@ -131,9 +132,9 @@ class NamespaceEngineTest {
             ),
         )
         assertEquals(setOf("board", "census"), engine.stopped)
-        assertTrue(engine.view.scopes.family.items.isEmpty())
-        assertNull(engine.view.scopes.family.ns!!["census"])
-        assertEquals(1, engine.view.scopes.family.ns!!.getValue("notes").getValue("notes").jsonArray.size)
+        assertTrue(engine.view.scopes.shared.items.isEmpty())
+        assertNull(engine.view.scopes.shared.ns!!["census"])
+        assertEquals(1, engine.view.scopes.shared.ns!!.getValue("notes").getValue("notes").jsonArray.size)
         val stored = EngineStore().decode(EngineStore().encode(engine.snapshot()))
         assertEquals(mapOf("board" to 1L), stored.stoppedNamespaces)
         assertNull(stored.stoppedAt)
@@ -147,9 +148,9 @@ class NamespaceEngineTest {
         engine.receive(log(v3, board("a", "op-2", 32), op("notes", "add", "op-3", fields = arrayOf("id" to "n1"))))
         assertTrue(engine.updateRequired)
         assertEquals(1L, engine.snapshot().stoppedAt)
-        assertTrue(engine.view.scopes.family.items.isEmpty())
-        assertNull(engine.view.scopes.family.ns)
-        assertEquals(0L, engine.cursor(Scope.FAMILY), "the cursor stays before the stop")
+        assertTrue(engine.view.scopes.shared.items.isEmpty())
+        assertNull(engine.view.scopes.shared.ns)
+        assertEquals(0L, engine.cursor(Scope.SHARED), "the cursor stays before the stop")
     }
 
     @Test
@@ -164,7 +165,14 @@ class NamespaceEngineTest {
         )
         assertEquals(List(3) { RejectCode.INVALID }, update.outcomes.map { it.code })
         val noa =
-            LogEntry(4, Scope.FAMILY, "noa", "noa-tablet", op("notes", "add", "op-4", fields = arrayOf("id" to "n1")))
+            LogEntry(
+                4,
+                Scope.SHARED,
+                "noa",
+                "noa-tablet",
+                emptyList(),
+                op("notes", "add", "op-4", fields = arrayOf("id" to "n1")),
+            )
         assertEquals(RejectCode.FORBIDDEN, engine.receive(listOf(noa)).outcomes.single().code)
     }
 
@@ -172,13 +180,14 @@ class NamespaceEngineTest {
     fun `a capability proposal shows at once and is rebased like a board one`() {
         val engine = FamilyEngine.start(family, "mom", "mom-phone", all)
         val add = op("notes", "add", "op-mine", fields = arrayOf("id" to "n1", "text" to "milk"))
-        assertEquals(Proposed.Queued("op-mine"), engine.propose(Scope.FAMILY, add))
+        assertEquals(Proposed.Queued("op-mine"), engine.propose(Scope.SHARED, add))
         val other =
             LogEntry(
                 1,
-                Scope.FAMILY,
+                Scope.SHARED,
                 "dad",
                 "dad-laptop",
+                SeedPermissions.of("dad"),
                 op("notes", "add", "op-dad", fields = arrayOf("id" to "n1", "text" to "bread")),
             )
         val update = engine.receive(listOf(other))
@@ -197,8 +206,8 @@ class NamespaceEngineTest {
         assertEquals(2, migrated.engineVersion)
         assertEquals(2, migrated.confirmed.schemaVersion)
         assertNull(migrated.stoppedAt)
-        assertEquals(1L, migrated.applied[Scope.FAMILY])
-        assertEquals(listOf("a"), FamilyEngine(migrated, all).view.scopes.family.items.map { it.id })
+        assertEquals(1L, migrated.applied[Scope.SHARED])
+        assertEquals(listOf("a"), FamilyEngine(migrated, all).view.scopes.shared.items.map { it.id })
     }
 
     @Test

@@ -78,6 +78,7 @@ object FamilyReducer {
             family = state.family,
             scope = entry.scope,
             actorId = entry.memberId,
+            actorHoldsPrivate = entry.actorHoldsPrivate,
             nsv = nsv,
             own = partition.ns?.get(name),
             board = partition.takeIf { Namespaces.BOARD in namespace.reads },

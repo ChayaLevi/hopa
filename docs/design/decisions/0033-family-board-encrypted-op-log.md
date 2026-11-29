@@ -255,3 +255,30 @@ the routes and in the tables (V8):
   V8 renames the rows and the check constraints in place.
 - Clients may still show the scopes and members with family words; that is
   presentation, not protocol.
+
+## Amendment 3 (2026-11-29): the author's permissions are attested per op
+
+Permissions change at any time (Amendment 1), and clients check some board ops
+against their author's rights: only a holder of `board.private` writes in
+`private`, edits a standing rule, changes a hard preference or undoes another
+member's entry. A device that replays the log from seq 0 with the roster it
+holds today could refuse an op that every other device accepted, and the
+devices would disagree.
+
+- `board_ops.actor_permissions` (V9) stores the author's permission set, sorted,
+  as it was when the server appended the op, read from `member_permissions` in
+  the same statement as the insert. `GET /v1/board/ops` returns it per op as
+  `actorPermissions`, next to `memberId` and `fromDevice` (D12).
+- Clients judge an op's author by `actorPermissions`, never by the roster. The
+  roster still decides everything about other members (who may own a private
+  item) and what a device plans locally (reminders, situations).
+- It is a new plaintext column, but not new information: the server already
+  stores every member's permissions. It reveals only which of them a member held
+  at the time of each op, which the server could log anyway.
+- V9 fills the rows written before it from each author's current permissions. No
+  client wrote board ops in production before V9.
+- `GET /v1/devices` names each device's member (`memberId`), so a holder's device
+  knows which devices to wrap the private-scope key for after `GET /v1/members`
+  says who holds `board.private`. The device still wraps only for keys it
+  verified itself (D16).
+

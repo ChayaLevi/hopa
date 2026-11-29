@@ -21,7 +21,7 @@ import java.io.File
 /**
  * Replays every case of `spec/fixtures/family/board-*.json` (generated from Homemind's core) and
  * checks this reducer reaches the same outcomes, the same final state and the same hashes, on a
- * parent device and on a family-only device.
+ * device holding board.private and on a shared-only device.
  */
 class BoardFixturesTest {
     private val json = BoardJson.json
@@ -51,39 +51,39 @@ class BoardFixturesTest {
 
     private fun check(case: JsonObject) {
         val log = json.decodeFromJsonElement(ListSerializer(LogEntry.serializer()), case.getValue("log"))
-        val parent = BoardReplay.replay(seed, log, setOf(Scope.FAMILY, Scope.PARENTS))
+        val holder = BoardReplay.replay(seed, log, setOf(Scope.SHARED, Scope.PRIVATE))
 
         assertEquals(
             canonical(case.getValue("results")),
-            canonical(json.encodeToJsonElement(ListSerializer(Outcome.serializer()), parent.outcomes)),
+            canonical(json.encodeToJsonElement(ListSerializer(Outcome.serializer()), holder.outcomes)),
             "outcomes",
         )
-        assertEquals(case["stoppedAt"]?.jsonPrimitive?.longOrNull, parent.stoppedAt, "stoppedAt")
-        assertEquals(canonical(case.getValue("after")), canonical(BoardJson.toElement(parent.state)), "final state")
+        assertEquals(case["stoppedAt"]?.jsonPrimitive?.longOrNull, holder.stoppedAt, "stoppedAt")
+        assertEquals(canonical(case.getValue("after")), canonical(BoardJson.toElement(holder.state)), "final state")
 
         val hashes = case.getValue("hashes").jsonObject
-        assertEquals(hashes.getValue("state").jsonPrimitive.content, BoardHash.of(parent.state), "state hash")
+        assertEquals(hashes.getValue("state").jsonPrimitive.content, BoardHash.of(holder.state), "state hash")
         assertEquals(
-            hashes.getValue("family").jsonPrimitive.content,
-            BoardHash.of(parent.state, Scope.FAMILY),
-            "family hash",
+            hashes.getValue("shared").jsonPrimitive.content,
+            BoardHash.of(holder.state, Scope.SHARED),
+            "shared hash",
         )
         assertEquals(
-            hashes.getValue("parents").jsonPrimitive.content,
-            BoardHash.of(parent.state, Scope.PARENTS),
-            "parents hash",
+            hashes.getValue("private").jsonPrimitive.content,
+            BoardHash.of(holder.state, Scope.PRIVATE),
+            "private hash",
         )
 
-        // A teen device holds only family and never receives parents entries (D11).
-        val teen = BoardReplay.replay(seed, log, setOf(Scope.FAMILY))
-        assertEquals(null, teen.state.scopes.parents)
+        // A device without board.private holds only shared and never receives private entries (D11).
+        val member = BoardReplay.replay(seed, log, setOf(Scope.SHARED))
+        assertEquals(null, member.state.scopes.private)
         assertEquals(
-            hashes.getValue("family").jsonPrimitive.content,
-            BoardHash.of(teen.state, Scope.FAMILY),
-            "teen family hash",
+            hashes.getValue("shared").jsonPrimitive.content,
+            BoardHash.of(member.state, Scope.SHARED),
+            "shared hash on a shared-only device",
         )
-        val familySeqs = log.filter { it.scope == Scope.FAMILY }.map { it.seq }.toSet()
-        assertEquals(parent.outcomes.filter { it.seq in familySeqs }, teen.outcomes, "teen outcomes")
+        val sharedSeqs = log.filter { it.scope == Scope.SHARED }.map { it.seq }.toSet()
+        assertEquals(holder.outcomes.filter { it.seq in sharedSeqs }, member.outcomes, "shared-only outcomes")
     }
 
     private fun canonical(element: JsonElement): String = CanonicalJson.encode(element)

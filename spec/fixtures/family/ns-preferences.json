@@ -140,9 +140,10 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 2,
             "ns": "preferences",
@@ -159,9 +160,12 @@
         },
         {
           "seq": 2,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "preferences",
@@ -179,9 +183,10 @@
         },
         {
           "seq": 3,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 2,
             "ns": "preferences",
@@ -198,9 +203,12 @@
         },
         {
           "seq": 4,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "preferences",
@@ -217,9 +225,10 @@
         },
         {
           "seq": 5,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 2,
             "ns": "preferences",
@@ -232,9 +241,10 @@
         },
         {
           "seq": 6,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 2,
             "ns": "preferences",
@@ -251,9 +261,12 @@
         },
         {
           "seq": 7,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "preferences",
@@ -271,9 +284,12 @@
         },
         {
           "seq": 8,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "preferences",
@@ -291,9 +307,12 @@
         },
         {
           "seq": 9,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "preferences",
@@ -306,9 +325,12 @@
         },
         {
           "seq": 10,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "preferences",
@@ -321,9 +343,10 @@
         },
         {
           "seq": 11,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "noa",
           "fromDevice": "noa-tablet",
+          "actorPermissions": [],
           "op": {
             "v": 2,
             "ns": "preferences",
@@ -653,9 +676,10 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 2,
             "ns": "preferences",
@@ -671,9 +695,10 @@
         },
         {
           "seq": 2,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 2,
             "ns": "preferences",
@@ -690,9 +715,10 @@
         },
         {
           "seq": 3,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 2,
             "ns": "preferences",
@@ -705,9 +731,12 @@
         },
         {
           "seq": 4,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "preferences",
@@ -720,9 +749,10 @@
         },
         {
           "seq": 5,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 2,
             "ns": "preferences",
@@ -735,9 +765,10 @@
         },
         {
           "seq": 6,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 2,
             "ns": "preferences",
@@ -750,9 +781,12 @@
         },
         {
           "seq": 7,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "preferences",
@@ -765,9 +799,10 @@
         },
         {
           "seq": 8,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 2,
             "ns": "preferences",
@@ -780,9 +815,12 @@
         },
         {
           "seq": 9,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 2,
             "ns": "preferences",

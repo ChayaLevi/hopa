@@ -21,37 +21,37 @@ import java.io.File
  * so a move or a derivation made on a device is one the fixtures already prove on every client.
  */
 class ScopeFixturesTest {
-    private val both = setOf(Scope.FAMILY, Scope.PARENTS)
+    private val both = setOf(Scope.SHARED, Scope.PRIVATE)
 
     @Test
-    fun `moving an open task to parents writes the fixture ops`() {
-        val log = log("board-visibility.json", "move-open-task-to-parents-narrows-candidates")
-        assertMove(log, before = 0, by = "dad", itemId = "library-books", to = Scope.PARENTS)
+    fun `moving an open task to private writes the fixture ops`() {
+        val log = log("board-visibility.json", "move-open-task-to-private-narrows-candidates")
+        assertMove(log, before = 0, by = "dad", itemId = "library-books", to = Scope.PRIVATE)
     }
 
     @Test
-    fun `moving a task a teen owns writes the fixture ops`() {
-        val log = log("board-visibility.json", "move-task-owned-by-teen-opens-to-parents")
-        assertMove(log, before = 1, by = "mom", itemId = "library-books", to = Scope.PARENTS)
+    fun `moving a task a child owns writes the fixture ops`() {
+        val log = log("board-visibility.json", "move-task-owned-by-child-opens-to-parents")
+        assertMove(log, before = 1, by = "mom", itemId = "library-books", to = Scope.PRIVATE)
     }
 
     @Test
     fun `moving a weekly event writes the fixture ops`() {
         val log = log("board-visibility.json", "move-recurring-event-keeps-exceptions")
-        assertMove(log, before = 2, by = "mom", itemId = "swim-weekly", to = Scope.PARENTS)
+        assertMove(log, before = 2, by = "mom", itemId = "swim-weekly", to = Scope.PRIVATE)
     }
 
     @Test
     fun `undoing a move writes the fixture ops`() {
         val log = log("board-visibility.json", "undo-a-move-is-two-undos")
-        val moved = assertMove(log, before = 0, by = "mom", itemId = "pickup-tuesday", to = Scope.PARENTS)
+        val moved = assertMove(log, before = 0, by = "mom", itemId = "pickup-tuesday", to = Scope.PRIVATE)
         val undo = VisibilityMove.undo(moved, stampsFrom(log.drop(2)))
         assertEquals(canonical(log.drop(2)), canonical(undo))
     }
 
     @Test
-    fun `a busy event derived from a parents event writes the fixture op`() {
-        val log = log("board-scopes.json", "derive-busy-event-for-family")
+    fun `a busy event derived from a private event writes the fixture op`() {
+        val log = log("board-scopes.json", "derive-busy-event-for-shared")
         val state = replay(log.take(1))
         val entry = log[1]
         val derived = BusyDerivation.derive(
@@ -67,7 +67,7 @@ class ScopeFixturesTest {
     /** Replays the first [before] entries, plans the move, and checks it against the next entries. */
     private fun assertMove(log: List<LogEntry>, before: Int, by: String, itemId: String, to: Scope): List<ScopedOp> {
         val state = replay(log.take(before))
-        val from = if (to == Scope.PARENTS) Scope.FAMILY else Scope.PARENTS
+        val from = if (to == Scope.PRIVATE) Scope.SHARED else Scope.PRIVATE
         val expected = log.drop(before).take(2)
         val newId = expected[1].op.getValue("item").jsonObject.getValue("id").jsonPrimitive.content
         val plan = VisibilityMove.plan(state, by, itemId, from, to, { newId }, stampsFrom(expected))

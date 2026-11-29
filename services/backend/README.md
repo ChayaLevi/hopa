@@ -63,6 +63,7 @@ fails the health check instead of serving half a schema.
 | `V6__family_board.sql` | board_heads, board_ops, board_cursors, scope_key_wraps (RLS `FORCE`); `members.family_role` (replaced in V7) |
 | `V7__member_permissions.sql` | member_permissions (RLS `FORCE`): `board.private`, `group.manage`; backfills V6's role and the founders, drops `members.family_role` |
 | `V8__board_scope_names.sql` | board scopes renamed `family` → `shared`, `parents` → `private` (rows and checks) |
+| `V9__board_actor_permissions.sql` | `board_ops.actor_permissions`: the author's permissions when the op was appended (ADR-0033 Amendment 3) |
 
 The four `hopa_admin`-owned `SECURITY DEFINER` lookup functions live in a separate
 optional location, `db/admin/V5__admin_lookups.sql`, applied only when

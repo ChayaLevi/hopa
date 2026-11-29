@@ -20,17 +20,17 @@
     "scopes": {
       "type": "object",
       "required": [
-        "family"
+        "shared"
       ],
       "additionalProperties": false,
       "properties": {
-        "family": {
+        "shared": {
           "$ref": "#/$defs/partition",
-          "description": "Seen by every member. Never references an id that lives in parents (D11)."
+          "description": "Seen by every member. Never references an id that lives in private (D11)."
         },
-        "parents": {
+        "private": {
           "$ref": "#/$defs/partition",
-          "description": "Present only on devices that hold the parents key."
+          "description": "Present only on devices that hold the private key (members with `board.private`)."
         }
       }
     }
@@ -58,7 +58,7 @@
       "required": [
         "id",
         "name",
-        "role",
+        "permissions",
         "hasAccount"
       ],
       "additionalProperties": false,
@@ -76,13 +76,8 @@
           "minLength": 1,
           "maxLength": 100
         },
-        "role": {
-          "enum": [
-            "parent",
-            "teen",
-            "child"
-          ],
-          "description": "Family role (open question O2: who sets it). Only a parent may own or create a parents item."
+        "permissions": {
+          "$ref": "state.v1.schema.json#/$defs/permissions"
         },
         "hasAccount": {
           "type": "boolean",

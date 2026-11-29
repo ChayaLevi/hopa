@@ -23,7 +23,7 @@ class ScopeKeysTest {
     private val server = Device("server-swapped")
 
     @Test
-    fun `a parent wraps for a verified parent, who opens it`() {
+    fun `a holder wraps for a verified holder, who opens it`() {
         val momKeys = ScopeKeys(mom.privateKey, listOf(mom.verified, dad.verified))
         val key = momKeys.newKey()
         val wrapped = requireNotNull(momKeys.wrapFor("dad-laptop", key))
@@ -68,5 +68,25 @@ class ScopeKeysTest {
     fun `fingerprints are stable and differ per key`() {
         assertEquals(KeyFingerprint.of(mom.publicKey), KeyFingerprint.of(mom.publicKey.copyOf()))
         assertTrue(KeyFingerprint.of(mom.publicKey) != KeyFingerprint.of(dad.publicKey))
+    }
+
+    @Test
+    fun `the key goes to the other live devices of holders, verified ones only (D16, D17)`() {
+        val momKeys = ScopeKeys(mom.privateKey, listOf(mom.verified, dad.verified))
+        val members = listOf(
+            GroupMember("mom", "Mom", listOf("board.private", "group.manage"), hasAccount = true),
+            GroupMember("dad", "Dad", listOf("board.private"), hasAccount = true),
+            GroupMember("maya", "Maya", emptyList(), hasAccount = true),
+        )
+        val devices = listOf(
+            GroupDevice("mom-phone", "mom", revoked = false, current = true),
+            GroupDevice("dad-laptop", "dad", revoked = false, current = false),
+            GroupDevice("dad-old-phone", "dad", revoked = true, current = false),
+            GroupDevice("dad-tablet", "dad", revoked = false, current = false),
+            GroupDevice("maya-phone", "maya", revoked = false, current = false),
+        )
+        val targets = momKeys.targets(members, devices)
+        assertEquals(listOf(dad.verified), targets.wrap)
+        assertEquals(listOf("dad-tablet"), targets.unverified)
     }
 }
