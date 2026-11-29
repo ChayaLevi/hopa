@@ -87,6 +87,22 @@ class ChatViewModel @Inject constructor(
                 }
             }
         }
+        // A pass elsewhere changed the store. Refresh the open thread and the
+        // list, but never touch `busy`: a sync must not clear a running turn.
+        viewModelScope.launch {
+            container.conversationChanges.collect { threadId ->
+                val currentId = _state.value.current?.id
+                val all = container.conversations.all()
+                val refreshed = if (threadId.isBlank() || threadId == currentId) {
+                    all.firstOrNull { it.id == currentId }
+                } else {
+                    null
+                }
+                _state.update { state ->
+                    state.copy(conversations = all, current = refreshed ?: state.current)
+                }
+            }
+        }
     }
 
     fun onInput(value: String) {

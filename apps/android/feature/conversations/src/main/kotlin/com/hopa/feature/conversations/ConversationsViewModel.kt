@@ -22,6 +22,11 @@ class ConversationsViewModel @Inject constructor(
 
     init {
         load()
+        // A backend pass changed some thread; the sheet's next open must not
+        // show the copy it loaded at launch.
+        viewModelScope.launch {
+            container.conversationChanges.collect { load() }
+        }
     }
 
     fun onQuery(value: String) {

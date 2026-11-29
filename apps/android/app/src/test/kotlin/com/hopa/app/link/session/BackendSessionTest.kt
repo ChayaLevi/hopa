@@ -298,6 +298,30 @@ class BackendSessionTest {
     }
 
     @Test
+    fun `a sync changed seq reaches the app handler once and carries no text`() = runBlocking {
+        val settings = FakeSettings().paired("wss://x/v1/gateway")
+        val created = CompletableDeferred<FakeLink>()
+        val session = session(settings, linkFactory = { credentials, _, _, pushToken, refresh ->
+            FakeLink(credentials, pushToken, refresh).also { created.complete(it) }
+        })
+        val seen = CopyOnWriteArrayList<Long>()
+        session.onSyncChanged = { seq -> seen += seq }
+        try {
+            session.onForeground()
+            val link = withTimeout(WAIT_MS) { created.await() }
+            withTimeout(WAIT_MS) { while (link.onSyncChanged == null) delay(10) }
+
+            requireNotNull(link.onSyncChanged).invoke(5L)
+
+            withTimeout(WAIT_MS) { while (seen.isEmpty()) delay(10) }
+            // Only the seq crosses the boundary: nothing about a payload can leak.
+            assertEquals(listOf(5L), seen)
+        } finally {
+            session.disconnect()
+        }
+    }
+
+    @Test
     fun `a refresh keeps the v1 gateway socket, not the HTTP origin`() = runBlocking {
         val server = pairingServer(MockResponse().setResponseCode(201).setBody(claimResponse()))
         try {

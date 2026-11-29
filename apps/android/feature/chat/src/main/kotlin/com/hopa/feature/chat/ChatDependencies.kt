@@ -15,8 +15,10 @@ import com.hopa.stores.ConversationStore
 import com.hopa.stores.SettingsRepository
 import com.hopa.stores.SkillStore
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
 
 /** What the chat screen needs: one turn, the tasks beside it, and the prompt gate. */
 interface ChatDependencies {
@@ -38,6 +40,12 @@ interface ChatDependencies {
 
     /** Pieces of an on-device answer as they are produced; empty for cloud. */
     val localTokens: kotlinx.coroutines.flow.Flow<String>
+
+    /**
+     * Thread ids a backend sync changed, or `""` for all. Empty when no
+     * backend sync is wired, so a build or test without one is unchanged.
+     */
+    val conversationChanges: Flow<String> get() = emptyFlow()
 
     /** Where a graph would go before any screen is read, or null. */
     fun graphTarget(goal: String): com.hopa.decision.graph.GraphTarget?

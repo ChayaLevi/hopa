@@ -70,6 +70,10 @@ class BackendSession(
     @Volatile
     var onDiagnostic: (suspend (BackendEnvelope) -> Unit)? = null
 
+    /** A peer wrote up to this seq; the app pulls after its own cursor. */
+    @Volatile
+    var onSyncChanged: (suspend (Long) -> Unit)? = null
+
     /** The live socket, for the runner that answers a delivery on it. */
     fun currentLink(): BackendLink? = link
 
@@ -282,6 +286,9 @@ class BackendSession(
             onTask?.invoke(envelope)
         }
         created.onApproval = { envelope -> onApproval?.invoke(envelope) }
+        // A sync notification is a seq only. The link delivers it off the reader,
+        // so a slow pull cannot stall the socket.
+        created.onSyncChanged = { seq -> onSyncChanged?.invoke(seq) }
         created.onDiagnostic = { envelope ->
             // A diagnostic is plaintext and never goal-bearing; always ack it on
             // the link it arrived on, even when the handler throws, and never let

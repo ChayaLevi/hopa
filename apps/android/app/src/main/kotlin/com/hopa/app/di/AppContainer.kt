@@ -13,6 +13,11 @@ import com.hopa.app.BuildConfig
 import com.hopa.app.link.push.PushTokenFetch
 import com.hopa.app.link.push.FirebaseToken
 import com.hopa.app.link.session.BackendLaunchName
+import com.hopa.app.link.sync.BackendSync
+import com.hopa.app.link.sync.SyncOutcome
+import com.hopa.app.link.sync.SyncOwner
+import com.hopa.app.link.sync.SyncOwnership
+import com.hopa.app.link.sync.SyncedConversationStore
 import com.hopa.app.link.remote.ProcessedTaskStore
 import com.hopa.app.link.remote.RemoteRunRequest
 import com.hopa.app.link.remote.RemoteTaskRunner
@@ -77,6 +82,7 @@ import com.hopa.stores.ConversationStore
 import com.hopa.stores.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -158,7 +164,34 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     }
 
     private val database = HopaDatabase.build(context)
-    override val conversations: ConversationStore = DbConversationStore(database)
+    private val chatRows: ConversationStore = DbConversationStore(database)
+
+    /**
+     * Local writes notify the backend sync so a turn, rename or delete reaches
+     * the PC promptly. Remote merges land through [ConversationStore.adopt],
+     * which does not notify, so applying an op cannot trigger another push.
+     */
+    override val conversations: ConversationStore = SyncedConversationStore(
+        inner = chatRows,
+        onTurn = { sync.onLocalTurn(it) },
+        onRename = { sync.onLocalRename(it) },
+        onDelete = { sync.onLocalDelete(it) },
+    )
+
+    /** The backend engine; each pass builds its client from the stored identity. */
+    private val sync: BackendSync by lazy {
+        BackendSync(
+            settings = settings,
+            store = conversations,
+            http = com.hopa.backend.sync.client.OkHttpSyncHttp(),
+            scope = appScope,
+        )
+    }
+
+    /** Thread ids a backend pass changed, or `""` for all of them. */
+    override val conversationChanges: Flow<String>
+        get() = sync.changes
+
     /**
      * The tables this client uses. A stored bundle wins over the bundled
      * snapshot; the file store falls back to it on any problem. `knowledge` is a
@@ -408,6 +441,15 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         // A diagnostic is plaintext and not goal-bearing; the session acks it
         // regardless. Nothing here reads or logs the body (trace/id only).
         backend.onDiagnostic = { }
+        // A peer's write is a hint to pull; the pass itself decides what is new.
+        backend.onSyncChanged = { sync.onRemoteChanged() }
+        // Local writes are only pushed while a household identity is stored;
+        // signed out, a debounced trigger would only read settings and stop.
+        appScope.launch {
+            settings.settings.collect { current ->
+                if (current.backendDeviceId.isNotBlank()) sync.start() else sync.stop()
+            }
+        }
     }
 
     private fun startRunServiceInternal() {
@@ -634,9 +676,32 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     }
 
     override suspend fun syncChats(): ChatSyncOutcome? {
-        val sync = chatSync() ?: return null
-        val report = sync.run()
+        // One owner: with backend credentials the op log merges and the bridge
+        // is never built; the bridge must not run beside it or two writers
+        // would fight over the same tombstones.
+        val engine = backendSync()
+        if (engine != null) {
+            return when (val outcome = engine.syncNow()) {
+                is SyncOutcome.Done -> ChatSyncOutcome(adopted = outcome.applied, tombstoned = 0)
+                SyncOutcome.SignedOut -> null
+                is SyncOutcome.Failed -> throw IllegalStateException(outcome.code)
+            }
+        }
+        val bridge = chatSync() ?: return null
+        val report = bridge.run()
         return ChatSyncOutcome(adopted = report.adopted, tombstoned = report.tombstoned)
+    }
+
+    /**
+     * The backend engine when it owns merge: a pairing plus a household key.
+     * The check reads the secret store, so it is suspend.
+     */
+    internal suspend fun backendSync(): BackendSync? =
+        if (SyncOwnership.owner(settings) == SyncOwner.BACKEND) sync else null
+
+    /** One pass off the main thread, e.g. when the app comes to the front. */
+    fun requestSync() {
+        appScope.launch { sync.syncNow() }
     }
 
     override val backendState: StateFlow<com.hopa.backend.link.BackendState>
