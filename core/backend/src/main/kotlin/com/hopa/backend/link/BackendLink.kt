@@ -30,6 +30,15 @@ interface BackendLink {
         get() = null
         set(@Suppress("UNUSED_PARAMETER") value) {}
 
+    /**
+     * Sync notifications: `sync.changed {seq}` means a peer of the same member
+     * wrote up to [seq], so the app pulls after its own cursor. Null where sync
+     * is not wired.
+     */
+    var onSyncChanged: (suspend (Long) -> Unit)?
+        get() = null
+        set(@Suppress("UNUSED_PARAMETER") value) {}
+
     /** A `task.needs_approval` delivery: show the question, not run a goal. */
     var onApproval: (suspend (BackendEnvelope) -> Unit)?
 
