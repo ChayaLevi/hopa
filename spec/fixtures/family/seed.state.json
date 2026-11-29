@@ -10,34 +10,38 @@
         "id": "mom",
         "name": "Mom",
         "nameZh": "妈妈",
-        "role": "parent",
+        "permissions": [
+          "board.private"
+        ],
         "hasAccount": true
       },
       {
         "id": "dad",
         "name": "Dad",
         "nameZh": "爸爸",
-        "role": "parent",
+        "permissions": [
+          "board.private"
+        ],
         "hasAccount": true
       },
       {
         "id": "maya",
         "name": "Maya",
         "nameZh": "玛雅",
-        "role": "teen",
+        "permissions": [],
         "hasAccount": true
       },
       {
         "id": "noa",
         "name": "Noa",
         "nameZh": "诺娅",
-        "role": "child",
+        "permissions": [],
         "hasAccount": false
       }
     ]
   },
   "scopes": {
-    "family": {
+    "shared": {
       "items": [
         {
           "forMemberIds": [
@@ -222,7 +226,7 @@
       ],
       "activity": []
     },
-    "parents": {
+    "private": {
       "items": [
         {
           "forMemberIds": [

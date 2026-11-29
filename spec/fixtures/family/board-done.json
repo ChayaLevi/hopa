@@ -1,8 +1,8 @@
 {
-  "description": "Family board fixtures, group \"done\". Each case starts from seed.state.json, replays `log` in seq order through the board reducer on a parent device (both scopes), and must end with `results` (one per applied or rejected entry; none from `stoppedAt` on) and `after`. A family-only device replaying the family entries reaches the same `hashes.family`. Generated; do not edit by hand.",
+  "description": "Family board fixtures, group \"done\". Each case starts from seed.state.json, replays `log` in seq order through the board reducer on a device holding `board.private` (both scopes), and must end with `results` (one per applied or rejected entry; none from `stoppedAt` on) and `after`. A shared-only device replaying the shared entries reaches the same `hashes.shared`. Generated; do not edit by hand.",
   "generator": "scripts/family-fixtures (ChayaLevi/digitalmate-web, branch feat/family-fixtures), running Homemind core.ts applyChange",
   "seed": "seed.state.json",
-  "hash": "Lowercase hex SHA-256 of the UTF-8 canonical JSON: object keys sorted, no whitespace, strings escaped as JSON.stringify does, integers in decimal (RFC 8785 for these types). `state` hashes the whole state, `family` and `parents` the scope partitions (`scopes.family`, `scopes.parents`).",
+  "hash": "Lowercase hex SHA-256 of the UTF-8 canonical JSON: object keys sorted, no whitespace, strings escaped as JSON.stringify does, integers in decimal (RFC 8785 for these types). `state` hashes the whole state, `shared` and `private` the scope partitions (`scopes.shared`, `scopes.private`).",
   "cases": [
     {
       "name": "claim-then-done",
@@ -14,9 +14,10 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 1,
             "kind": "claim",
@@ -28,9 +29,10 @@
         },
         {
           "seq": 2,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 1,
             "kind": "done",
@@ -63,34 +65,38 @@
               "id": "mom",
               "name": "Mom",
               "nameZh": "妈妈",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "dad",
               "name": "Dad",
               "nameZh": "爸爸",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "maya",
               "name": "Maya",
               "nameZh": "玛雅",
-              "role": "teen",
+              "permissions": [],
               "hasAccount": true
             },
             {
               "id": "noa",
               "name": "Noa",
               "nameZh": "诺娅",
-              "role": "child",
+              "permissions": [],
               "hasAccount": false
             }
           ]
         },
         "scopes": {
-          "family": {
+          "shared": {
             "items": [
               {
                 "forMemberIds": [
@@ -357,7 +363,7 @@
               }
             ]
           },
-          "parents": {
+          "private": {
             "items": [
               {
                 "forMemberIds": [
@@ -392,9 +398,9 @@
         }
       },
       "hashes": {
-        "state": "fc83f4267cda54fac4757b1602b066f66ab78cf461e6f8dca0697c9410401855",
-        "family": "a3ba4cfd2504b479cc91397a9ff43abbd2b8a84c27faed634e238ebf1647db46",
-        "parents": "c0d7f801a2d7f3c72ad50cf349d7f17b8f5960cd71767f1c6dbe4b6e9ba39f62"
+        "state": "944fe26f4a1b987eca4711008ea464bfbfc7000b0f48385080c7183876365da2",
+        "shared": "a3ba4cfd2504b479cc91397a9ff43abbd2b8a84c27faed634e238ebf1647db46",
+        "private": "c0d7f801a2d7f3c72ad50cf349d7f17b8f5960cd71767f1c6dbe4b6e9ba39f62"
       }
     },
     {
@@ -406,9 +412,12 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "done",
@@ -420,9 +429,12 @@
         },
         {
           "seq": 2,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "done",
@@ -456,34 +468,38 @@
               "id": "mom",
               "name": "Mom",
               "nameZh": "妈妈",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "dad",
               "name": "Dad",
               "nameZh": "爸爸",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "maya",
               "name": "Maya",
               "nameZh": "玛雅",
-              "role": "teen",
+              "permissions": [],
               "hasAccount": true
             },
             {
               "id": "noa",
               "name": "Noa",
               "nameZh": "诺娅",
-              "role": "child",
+              "permissions": [],
               "hasAccount": false
             }
           ]
         },
         "scopes": {
-          "family": {
+          "shared": {
             "items": [
               {
                 "forMemberIds": [
@@ -712,7 +728,7 @@
               }
             ]
           },
-          "parents": {
+          "private": {
             "items": [
               {
                 "forMemberIds": [
@@ -747,9 +763,9 @@
         }
       },
       "hashes": {
-        "state": "a0a72c49254b8c619bf857111f0feceb2fa088483a03d791c78cf33e182ae780",
-        "family": "c14c4228df06a4121f545237c9f84437f1dd0e5f247763013570ec5ccf03570b",
-        "parents": "c0d7f801a2d7f3c72ad50cf349d7f17b8f5960cd71767f1c6dbe4b6e9ba39f62"
+        "state": "a35e4c85b753c43faa1d5fdf0e173ac7a5b5e740c179b7a4ac5f1aa8f9dca334",
+        "shared": "c14c4228df06a4121f545237c9f84437f1dd0e5f247763013570ec5ccf03570b",
+        "private": "c0d7f801a2d7f3c72ad50cf349d7f17b8f5960cd71767f1c6dbe4b6e9ba39f62"
       }
     },
     {
@@ -761,9 +777,12 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "create",
@@ -782,9 +801,12 @@
         },
         {
           "seq": 2,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "done",
@@ -818,34 +840,38 @@
               "id": "mom",
               "name": "Mom",
               "nameZh": "妈妈",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "dad",
               "name": "Dad",
               "nameZh": "爸爸",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "maya",
               "name": "Maya",
               "nameZh": "玛雅",
-              "role": "teen",
+              "permissions": [],
               "hasAccount": true
             },
             {
               "id": "noa",
               "name": "Noa",
               "nameZh": "诺娅",
-              "role": "child",
+              "permissions": [],
               "hasAccount": false
             }
           ]
         },
         "scopes": {
-          "family": {
+          "shared": {
             "items": [
               {
                 "forMemberIds": [
@@ -1067,7 +1093,7 @@
               }
             ]
           },
-          "parents": {
+          "private": {
             "items": [
               {
                 "forMemberIds": [
@@ -1102,9 +1128,9 @@
         }
       },
       "hashes": {
-        "state": "08fea1e1707fe4a64af91f19c5319cbcda7a89448dcff030d0b79a5d706c7737",
-        "family": "dd8b58cae30f60000d4f033bac16b1a79e72c4d2b70fb428cd53ed986f826ef6",
-        "parents": "c0d7f801a2d7f3c72ad50cf349d7f17b8f5960cd71767f1c6dbe4b6e9ba39f62"
+        "state": "7426a29a29af696f4e09cf7446fefa5e96d1193798fb7e4f12bcd20e99f60e99",
+        "shared": "dd8b58cae30f60000d4f033bac16b1a79e72c4d2b70fb428cd53ed986f826ef6",
+        "private": "c0d7f801a2d7f3c72ad50cf349d7f17b8f5960cd71767f1c6dbe4b6e9ba39f62"
       }
     },
     {
@@ -1117,9 +1143,12 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "cancel",
@@ -1131,9 +1160,10 @@
         },
         {
           "seq": 2,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 1,
             "kind": "done",
@@ -1167,34 +1197,38 @@
               "id": "mom",
               "name": "Mom",
               "nameZh": "妈妈",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "dad",
               "name": "Dad",
               "nameZh": "爸爸",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "maya",
               "name": "Maya",
               "nameZh": "玛雅",
-              "role": "teen",
+              "permissions": [],
               "hasAccount": true
             },
             {
               "id": "noa",
               "name": "Noa",
               "nameZh": "诺娅",
-              "role": "child",
+              "permissions": [],
               "hasAccount": false
             }
           ]
         },
         "scopes": {
-          "family": {
+          "shared": {
             "items": [
               {
                 "forMemberIds": [
@@ -1423,7 +1457,7 @@
               }
             ]
           },
-          "parents": {
+          "private": {
             "items": [
               {
                 "forMemberIds": [
@@ -1458,9 +1492,9 @@
         }
       },
       "hashes": {
-        "state": "78c6e45e2fec3b332d1f18aeddf9d0bfd45e875445c5f5cb8fc789b4e5e47ca4",
-        "family": "d8667ecbd4e5758c7c8016e8afc50c3f4f846e48b76860c281c7511715aeb31a",
-        "parents": "c0d7f801a2d7f3c72ad50cf349d7f17b8f5960cd71767f1c6dbe4b6e9ba39f62"
+        "state": "5dc30f24759b2108b530ef477dbd7f079f78f482d7009b5570d5f84b022aa263",
+        "shared": "d8667ecbd4e5758c7c8016e8afc50c3f4f846e48b76860c281c7511715aeb31a",
+        "private": "c0d7f801a2d7f3c72ad50cf349d7f17b8f5960cd71767f1c6dbe4b6e9ba39f62"
       }
     },
     {
@@ -1474,9 +1508,12 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "create",
@@ -1499,9 +1536,12 @@
         },
         {
           "seq": 2,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "cancel_occurrence",
@@ -1514,9 +1554,12 @@
         },
         {
           "seq": 3,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "cancel_occurrence",
@@ -1529,9 +1572,12 @@
         },
         {
           "seq": 4,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "cancel_occurrence",
@@ -1544,9 +1590,12 @@
         },
         {
           "seq": 5,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "done",
@@ -1594,34 +1643,38 @@
               "id": "mom",
               "name": "Mom",
               "nameZh": "妈妈",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "dad",
               "name": "Dad",
               "nameZh": "爸爸",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "maya",
               "name": "Maya",
               "nameZh": "玛雅",
-              "role": "teen",
+              "permissions": [],
               "hasAccount": true
             },
             {
               "id": "noa",
               "name": "Noa",
               "nameZh": "诺娅",
-              "role": "child",
+              "permissions": [],
               "hasAccount": false
             }
           ]
         },
         "scopes": {
-          "family": {
+          "shared": {
             "items": [
               {
                 "forMemberIds": [
@@ -1898,7 +1951,7 @@
               }
             ]
           },
-          "parents": {
+          "private": {
             "items": [
               {
                 "forMemberIds": [
@@ -1933,9 +1986,9 @@
         }
       },
       "hashes": {
-        "state": "141589102c6b7debde4dc7d5026a1108075135872226c9e90b752b1f846731b2",
-        "family": "84f4ba1a6cf6b9b79d5597ddc79b6d5da0d6f0cc11654713a94b1df3d31c952a",
-        "parents": "c0d7f801a2d7f3c72ad50cf349d7f17b8f5960cd71767f1c6dbe4b6e9ba39f62"
+        "state": "188816eb27e6344897e46c3a6fafd71aabb2a45bc831fc3bc818d45d3a427735",
+        "shared": "84f4ba1a6cf6b9b79d5597ddc79b6d5da0d6f0cc11654713a94b1df3d31c952a",
+        "private": "c0d7f801a2d7f3c72ad50cf349d7f17b8f5960cd71767f1c6dbe4b6e9ba39f62"
       }
     },
     {
@@ -1947,9 +2000,12 @@
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "cancel",
@@ -1978,34 +2034,38 @@
               "id": "mom",
               "name": "Mom",
               "nameZh": "妈妈",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "dad",
               "name": "Dad",
               "nameZh": "爸爸",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "maya",
               "name": "Maya",
               "nameZh": "玛雅",
-              "role": "teen",
+              "permissions": [],
               "hasAccount": true
             },
             {
               "id": "noa",
               "name": "Noa",
               "nameZh": "诺娅",
-              "role": "child",
+              "permissions": [],
               "hasAccount": false
             }
           ]
         },
         "scopes": {
-          "family": {
+          "shared": {
             "items": [
               {
                 "forMemberIds": [
@@ -2264,7 +2324,7 @@
               }
             ]
           },
-          "parents": {
+          "private": {
             "items": [
               {
                 "forMemberIds": [
@@ -2299,9 +2359,9 @@
         }
       },
       "hashes": {
-        "state": "b5df60f9fceb285eacd0cd094304cc4dbf9b78e2af219969284f220300b18047",
-        "family": "25a85b9beb6d7a8af2223ffe2e948fa1bde074b185917f6d1a301af31135a300",
-        "parents": "c0d7f801a2d7f3c72ad50cf349d7f17b8f5960cd71767f1c6dbe4b6e9ba39f62"
+        "state": "2f767aed3ba63b048bd1e51acd0567933554599ddcbaebed93684a7ddd6f28a4",
+        "shared": "25a85b9beb6d7a8af2223ffe2e948fa1bde074b185917f6d1a301af31135a300",
+        "private": "c0d7f801a2d7f3c72ad50cf349d7f17b8f5960cd71767f1c6dbe4b6e9ba39f62"
       }
     }
   ]

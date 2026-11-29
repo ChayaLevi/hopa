@@ -860,14 +860,17 @@
       }
     },
     {
-      "name": "entry-family",
+      "name": "entry-shared",
       "schema": "entry",
       "ok": true,
       "value": {
         "seq": 1,
-        "scope": "family",
+        "scope": "shared",
         "memberId": "mom",
         "fromDevice": "dev-mom-phone",
+        "actorPermissions": [
+          "board.private"
+        ],
         "op": {
           "v": 1,
           "kind": "create",
@@ -890,14 +893,17 @@
       }
     },
     {
-      "name": "entry-parents-uuid-ids",
+      "name": "entry-private-uuid-ids",
       "schema": "entry",
       "ok": true,
       "value": {
         "seq": 2,
-        "scope": "parents",
+        "scope": "private",
         "memberId": "0b4f6a8e-3c2d-4e1f-9a7b-5c6d7e8f9a0b",
         "fromDevice": "0b4f6a8e-3c2d-4e1f-9a7b-5c6d7e8f9a0b",
+        "actorPermissions": [
+          "board.private"
+        ],
         "op": {
           "v": 1,
           "kind": "create",
@@ -926,7 +932,41 @@
       "why": "D12: the server attests the member",
       "value": {
         "seq": 1,
-        "scope": "family",
+        "scope": "shared",
+        "fromDevice": "dev-mom-phone",
+        "actorPermissions": [
+          "board.private"
+        ],
+        "op": {
+          "v": 1,
+          "kind": "create",
+          "opId": "op-0001",
+          "at": "2026-11-11T13:01:00.000Z",
+          "item": {
+            "id": "item-milk",
+            "type": "task",
+            "title": "Buy milk",
+            "start": "2026-11-11T16:00:00.000Z",
+            "forMemberIds": [
+              "maya"
+            ],
+            "ownership": {
+              "state": "assigned",
+              "ownerId": "maya"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "entry-without-actor-permissions",
+      "schema": "entry",
+      "ok": false,
+      "why": "ADR-0033 Amendment 3: the server attests the author's permissions",
+      "value": {
+        "seq": 1,
+        "scope": "shared",
+        "memberId": "mom",
         "fromDevice": "dev-mom-phone",
         "op": {
           "v": 1,
@@ -953,12 +993,15 @@
       "name": "entry-unknown-scope",
       "schema": "entry",
       "ok": false,
-      "why": "scopes are family and parents",
+      "why": "scopes are shared and private (D18)",
       "value": {
         "seq": 1,
-        "scope": "everyone",
+        "scope": "family",
         "memberId": "mom",
         "fromDevice": "dev-mom-phone",
+        "actorPermissions": [
+          "board.private"
+        ],
         "op": {
           "v": 1,
           "kind": "create",
@@ -987,9 +1030,12 @@
       "why": "seq starts at 1",
       "value": {
         "seq": 0,
-        "scope": "family",
+        "scope": "shared",
         "memberId": "mom",
         "fromDevice": "dev-mom-phone",
+        "actorPermissions": [
+          "board.private"
+        ],
         "op": {
           "v": 1,
           "kind": "create",
@@ -1018,9 +1064,12 @@
       "why": "the op inside must be valid",
       "value": {
         "seq": 1,
-        "scope": "family",
+        "scope": "shared",
         "memberId": "mom",
         "fromDevice": "dev-mom-phone",
+        "actorPermissions": [
+          "board.private"
+        ],
         "op": {
           "v": 1,
           "kind": "create",
@@ -1052,7 +1101,7 @@
       }
     },
     {
-      "name": "state-teen-device-family-only",
+      "name": "state-member-device-shared-only",
       "schema": "state",
       "ok": true,
       "value": {
@@ -1065,19 +1114,21 @@
             {
               "id": "mom",
               "name": "Mom",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "maya",
               "name": "Maya",
-              "role": "teen",
+              "permissions": [],
               "hasAccount": true
             }
           ]
         },
         "scopes": {
-          "family": {
+          "shared": {
             "items": [
               {
                 "id": "item-milk",
@@ -1141,19 +1192,21 @@
             {
               "id": "mom",
               "name": "Mom",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "maya",
               "name": "Maya",
-              "role": "teen",
+              "permissions": [],
               "hasAccount": true
             }
           ]
         },
         "scopes": {
-          "family": {
+          "shared": {
             "items": [
               {
                 "id": "item-milk",
@@ -1204,10 +1257,10 @@
       }
     },
     {
-      "name": "state-no-family-scope",
+      "name": "state-no-shared-scope",
       "schema": "state",
       "ok": false,
-      "why": "every device holds the family scope",
+      "why": "every device holds the shared scope",
       "value": {
         "schemaVersion": 1,
         "family": {
@@ -1218,13 +1271,15 @@
             {
               "id": "mom",
               "name": "Mom",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "maya",
               "name": "Maya",
-              "role": "teen",
+              "permissions": [],
               "hasAccount": true
             }
           ]
@@ -1236,7 +1291,7 @@
       "name": "state-unknown-scope",
       "schema": "state",
       "ok": false,
-      "why": "scopes are family and parents",
+      "why": "scopes are shared and private (D18)",
       "value": {
         "schemaVersion": 1,
         "family": {
@@ -1247,19 +1302,21 @@
             {
               "id": "mom",
               "name": "Mom",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "maya",
               "name": "Maya",
-              "role": "teen",
+              "permissions": [],
               "hasAccount": true
             }
           ]
         },
         "scopes": {
-          "family": {
+          "shared": {
             "items": [
               {
                 "id": "item-milk",
@@ -1305,7 +1362,7 @@
               }
             ]
           },
-          "teens": {
+          "parents": {
             "items": [],
             "activity": []
           }
@@ -1327,19 +1384,21 @@
             {
               "id": "mom",
               "name": "Mom",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "maya",
               "name": "Maya",
-              "role": "teen",
+              "permissions": [],
               "hasAccount": true
             }
           ]
         },
         "scopes": {
-          "family": {
+          "shared": {
             "items": [
               {
                 "id": "item-milk",
@@ -1403,19 +1462,21 @@
             {
               "id": "mom",
               "name": "Mom",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "maya",
               "name": "Maya",
-              "role": "teen",
+              "permissions": [],
               "hasAccount": true
             }
           ]
         },
         "scopes": {
-          "family": {
+          "shared": {
             "items": [
               {
                 "id": "item-milk",
@@ -1478,19 +1539,21 @@
             {
               "id": "mom",
               "name": "Mom",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "maya",
               "name": "Maya",
-              "role": "teen",
+              "permissions": [],
               "hasAccount": true
             }
           ]
         },
         "scopes": {
-          "family": {
+          "shared": {
             "items": [
               {
                 "id": "item-milk",
@@ -1553,19 +1616,21 @@
             {
               "id": "mom",
               "name": "Mom",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "maya",
               "name": "Maya",
-              "role": "teen",
+              "permissions": [],
               "hasAccount": true
             }
           ]
         },
         "scopes": {
-          "family": {
+          "shared": {
             "items": [
               {
                 "id": "item-milk",
@@ -1614,10 +1679,10 @@
       }
     },
     {
-      "name": "state-member-unknown-role",
+      "name": "state-member-unknown-permission",
       "schema": "state",
       "ok": false,
-      "why": "roles are parent, teen and child",
+      "why": "permissions are board.private and group.manage (D17)",
       "value": {
         "schemaVersion": 1,
         "family": {
@@ -1628,19 +1693,100 @@
             {
               "id": "mom",
               "name": "Mom",
-              "role": "grandparent",
+              "permissions": [
+                "grandparent"
+              ],
               "hasAccount": true
             },
             {
               "id": "maya",
               "name": "Maya",
-              "role": "teen",
+              "permissions": [],
               "hasAccount": true
             }
           ]
         },
         "scopes": {
-          "family": {
+          "shared": {
+            "items": [
+              {
+                "id": "item-milk",
+                "type": "task",
+                "title": "Buy milk",
+                "forMemberIds": [
+                  "maya"
+                ],
+                "ownership": {
+                  "state": "assigned",
+                  "ownerId": "maya",
+                  "confirmed": true
+                },
+                "sensitive": false,
+                "importance": "normal",
+                "unavailableMemberIds": [],
+                "status": "open",
+                "source": {
+                  "kind": "manual",
+                  "label": "Added by Maya"
+                },
+                "createdBy": "maya",
+                "version": 1
+              }
+            ],
+            "activity": [
+              {
+                "id": "op-0001",
+                "at": "2026-11-11T13:01:00.000Z",
+                "actor": "maya",
+                "what": "Added an item",
+                "kind": "create",
+                "itemId": "item-milk",
+                "undo": {
+                  "items": [
+                    {
+                      "itemId": "item-milk",
+                      "before": null,
+                      "afterVersion": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "state-member-with-a-role",
+      "schema": "state",
+      "ok": false,
+      "why": "D17: a member holds permissions, not a role",
+      "value": {
+        "schemaVersion": 1,
+        "family": {
+          "id": "demo-family",
+          "name": "Our family",
+          "timezone": "Asia/Jerusalem",
+          "members": [
+            {
+              "id": "mom",
+              "name": "Mom",
+              "permissions": [
+                "board.private"
+              ],
+              "hasAccount": true
+            },
+            {
+              "id": "maya",
+              "name": "Maya",
+              "permissions": [],
+              "hasAccount": true,
+              "role": "teen"
+            }
+          ]
+        },
+        "scopes": {
+          "shared": {
             "items": [
               {
                 "id": "item-milk",

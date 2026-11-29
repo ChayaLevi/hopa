@@ -1,26 +1,29 @@
 {
-  "description": "Family board fixtures, group \"scopes\". Each case starts from seed.state.json, replays `log` in seq order through the board reducer on a parent device (both scopes), and must end with `results` (one per applied or rejected entry; none from `stoppedAt` on) and `after`. A family-only device replaying the family entries reaches the same `hashes.family`. Generated; do not edit by hand.",
+  "description": "Family board fixtures, group \"scopes\". Each case starts from seed.state.json, replays `log` in seq order through the board reducer on a device holding `board.private` (both scopes), and must end with `results` (one per applied or rejected entry; none from `stoppedAt` on) and `after`. A shared-only device replaying the shared entries reaches the same `hashes.shared`. Generated; do not edit by hand.",
   "generator": "scripts/family-fixtures (ChayaLevi/digitalmate-web, branch feat/family-fixtures), running Homemind core.ts applyChange",
   "seed": "seed.state.json",
-  "hash": "Lowercase hex SHA-256 of the UTF-8 canonical JSON: object keys sorted, no whitespace, strings escaped as JSON.stringify does, integers in decimal (RFC 8785 for these types). `state` hashes the whole state, `family` and `parents` the scope partitions (`scopes.family`, `scopes.parents`).",
+  "hash": "Lowercase hex SHA-256 of the UTF-8 canonical JSON: object keys sorted, no whitespace, strings escaped as JSON.stringify does, integers in decimal (RFC 8785 for these types). `state` hashes the whole state, `shared` and `private` the scope partitions (`scopes.shared`, `scopes.private`).",
   "cases": [
     {
-      "name": "family-op-on-parents-item-rejected",
+      "name": "shared-op-on-private-item-rejected",
       "covers": [
         "cross-scope",
         "claim"
       ],
-      "description": "A family op naming a parents item finds nothing (not_found, never forbidden, so no trace leaks).",
+      "description": "A shared op naming a private item finds nothing (not_found, never forbidden, so no trace leaks).",
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "claim",
-            "opId": "op1-family-op-on-parents-item-rejected",
+            "opId": "op1-shared-op-on-private-item-rejected",
             "at": "2026-11-11T12:31:00.000Z",
             "itemId": "counselor-meeting",
             "version": 1
@@ -46,34 +49,38 @@
               "id": "mom",
               "name": "Mom",
               "nameZh": "妈妈",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "dad",
               "name": "Dad",
               "nameZh": "爸爸",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "maya",
               "name": "Maya",
               "nameZh": "玛雅",
-              "role": "teen",
+              "permissions": [],
               "hasAccount": true
             },
             {
               "id": "noa",
               "name": "Noa",
               "nameZh": "诺娅",
-              "role": "child",
+              "permissions": [],
               "hasAccount": false
             }
           ]
         },
         "scopes": {
-          "family": {
+          "shared": {
             "items": [
               {
                 "forMemberIds": [
@@ -258,7 +265,7 @@
             ],
             "activity": []
           },
-          "parents": {
+          "private": {
             "items": [
               {
                 "forMemberIds": [
@@ -293,28 +300,31 @@
         }
       },
       "hashes": {
-        "state": "1fbb1b1def751aa3391ced3a849663beb0180cb34d2870151a91e538772840f0",
-        "family": "3587ef39af77b651c97d103a7863148ce16921a620335cdea3de9ed03c0dd1d6",
-        "parents": "c0d7f801a2d7f3c72ad50cf349d7f17b8f5960cd71767f1c6dbe4b6e9ba39f62"
+        "state": "30c4ab4f62e8c2dfa3dd9452f4492bc1512287eed71d129653400fa9030db9c1",
+        "shared": "3587ef39af77b651c97d103a7863148ce16921a620335cdea3de9ed03c0dd1d6",
+        "private": "c0d7f801a2d7f3c72ad50cf349d7f17b8f5960cd71767f1c6dbe4b6e9ba39f62"
       }
     },
     {
-      "name": "family-preparation-under-parents-event-rejected",
+      "name": "shared-preparation-under-private-event-rejected",
       "covers": [
         "cross-scope",
         "create"
       ],
-      "description": "A family preparation cannot hang under a parents event.",
+      "description": "A shared preparation cannot hang under a private event.",
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "create",
-            "opId": "op1-family-preparation-under-parents-event-rejected",
+            "opId": "op1-shared-preparation-under-private-event-rejected",
             "at": "2026-11-11T12:31:00.000Z",
             "item": {
               "id": "counselor-notes",
@@ -344,34 +354,38 @@
               "id": "mom",
               "name": "Mom",
               "nameZh": "妈妈",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "dad",
               "name": "Dad",
               "nameZh": "爸爸",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "maya",
               "name": "Maya",
               "nameZh": "玛雅",
-              "role": "teen",
+              "permissions": [],
               "hasAccount": true
             },
             {
               "id": "noa",
               "name": "Noa",
               "nameZh": "诺娅",
-              "role": "child",
+              "permissions": [],
               "hasAccount": false
             }
           ]
         },
         "scopes": {
-          "family": {
+          "shared": {
             "items": [
               {
                 "forMemberIds": [
@@ -556,7 +570,7 @@
             ],
             "activity": []
           },
-          "parents": {
+          "private": {
             "items": [
               {
                 "forMemberIds": [
@@ -591,28 +605,31 @@
         }
       },
       "hashes": {
-        "state": "1fbb1b1def751aa3391ced3a849663beb0180cb34d2870151a91e538772840f0",
-        "family": "3587ef39af77b651c97d103a7863148ce16921a620335cdea3de9ed03c0dd1d6",
-        "parents": "c0d7f801a2d7f3c72ad50cf349d7f17b8f5960cd71767f1c6dbe4b6e9ba39f62"
+        "state": "30c4ab4f62e8c2dfa3dd9452f4492bc1512287eed71d129653400fa9030db9c1",
+        "shared": "3587ef39af77b651c97d103a7863148ce16921a620335cdea3de9ed03c0dd1d6",
+        "private": "c0d7f801a2d7f3c72ad50cf349d7f17b8f5960cd71767f1c6dbe4b6e9ba39f62"
       }
     },
     {
-      "name": "family-open-reason-names-parents-event-rejected",
+      "name": "shared-open-reason-names-private-event-rejected",
       "covers": [
         "cross-scope",
         "open"
       ],
-      "description": "Mom's parents-only appointment makes her unavailable. A family open may not cite it; the parent device writes the family op without the reason.",
+      "description": "Mom's private appointment makes her unavailable. A shared open may not cite it; the holder's device writes the shared op without the reason.",
       "log": [
         {
           "seq": 1,
-          "scope": "parents",
+          "scope": "private",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "create",
-            "opId": "op1-family-open-reason-names-parents-event-rejected",
+            "opId": "op1-shared-open-reason-names-private-event-rejected",
             "at": "2026-11-11T12:31:00.000Z",
             "item": {
               "id": "mom-doctor",
@@ -628,13 +645,16 @@
         },
         {
           "seq": 2,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "open",
-            "opId": "op2-family-open-reason-names-parents-event-rejected",
+            "opId": "op2-shared-open-reason-names-private-event-rejected",
             "at": "2026-11-11T12:32:00.000Z",
             "itemId": "pickup-today",
             "version": 1,
@@ -648,13 +668,16 @@
         },
         {
           "seq": 3,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "open",
-            "opId": "op3-family-open-reason-names-parents-event-rejected",
+            "opId": "op3-shared-open-reason-names-private-event-rejected",
             "at": "2026-11-11T12:33:00.000Z",
             "itemId": "pickup-today",
             "version": 1,
@@ -692,34 +715,38 @@
               "id": "mom",
               "name": "Mom",
               "nameZh": "妈妈",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "dad",
               "name": "Dad",
               "nameZh": "爸爸",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "maya",
               "name": "Maya",
               "nameZh": "玛雅",
-              "role": "teen",
+              "permissions": [],
               "hasAccount": true
             },
             {
               "id": "noa",
               "name": "Noa",
               "nameZh": "诺娅",
-              "role": "child",
+              "permissions": [],
               "hasAccount": false
             }
           ]
         },
         "scopes": {
-          "family": {
+          "shared": {
             "items": [
               {
                 "forMemberIds": [
@@ -908,7 +935,7 @@
             ],
             "activity": [
               {
-                "id": "op3-family-open-reason-names-parents-event-rejected",
+                "id": "op3-shared-open-reason-names-private-event-rejected",
                 "at": "2026-11-11T12:33:00.000Z",
                 "actor": "mom",
                 "what": "Asked who is taking this",
@@ -949,7 +976,7 @@
               }
             ]
           },
-          "parents": {
+          "private": {
             "items": [
               {
                 "forMemberIds": [
@@ -1004,7 +1031,7 @@
             ],
             "activity": [
               {
-                "id": "op1-family-open-reason-names-parents-event-rejected",
+                "id": "op1-shared-open-reason-names-private-event-rejected",
                 "at": "2026-11-11T12:31:00.000Z",
                 "actor": "mom",
                 "what": "Added an item",
@@ -1025,28 +1052,31 @@
         }
       },
       "hashes": {
-        "state": "b96687f5d0214bd067b7c85a5cb901305ede73ab977b3759376f113aea676a72",
-        "family": "dcef6ccf161b18080f2f78cabcb4901cbc8976da0184d791cdbf7521cf0184a7",
-        "parents": "abb5f0dc846c301c2e7e8fac5fdf6f95e46f0b236974e153747897f3b427f1ec"
+        "state": "835caf3b9fb543bbfb773c518a5135ac4ba163003921a44b7c1737b05b5f456e",
+        "shared": "187ae68f7fa69f8b7662f9bf457b49d99a381afbc8d2e171e7f60990bb7e69ee",
+        "private": "be6a6610847e281987a8816965dcd11c74e3cd18295f3d8f865fc2d434f50d3c"
       }
     },
     {
-      "name": "family-undo-of-parents-op-rejected",
+      "name": "shared-undo-of-private-op-rejected",
       "covers": [
         "cross-scope",
         "undo"
       ],
-      "description": "An undo in family cannot name a parents op; the same undo in parents works.",
+      "description": "An undo in shared cannot name a private op; the same undo in private works.",
       "log": [
         {
           "seq": 1,
-          "scope": "parents",
+          "scope": "private",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "assign",
-            "opId": "op1-family-undo-of-parents-op-rejected",
+            "opId": "op1-shared-undo-of-private-op-rejected",
             "at": "2026-11-11T12:31:00.000Z",
             "itemId": "counselor-meeting",
             "version": 1,
@@ -1055,28 +1085,34 @@
         },
         {
           "seq": 2,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "undo",
-            "opId": "op2-family-undo-of-parents-op-rejected",
+            "opId": "op2-shared-undo-of-private-op-rejected",
             "at": "2026-11-11T12:32:00.000Z",
-            "targetOpId": "op1-family-undo-of-parents-op-rejected"
+            "targetOpId": "op1-shared-undo-of-private-op-rejected"
           }
         },
         {
           "seq": 3,
-          "scope": "parents",
+          "scope": "private",
           "memberId": "dad",
           "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "undo",
-            "opId": "op3-family-undo-of-parents-op-rejected",
+            "opId": "op3-shared-undo-of-private-op-rejected",
             "at": "2026-11-11T12:33:00.000Z",
-            "targetOpId": "op1-family-undo-of-parents-op-rejected"
+            "targetOpId": "op1-shared-undo-of-private-op-rejected"
           }
         }
       ],
@@ -1107,34 +1143,38 @@
               "id": "mom",
               "name": "Mom",
               "nameZh": "妈妈",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "dad",
               "name": "Dad",
               "nameZh": "爸爸",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "maya",
               "name": "Maya",
               "nameZh": "玛雅",
-              "role": "teen",
+              "permissions": [],
               "hasAccount": true
             },
             {
               "id": "noa",
               "name": "Noa",
               "nameZh": "诺娅",
-              "role": "child",
+              "permissions": [],
               "hasAccount": false
             }
           ]
         },
         "scopes": {
-          "family": {
+          "shared": {
             "items": [
               {
                 "forMemberIds": [
@@ -1319,7 +1359,7 @@
             ],
             "activity": []
           },
-          "parents": {
+          "private": {
             "items": [
               {
                 "forMemberIds": [
@@ -1351,7 +1391,7 @@
             ],
             "activity": [
               {
-                "id": "op1-family-undo-of-parents-op-rejected",
+                "id": "op1-shared-undo-of-private-op-rejected",
                 "at": "2026-11-11T12:31:00.000Z",
                 "actor": "dad",
                 "what": "Assigned to Dad",
@@ -1361,7 +1401,7 @@
                 "undone": {
                   "at": "2026-11-11T12:33:00.000Z",
                   "by": "dad",
-                  "activityId": "op3-family-undo-of-parents-op-rejected"
+                  "activityId": "op3-shared-undo-of-private-op-rejected"
                 },
                 "undo": {
                   "items": [
@@ -1400,42 +1440,45 @@
                 }
               },
               {
-                "id": "op3-family-undo-of-parents-op-rejected",
+                "id": "op3-shared-undo-of-private-op-rejected",
                 "at": "2026-11-11T12:33:00.000Z",
                 "actor": "dad",
                 "what": "Undid a change",
                 "kind": "undo",
                 "itemId": "counselor-meeting",
-                "ref": "op1-family-undo-of-parents-op-rejected"
+                "ref": "op1-shared-undo-of-private-op-rejected"
               }
             ]
           }
         }
       },
       "hashes": {
-        "state": "d4a702a3ace82739cac68a41adaa2b588eeac3d3688487cb5d3bca3a1795e699",
-        "family": "3587ef39af77b651c97d103a7863148ce16921a620335cdea3de9ed03c0dd1d6",
-        "parents": "6295cb1915e127d79e3756a3d5b165103911e4a70acc3f43e94da2f318e786e9"
+        "state": "47a6b99684ed6c761a39719a3b66ddaffe34ac896f7a3e08533f6732627bbe5d",
+        "shared": "3587ef39af77b651c97d103a7863148ce16921a620335cdea3de9ed03c0dd1d6",
+        "private": "99ae3d46d27f080b5be5d13aadc69485b0ee693176b8cf7b710eaffcbc0a3870"
       }
     },
     {
-      "name": "parents-op-on-family-item-rejected",
+      "name": "private-op-on-shared-item-rejected",
       "covers": [
         "cross-scope",
         "create",
         "claim"
       ],
-      "description": "The owner's choice for v1: no references across scopes in either direction. A parents preparation cannot hang under a family event, and a parents op cannot change a family item.",
+      "description": "The owner's choice for v1: no references across scopes in either direction. A private preparation cannot hang under a shared event, and a private op cannot change a shared item.",
       "log": [
         {
           "seq": 1,
-          "scope": "parents",
+          "scope": "private",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "create",
-            "opId": "op1-parents-op-on-family-item-rejected",
+            "opId": "op1-private-op-on-shared-item-rejected",
             "at": "2026-11-11T12:31:00.000Z",
             "item": {
               "id": "dinner-gift",
@@ -1447,13 +1490,16 @@
         },
         {
           "seq": 2,
-          "scope": "parents",
+          "scope": "private",
           "memberId": "mom",
           "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
           "op": {
             "v": 1,
             "kind": "claim",
-            "opId": "op2-parents-op-on-family-item-rejected",
+            "opId": "op2-private-op-on-shared-item-rejected",
             "at": "2026-11-11T12:32:00.000Z",
             "itemId": "library-books",
             "version": 1
@@ -1484,34 +1530,38 @@
               "id": "mom",
               "name": "Mom",
               "nameZh": "妈妈",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "dad",
               "name": "Dad",
               "nameZh": "爸爸",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "maya",
               "name": "Maya",
               "nameZh": "玛雅",
-              "role": "teen",
+              "permissions": [],
               "hasAccount": true
             },
             {
               "id": "noa",
               "name": "Noa",
               "nameZh": "诺娅",
-              "role": "child",
+              "permissions": [],
               "hasAccount": false
             }
           ]
         },
         "scopes": {
-          "family": {
+          "shared": {
             "items": [
               {
                 "forMemberIds": [
@@ -1696,7 +1746,7 @@
             ],
             "activity": []
           },
-          "parents": {
+          "private": {
             "items": [
               {
                 "forMemberIds": [
@@ -1731,9 +1781,9 @@
         }
       },
       "hashes": {
-        "state": "1fbb1b1def751aa3391ced3a849663beb0180cb34d2870151a91e538772840f0",
-        "family": "3587ef39af77b651c97d103a7863148ce16921a620335cdea3de9ed03c0dd1d6",
-        "parents": "c0d7f801a2d7f3c72ad50cf349d7f17b8f5960cd71767f1c6dbe4b6e9ba39f62"
+        "state": "30c4ab4f62e8c2dfa3dd9452f4492bc1512287eed71d129653400fa9030db9c1",
+        "shared": "3587ef39af77b651c97d103a7863148ce16921a620335cdea3de9ed03c0dd1d6",
+        "private": "c0d7f801a2d7f3c72ad50cf349d7f17b8f5960cd71767f1c6dbe4b6e9ba39f62"
       }
     },
     {
@@ -1742,13 +1792,14 @@
         "cross-scope",
         "create"
       ],
-      "description": "A teen device cannot see parents ids, so a family create whose id exists in parents must be accepted on every device, or the devices would diverge. Ids are minted as UUIDs in practice.",
+      "description": "A device without board.private cannot see private ids, so a shared create whose id exists in private must be accepted on every device, or the devices would diverge. Ids are minted as UUIDs in practice.",
       "log": [
         {
           "seq": 1,
-          "scope": "family",
+          "scope": "shared",
           "memberId": "maya",
           "fromDevice": "maya-phone",
+          "actorPermissions": [],
           "op": {
             "v": 1,
             "kind": "create",
@@ -1780,34 +1831,38 @@
               "id": "mom",
               "name": "Mom",
               "nameZh": "妈妈",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "dad",
               "name": "Dad",
               "nameZh": "爸爸",
-              "role": "parent",
+              "permissions": [
+                "board.private"
+              ],
               "hasAccount": true
             },
             {
               "id": "maya",
               "name": "Maya",
               "nameZh": "玛雅",
-              "role": "teen",
+              "permissions": [],
               "hasAccount": true
             },
             {
               "id": "noa",
               "name": "Noa",
               "nameZh": "诺娅",
-              "role": "child",
+              "permissions": [],
               "hasAccount": false
             }
           ]
         },
         "scopes": {
-          "family": {
+          "shared": {
             "items": [
               {
                 "forMemberIds": [
@@ -2029,7 +2084,7 @@
               }
             ]
           },
-          "parents": {
+          "private": {
             "items": [
               {
                 "forMemberIds": [
@@ -2064,9 +2119,509 @@
         }
       },
       "hashes": {
-        "state": "631288fa4fbeb303f561758e72fd9258a204525fa18fb3976db68ed1756f2beb",
-        "family": "38bbac4bca49996d9e950f8df401ca84fa69621ef73aae1088882d162ef0220c",
-        "parents": "c0d7f801a2d7f3c72ad50cf349d7f17b8f5960cd71767f1c6dbe4b6e9ba39f62"
+        "state": "c593448d70a5b3288975601e0469ff37e2f687e2863131a40c4e2e58fca732c5",
+        "shared": "38bbac4bca49996d9e950f8df401ca84fa69621ef73aae1088882d162ef0220c",
+        "private": "c0d7f801a2d7f3c72ad50cf349d7f17b8f5960cd71767f1c6dbe4b6e9ba39f62"
+      }
+    },
+    {
+      "name": "derive-busy-event-for-shared",
+      "covers": [
+        "cross-scope",
+        "create",
+        "open"
+      ],
+      "description": "D11: Mom's doctor appointment is parents-only. Her device derives a family event that says only that she is busy (no title, no notes), and a family open may cite that one.",
+      "log": [
+        {
+          "seq": 1,
+          "scope": "private",
+          "memberId": "mom",
+          "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
+          "op": {
+            "v": 1,
+            "kind": "create",
+            "opId": "op1-derive-busy-event-for-shared",
+            "at": "2026-11-11T12:31:00.000Z",
+            "item": {
+              "id": "mom-doctor",
+              "type": "event",
+              "title": "Doctor appointment",
+              "start": "2026-11-11T14:00:00.000Z",
+              "end": "2026-11-11T15:30:00.000Z",
+              "notes": "Second opinion, bring the scans",
+              "unavailableMemberIds": [
+                "mom"
+              ]
+            }
+          }
+        },
+        {
+          "seq": 2,
+          "scope": "shared",
+          "memberId": "mom",
+          "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
+          "op": {
+            "v": 1,
+            "kind": "create",
+            "opId": "op2-derive-busy-event-for-shared",
+            "at": "2026-11-11T12:32:00.000Z",
+            "item": {
+              "id": "mom-busy",
+              "type": "event",
+              "title": "Busy",
+              "start": "2026-11-11T14:00:00.000Z",
+              "end": "2026-11-11T15:30:00.000Z",
+              "unavailableMemberIds": [
+                "mom"
+              ]
+            }
+          }
+        },
+        {
+          "seq": 3,
+          "scope": "shared",
+          "memberId": "mom",
+          "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
+          "op": {
+            "v": 1,
+            "kind": "open",
+            "opId": "op3-derive-busy-event-for-shared",
+            "at": "2026-11-11T12:33:00.000Z",
+            "itemId": "pickup-today",
+            "version": 1,
+            "reason": {
+              "kind": "unavailable",
+              "memberId": "mom",
+              "eventId": "mom-busy",
+              "date": "2026-11-11"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "seq": 1,
+          "outcome": "applied"
+        },
+        {
+          "seq": 2,
+          "outcome": "applied"
+        },
+        {
+          "seq": 3,
+          "outcome": "applied"
+        }
+      ],
+      "after": {
+        "schemaVersion": 1,
+        "family": {
+          "id": "demo-family",
+          "name": "Our family",
+          "nameZh": "我们家",
+          "timezone": "Asia/Jerusalem",
+          "members": [
+            {
+              "id": "mom",
+              "name": "Mom",
+              "nameZh": "妈妈",
+              "permissions": [
+                "board.private"
+              ],
+              "hasAccount": true
+            },
+            {
+              "id": "dad",
+              "name": "Dad",
+              "nameZh": "爸爸",
+              "permissions": [
+                "board.private"
+              ],
+              "hasAccount": true
+            },
+            {
+              "id": "maya",
+              "name": "Maya",
+              "nameZh": "玛雅",
+              "permissions": [],
+              "hasAccount": true
+            },
+            {
+              "id": "noa",
+              "name": "Noa",
+              "nameZh": "诺娅",
+              "permissions": [],
+              "hasAccount": false
+            }
+          ]
+        },
+        "scopes": {
+          "shared": {
+            "items": [
+              {
+                "forMemberIds": [
+                  "noa"
+                ],
+                "ownership": {
+                  "state": "open",
+                  "candidateIds": [
+                    "mom",
+                    "dad",
+                    "maya"
+                  ],
+                  "reason": {
+                    "kind": "unavailable",
+                    "memberId": "mom",
+                    "eventId": "mom-busy",
+                    "date": "2026-11-11"
+                  }
+                },
+                "sensitive": false,
+                "importance": "critical",
+                "unavailableMemberIds": [],
+                "status": "open",
+                "source": {
+                  "kind": "manual",
+                  "label": "Added by Mom"
+                },
+                "createdBy": "mom",
+                "version": 2,
+                "id": "pickup-today",
+                "type": "event",
+                "title": "Kindergarten pickup",
+                "titleZh": "幼儿园接孩子",
+                "start": "2026-11-11T14:30:00.000Z",
+                "end": "2026-11-11T15:00:00.000Z"
+              },
+              {
+                "forMemberIds": [
+                  "noa"
+                ],
+                "ownership": {
+                  "state": "assigned",
+                  "ownerId": "mom",
+                  "confirmed": true
+                },
+                "sensitive": false,
+                "importance": "normal",
+                "unavailableMemberIds": [],
+                "status": "open",
+                "source": {
+                  "kind": "manual",
+                  "label": "Added by Mom"
+                },
+                "createdBy": "mom",
+                "version": 1,
+                "id": "swim-today",
+                "type": "event",
+                "title": "Noa's swimming lesson",
+                "titleZh": "诺娅的游泳课",
+                "start": "2026-11-11T15:30:00.000Z",
+                "end": "2026-11-11T16:30:00.000Z"
+              },
+              {
+                "forMemberIds": [
+                  "maya"
+                ],
+                "ownership": {
+                  "state": "none"
+                },
+                "sensitive": false,
+                "importance": "normal",
+                "unavailableMemberIds": [],
+                "status": "open",
+                "source": {
+                  "kind": "manual",
+                  "label": "Added by Maya"
+                },
+                "createdBy": "maya",
+                "version": 1,
+                "id": "piano-tomorrow",
+                "type": "event",
+                "title": "Maya's piano lesson",
+                "titleZh": "玛雅的钢琴课",
+                "start": "2026-11-12T15:00:00.000Z",
+                "end": "2026-11-12T16:00:00.000Z"
+              },
+              {
+                "forMemberIds": [],
+                "ownership": {
+                  "state": "open",
+                  "candidateIds": [
+                    "mom",
+                    "dad",
+                    "maya"
+                  ]
+                },
+                "sensitive": false,
+                "importance": "normal",
+                "unavailableMemberIds": [],
+                "status": "open",
+                "source": {
+                  "kind": "manual",
+                  "label": "Added by Mom"
+                },
+                "createdBy": "mom",
+                "version": 1,
+                "id": "library-books",
+                "type": "task",
+                "title": "Return the library books",
+                "titleZh": "还图书馆的书",
+                "start": "2026-11-11T22:00:00.000Z",
+                "allDay": true
+              },
+              {
+                "forMemberIds": [
+                  "noa"
+                ],
+                "ownership": {
+                  "state": "assigned",
+                  "ownerId": "mom",
+                  "confirmed": true
+                },
+                "sensitive": false,
+                "importance": "critical",
+                "unavailableMemberIds": [],
+                "status": "open",
+                "source": {
+                  "kind": "manual",
+                  "label": "Added by Mom"
+                },
+                "createdBy": "mom",
+                "version": 1,
+                "id": "pickup-tuesday",
+                "type": "event",
+                "title": "Kindergarten pickup",
+                "titleZh": "幼儿园接孩子",
+                "start": "2026-11-17T14:30:00.000Z",
+                "end": "2026-11-17T15:00:00.000Z"
+              },
+              {
+                "forMemberIds": [
+                  "mom",
+                  "dad",
+                  "maya",
+                  "noa"
+                ],
+                "ownership": {
+                  "state": "none"
+                },
+                "sensitive": false,
+                "importance": "normal",
+                "unavailableMemberIds": [],
+                "status": "open",
+                "source": {
+                  "kind": "manual",
+                  "label": "Added by Mom"
+                },
+                "createdBy": "mom",
+                "version": 1,
+                "id": "family-dinner",
+                "type": "event",
+                "title": "Family dinner at Grandma's",
+                "titleZh": "去奶奶家吃饭",
+                "start": "2026-11-15T16:00:00.000Z",
+                "end": "2026-11-15T18:00:00.000Z"
+              },
+              {
+                "forMemberIds": [],
+                "ownership": {
+                  "state": "open",
+                  "candidateIds": [
+                    "mom",
+                    "dad"
+                  ]
+                },
+                "sensitive": false,
+                "importance": "normal",
+                "unavailableMemberIds": [],
+                "status": "open",
+                "source": {
+                  "kind": "manual",
+                  "label": "Added by Mom"
+                },
+                "createdBy": "mom",
+                "version": 1,
+                "id": "family-dinner-flowers",
+                "type": "preparation",
+                "title": "Buy flowers for Grandma",
+                "titleZh": "给奶奶买花",
+                "start": "2026-11-15T10:00:00.000Z",
+                "parentEventId": "family-dinner"
+              },
+              {
+                "id": "mom-busy",
+                "type": "event",
+                "title": "Busy",
+                "forMemberIds": [],
+                "ownership": {
+                  "state": "none"
+                },
+                "sensitive": false,
+                "importance": "normal",
+                "unavailableMemberIds": [
+                  "mom"
+                ],
+                "status": "open",
+                "source": {
+                  "kind": "manual",
+                  "label": "Added by Mom"
+                },
+                "createdBy": "mom",
+                "version": 1,
+                "start": "2026-11-11T14:00:00.000Z",
+                "end": "2026-11-11T15:30:00.000Z"
+              }
+            ],
+            "activity": [
+              {
+                "id": "op2-derive-busy-event-for-shared",
+                "at": "2026-11-11T12:32:00.000Z",
+                "actor": "mom",
+                "what": "Added an item",
+                "kind": "create",
+                "itemId": "mom-busy",
+                "undo": {
+                  "items": [
+                    {
+                      "itemId": "mom-busy",
+                      "before": null,
+                      "afterVersion": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "op3-derive-busy-event-for-shared",
+                "at": "2026-11-11T12:33:00.000Z",
+                "actor": "mom",
+                "what": "Asked who is taking this",
+                "kind": "open",
+                "itemId": "pickup-today",
+                "undo": {
+                  "items": [
+                    {
+                      "itemId": "pickup-today",
+                      "before": {
+                        "forMemberIds": [
+                          "noa"
+                        ],
+                        "ownership": {
+                          "state": "none"
+                        },
+                        "sensitive": false,
+                        "importance": "critical",
+                        "unavailableMemberIds": [],
+                        "status": "open",
+                        "source": {
+                          "kind": "manual",
+                          "label": "Added by Mom"
+                        },
+                        "createdBy": "mom",
+                        "version": 1,
+                        "id": "pickup-today",
+                        "type": "event",
+                        "title": "Kindergarten pickup",
+                        "titleZh": "幼儿园接孩子",
+                        "start": "2026-11-11T14:30:00.000Z",
+                        "end": "2026-11-11T15:00:00.000Z"
+                      },
+                      "afterVersion": 2
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "private": {
+            "items": [
+              {
+                "forMemberIds": [
+                  "mom",
+                  "dad"
+                ],
+                "ownership": {
+                  "state": "assigned",
+                  "ownerId": "mom",
+                  "confirmed": true
+                },
+                "sensitive": true,
+                "importance": "normal",
+                "unavailableMemberIds": [],
+                "status": "open",
+                "source": {
+                  "kind": "manual",
+                  "label": "Added by Mom"
+                },
+                "createdBy": "mom",
+                "version": 1,
+                "id": "counselor-meeting",
+                "type": "event",
+                "title": "Meeting with Maya's school counselor",
+                "titleZh": "与玛雅的学校辅导老师见面",
+                "start": "2026-11-13T08:00:00.000Z",
+                "end": "2026-11-13T09:00:00.000Z"
+              },
+              {
+                "id": "mom-doctor",
+                "type": "event",
+                "title": "Doctor appointment",
+                "forMemberIds": [],
+                "ownership": {
+                  "state": "none"
+                },
+                "sensitive": false,
+                "importance": "normal",
+                "unavailableMemberIds": [
+                  "mom"
+                ],
+                "status": "open",
+                "source": {
+                  "kind": "manual",
+                  "label": "Added by Mom"
+                },
+                "createdBy": "mom",
+                "version": 1,
+                "notes": "Second opinion, bring the scans",
+                "start": "2026-11-11T14:00:00.000Z",
+                "end": "2026-11-11T15:30:00.000Z"
+              }
+            ],
+            "activity": [
+              {
+                "id": "op1-derive-busy-event-for-shared",
+                "at": "2026-11-11T12:31:00.000Z",
+                "actor": "mom",
+                "what": "Added an item",
+                "kind": "create",
+                "itemId": "mom-doctor",
+                "undo": {
+                  "items": [
+                    {
+                      "itemId": "mom-doctor",
+                      "before": null,
+                      "afterVersion": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      },
+      "hashes": {
+        "state": "e922b1ed145563b2f4d89aea3ad8855bea56604a1efb0a4e9b7d5a8d1fb9725c",
+        "shared": "eb2a2f9934c8aa51cc007326147808e9a812c1a792d4afab839d3feee15ca979",
+        "private": "5b007c2fb9ee990c3a7034145eda0a74470d9005b4163af95ced571c436f4a65"
       }
     }
   ]

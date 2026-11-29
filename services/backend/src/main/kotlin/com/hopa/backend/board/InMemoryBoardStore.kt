@@ -58,7 +58,10 @@ class InMemoryBoardStore(
         val log = ops.getOrPut(householdId) { mutableListOf() }
         val seq = log.size + 1L
         val stored = StoredOp(
-            BoardOp(seq, op.scope, op.opId, op.fromDevice, op.memberId, op.keyEpoch, op.body.copyOf(), clock()),
+            BoardOp(
+                seq, op.scope, op.opId, op.fromDevice, op.memberId, op.keyEpoch, op.body.copyOf(), clock(),
+                actorPermissions = permissions["$householdId/${op.memberId}"].orEmpty().sorted(),
+            ),
             op.bodyHash,
         )
         log += stored

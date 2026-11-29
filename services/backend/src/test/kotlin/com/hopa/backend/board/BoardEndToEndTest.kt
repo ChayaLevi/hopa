@@ -3,21 +3,33 @@ package com.hopa.backend.board
 import com.hopa.backend.ServerConfig
 import com.hopa.backend.auth.DeviceIdentity
 import com.hopa.backend.board.BoardFrames.online
-import com.hopa.backend.board.BoardFrames.op
-import com.hopa.backend.board.BoardHouseholds.MEMBER
 import com.hopa.backend.board.BoardHouseholds.HOLDER
+import com.hopa.backend.board.BoardHouseholds.MEMBER
+import com.hopa.backend.board.client.AppendResult
+import com.hopa.backend.board.client.BoardCipher
+import com.hopa.backend.board.client.BoardHttp
+import com.hopa.backend.board.client.BoardLink
+import com.hopa.backend.board.client.HttpAnswer
+import com.hopa.backend.board.client.ScopeKeyAnswer
+import com.hopa.backend.board.client.ScopeKeys
+import com.hopa.backend.board.client.Unwrapped
+import com.hopa.backend.board.client.VerifiedDevice
 import com.hopa.backend.crypto.KeyWrap
+import com.hopa.backend.harness.FakeDevice
 import com.hopa.backend.harness.MapAuth
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.module
 import com.hopa.backend.pairing.X25519Keys
+import com.hopa.backend.protocol.Envelope
 import com.hopa.backend.store.PgBoardStore
 import com.hopa.backend.store.PgDevices
+import com.hopa.backend.wire.BackendEnvelope
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
@@ -25,29 +37,22 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
-import java.util.Base64
 import java.util.UUID
 import javax.crypto.AEADBadTagException
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * The whole board flow with real crypto (B4.5): two holder devices share the
- * private key through KeyWrap and the scope-key routes, ops are sealed with
- * the D13 AAD and appended over the gateway, and each device decrypts what it
- * pulls. A non-holder's device gets only `shared`. A ciphertext replayed under another
- * op id is stored (the server cannot tell) but no device can open it.
- *
- * KeyWrap still uses ADR-0026's HKDF label; the scope label
- * (`hopa.scope.key.wrap.v1`, ADR-0033 §3) lands with the client core in phase C.
+ * The whole board flow with the client core's own pieces (B4.5, switched to them in C4): the private
+ * key is wrapped with `ScopeKeys` (KeyWrap under `hopa.scope.key.wrap.v1`, only for verified keys,
+ * D16), ops are sealed with `BoardCipher` (the D13 AAD) and appended and pulled through `BoardLink`
+ * against the real routes and gateway. A member without `board.private` gets only `shared`. A
+ * ciphertext replayed under another op id is stored (the server cannot tell) but no device can open it.
  */
 class BoardEndToEndTest {
     private val db = PostgresHarness.appDatabase()
@@ -62,31 +67,52 @@ class BoardEndToEndTest {
         return keys
     }
 
-    private fun b64(bytes: ByteArray) = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+    /** The board link's HTTP port over the in-process test server, as one device. */
+    private class TestHttp(private val client: HttpClient, private val device: DeviceIdentity) : BoardHttp {
+        private suspend fun answer(response: HttpResponse) = HttpAnswer(response.status.value, response.bodyAsText())
 
-    private suspend fun HttpClient.wrapFor(caller: DeviceIdentity, target: DeviceIdentity, wrapped: ByteArray): HttpResponse =
-        post("/v1/scope-keys/private") {
-            header("Authorization", "Bearer tok-${caller.deviceId}")
-            contentType(ContentType.Application.Json)
-            setBody("""{"deviceId":"${target.deviceId}","wrappedKey":"${b64(wrapped)}","keyEpoch":1}""")
-        }
+        override suspend fun get(path: String) = answer(client.get(path) { auth() })
 
-    private suspend fun HttpClient.json(device: DeviceIdentity, path: String): Pair<HttpStatusCode, JsonObject> {
-        val response = get(path) { header("Authorization", "Bearer tok-${device.deviceId}") }
-        return response.status to Json.parseToJsonElement(response.bodyAsText()).jsonObject
+        override suspend fun post(path: String, json: String) = answer(
+            client.post(path) {
+                auth()
+                contentType(ContentType.Application.Json)
+                setBody(json)
+            },
+        )
+
+        override suspend fun put(path: String, json: String) = answer(
+            client.put(path) {
+                auth()
+                contentType(ContentType.Application.Json)
+                setBody(json)
+            },
+        )
+
+        private fun io.ktor.client.request.HttpRequestBuilder.auth() = header("Authorization", "Bearer tok-${device.deviceId}")
     }
 
-    /** Pulls every op of [scope] and opens each with [key] and the AAD of its own place. */
-    private suspend fun HttpClient.pullAndOpen(device: DeviceIdentity, scope: String, key: ByteArray): Map<String, Result<String>> {
-        val (status, body) = json(device, "/v1/board/ops?scope=$scope")
-        assertEquals(HttpStatusCode.OK, status)
-        return body["ops"]!!.jsonArray.map { it.jsonObject }.associate { op ->
-            val opId = op["opId"]!!.jsonPrimitive.content
-            val aad = BoardTestCipher.aad(device.householdId, scope, opId, op["keyEpoch"]!!.jsonPrimitive.int)
-            val ct = Base64.getDecoder().decode(op["ct"]!!.jsonPrimitive.content)
-            opId to runCatching { BoardTestCipher.open(key, aad, ct).toString(Charsets.UTF_8) }
+    private fun toServer(frame: BackendEnvelope) =
+        Envelope(frame.v, frame.id, frame.type, frame.ts, frame.trace, frame.from, frame.to, frame.task, frame.body)
+
+    private fun toClient(frame: Envelope) =
+        BackendEnvelope(frame.v, frame.id, frame.type, frame.ts, frame.trace, frame.from, frame.to, frame.task, frame.body)
+
+    /** Appends through [link] on [socket] and feeds the gateway's answer back to the link. */
+    private suspend fun append(link: BoardLink, socket: FakeDevice, scope: String, opId: String, epoch: Int, ct: ByteArray) =
+        coroutineScope {
+            val result = async { link.append(scope, opId, epoch, ct) }
+            link.receive(toClient(socket.expect("board.op.ack")))
+            result.await()
         }
-    }
+
+    /** Pulls every op of [scope] through [link] and opens each at its own place. */
+    private suspend fun pullAndOpen(link: BoardLink, household: String, scope: String, key: ByteArray): Map<String, Result<String>> =
+        link.pullAll(scope, after = 0).associate { op ->
+            op.opId to runCatching {
+                BoardCipher.open(key, BoardCipher.Place(household, scope, op.opId, op.keyEpoch), op.ct).toString(Charsets.UTF_8)
+            }
+        }
 
     @Test
     fun `holders share a key, devices decrypt what they pull, a member without board private sees only shared`() = testApplication {
@@ -106,61 +132,59 @@ class BoardEndToEndTest {
                 ),
             )
         }
-
-        // Ana bootstraps the private key and wraps it for ben's verified key.
-        val scopeKey = KeyWrap.generateContentKey()
-        val bootstrap = client.wrapFor(ana, ana, KeyWrap.wrapForDevice(scopeKey, anaKeys.publicKey, anaKeys.privateKey))
-        assertEquals(HttpStatusCode.Created, bootstrap.status)
-        val shared = client.wrapFor(ana, ben, KeyWrap.wrapForDevice(scopeKey, benKeys.publicKey, anaKeys.privateKey))
-        assertEquals(HttpStatusCode.Created, shared.status)
-
-        // Ben unwraps it with the wrapper's public key the server returns.
-        val (keyStatus, wrap) = client.json(ben, "/v1/scope-keys/private")
-        assertEquals(HttpStatusCode.OK, keyStatus)
-        val benScopeKey = KeyWrap.unwrapByDevice(
-            Base64.getUrlDecoder().decode(wrap["wrappedKey"]!!.jsonPrimitive.content),
-            Base64.getUrlDecoder().decode(wrap["wrapperPublicKey"]!!.jsonPrimitive.content),
-            benKeys.privateKey,
-        )
-        assertTrue(benScopeKey.contentEquals(scopeKey))
-
-        // Ana appends one op in each scope over the gateway.
         val http = createClient { install(WebSockets) }
         val anaSocket = online(http, ana.deviceId)
+        val anaLink = BoardLink(TestHttp(client, ana), send = { anaSocket.send(toServer(it)) })
+        val benLink = BoardLink(TestHttp(client, ben), send = {})
+        val caiLink = BoardLink(TestHttp(client, cai), send = {})
+
+        // Ana verified both holders' keys (she admitted Ben's device); Ben verified hers (D16).
+        val anaScope = ScopeKeys(
+            anaKeys.privateKey,
+            listOf(VerifiedDevice(ana.deviceId, anaKeys.publicKey), VerifiedDevice(ben.deviceId, benKeys.publicKey)),
+        )
+        val benScope = ScopeKeys(benKeys.privateKey, listOf(VerifiedDevice(ana.deviceId, anaKeys.publicKey)))
+
+        // Ana bootstraps the private key and wraps it for Ben.
+        val bootstrap = anaLink.scopeKey("private") as ScopeKeyAnswer.Missing
+        assertEquals(1, bootstrap.bootstrapEpoch)
+        val privateKey = anaScope.newKey()
+        assertEquals(201, anaLink.putScopeKey("private", ana.deviceId, anaScope.wrapFor(ana.deviceId, privateKey)!!, 1).status)
+        assertEquals(201, anaLink.putScopeKey("private", ben.deviceId, anaScope.wrapFor(ben.deviceId, privateKey)!!, 1).status)
+
+        // Ben unwraps it with the wrapper's public key the server returns, which he verified.
+        val held = benLink.scopeKey("private") as ScopeKeyAnswer.Held
+        val benPrivateKey = (benScope.unwrap(held.wrappedKey, held.wrapperPublicKey!!) as Unwrapped.Key).key
+        assertArrayEquals(privateKey, benPrivateKey)
+
+        // Ana appends one op in each scope over the gateway.
         val household = ana.householdId
         val privateOp = UUID.randomUUID().toString()
-        val privateCt = BoardTestCipher.seal(
-            scopeKey,
-            BoardTestCipher.aad(household, BoardScopes.PRIVATE, privateOp, 1),
+        val privateCt = BoardCipher.seal(
+            privateKey,
+            BoardCipher.Place(household, BoardScopes.PRIVATE, privateOp, 1),
             "a surprise party for Cai on Friday".toByteArray(),
         )
-        anaSocket.send(op(BoardScopes.PRIVATE, keyEpoch = 1, ct = privateCt, opId = privateOp))
-        anaSocket.expect("board.op.ack")
-        val groupOp = UUID.randomUUID().toString()
-        val groupCt = BoardTestCipher.seal(
-            householdKey,
-            BoardTestCipher.aad(household, BoardScopes.SHARED, groupOp, 0),
-            "buy milk".toByteArray(),
-        )
-        anaSocket.send(op(BoardScopes.SHARED, ct = groupCt, opId = groupOp))
-        anaSocket.expect("board.op.ack")
+        assertTrue(append(anaLink, anaSocket, BoardScopes.PRIVATE, privateOp, 1, privateCt) is AppendResult.Acked)
+        val sharedOp = UUID.randomUUID().toString()
+        val sharedCt = BoardCipher.seal(householdKey, BoardCipher.Place(household, BoardScopes.SHARED, sharedOp, 0), "buy milk".toByteArray())
+        assertTrue(append(anaLink, anaSocket, BoardScopes.SHARED, sharedOp, 0, sharedCt) is AppendResult.Acked)
 
-        assertEquals("a surprise party for Cai on Friday", client.pullAndOpen(ben, "private", benScopeKey)[privateOp]!!.getOrThrow())
-        assertEquals("buy milk", client.pullAndOpen(ben, "shared", householdKey)[groupOp]!!.getOrThrow())
-        assertEquals("buy milk", client.pullAndOpen(cai, "shared", householdKey)[groupOp]!!.getOrThrow())
-        assertEquals(HttpStatusCode.Forbidden, client.json(cai, "/v1/board/ops?scope=private").first)
-        assertEquals(HttpStatusCode.NotFound, client.json(cai, "/v1/scope-keys/private").first)
+        assertEquals("a surprise party for Cai on Friday", pullAndOpen(benLink, household, "private", benPrivateKey)[privateOp]!!.getOrThrow())
+        assertEquals("buy milk", pullAndOpen(benLink, household, "shared", householdKey)[sharedOp]!!.getOrThrow())
+        assertEquals("buy milk", pullAndOpen(caiLink, household, "shared", householdKey)[sharedOp]!!.getOrThrow())
+        assertEquals(HttpStatusCode.Forbidden.value, TestHttp(client, cai).get("/v1/board/ops?scope=private").status)
+        assertTrue(caiLink.scopeKey("private") is ScopeKeyAnswer.Missing)
 
         // The same ciphertext under another op id: stored, but it opens nowhere.
         val replayOp = UUID.randomUUID().toString()
-        anaSocket.send(op(BoardScopes.PRIVATE, keyEpoch = 1, ct = privateCt, opId = replayOp))
-        anaSocket.expect("board.op.ack")
-        val opened = client.pullAndOpen(ben, "private", benScopeKey)
+        assertTrue(append(anaLink, anaSocket, BoardScopes.PRIVATE, replayOp, 1, privateCt) is AppendResult.Acked)
+        val opened = pullAndOpen(benLink, household, "private", benPrivateKey)
         assertTrue(opened[privateOp]!!.isSuccess)
         assertThrows(AEADBadTagException::class.java) { opened[replayOp]!!.getOrThrow() }
         // Nor under the other scope's key and place.
         val crossScope = runCatching {
-            BoardTestCipher.open(householdKey, BoardTestCipher.aad(household, BoardScopes.SHARED, privateOp, 0), privateCt)
+            BoardCipher.open(householdKey, BoardCipher.Place(household, BoardScopes.SHARED, privateOp, 0), privateCt)
         }
         assertTrue(crossScope.exceptionOrNull() is AEADBadTagException)
     }

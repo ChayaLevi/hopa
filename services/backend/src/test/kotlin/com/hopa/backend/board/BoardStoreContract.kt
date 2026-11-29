@@ -24,6 +24,9 @@ abstract class BoardStoreContract {
     /** A new household with [devices] devices, each of its own member. */
     protected abstract fun household(devices: Int): List<DeviceIdentity>
 
+    /** Replaces the permissions of [device]'s member, as `PUT /v1/members/{id}/permissions` does. */
+    protected abstract fun setPermissions(device: DeviceIdentity, permissions: Set<String>)
+
     private fun op(
         device: DeviceIdentity,
         scope: String = BoardScopes.SHARED,
@@ -209,5 +212,23 @@ abstract class BoardStoreContract {
         store.putWrap(household, BoardScopes.PRIVATE, 1, other.deviceId, ByteArray(60), null)
         assertNull(store.heldEpoch(household, holder.deviceId, BoardScopes.PRIVATE))
         assertEquals(1, store.heldEpoch(household, other.deviceId, BoardScopes.PRIVATE))
+    }
+
+    @Test
+    fun `every op keeps its author's permissions from when it was appended`() {
+        val (author, other) = household(2)
+        val household = author.householdId
+        setPermissions(author, setOf("group.manage", "board.private"))
+        setPermissions(other, emptySet())
+        store.append(household, op(author))
+        store.append(household, op(other))
+
+        setPermissions(author, emptySet())
+        store.append(household, op(author))
+
+        assertEquals(
+            listOf(listOf("board.private", "group.manage"), emptyList(), emptyList()),
+            store.opsAfter(household, BoardScopes.SHARED, 0, 10).map { it.actorPermissions },
+        )
     }
 }

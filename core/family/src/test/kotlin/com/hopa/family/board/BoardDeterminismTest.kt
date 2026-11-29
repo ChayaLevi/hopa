@@ -21,14 +21,14 @@ import java.util.TimeZone
  * interleave.
  *  (a) two engines that get the same log in different deliveries, or on a device with another
  *      locale and time zone, reach the same state hash;
- *  (b) a parent engine (both scopes) and a teen engine (`family` only) hold the same `family`
+ *  (b) a holder's engine (both scopes) and a member's engine (`shared` only) hold the same `shared`
  *      partition after every entry;
  *  (c) an unknown op kind or a higher `v` stops replay at that seq (D15).
  */
 class BoardDeterminismTest {
     private val seed = FixtureLogs.seed
-    private val both = setOf(Scope.FAMILY, Scope.PARENTS)
-    private val familyOnly = setOf(Scope.FAMILY)
+    private val both = setOf(Scope.SHARED, Scope.PRIVATE)
+    private val sharedOnly = setOf(Scope.SHARED)
 
     private fun logs(): List<Pair<String, List<LogEntry>>> =
         FixtureLogs.logs.mapIndexed { i, log -> "case $i" to log } + ("combined" to FixtureLogs.combined)
@@ -102,30 +102,30 @@ class BoardDeterminismTest {
         assertNotEquals(seedHash, BoardHash.of(first.state), "the log changed nothing")
     }
 
-    // (b) parent and teen ------------------------------------------------------------------------
+    // (b) holder and member ----------------------------------------------------------------------
 
     @TestFactory
-    fun `a parent and a teen hold the same family partition after every entry`(): List<DynamicTest> =
+    fun `a holder and a member hold the same shared partition after every entry`(): List<DynamicTest> =
         logs().map { (name, log) ->
             DynamicTest.dynamicTest(name) {
-                val parent = DeviceEngine(seed, both)
-                val teen = DeviceEngine(seed, familyOnly)
+                val holder = DeviceEngine(seed, both)
+                val member = DeviceEngine(seed, sharedOnly)
                 for (entry in log) {
-                    val familyBefore = parent.hash(Scope.FAMILY)
-                    parent.receive(listOf(entry))
-                    teen.receive(listOf(entry))
+                    val sharedBefore = holder.hash(Scope.SHARED)
+                    holder.receive(listOf(entry))
+                    member.receive(listOf(entry))
                     assertEquals(
-                        parent.hash(Scope.FAMILY),
-                        teen.hash(Scope.FAMILY),
-                        "family hash after seq ${entry.seq}",
+                        holder.hash(Scope.SHARED),
+                        member.hash(Scope.SHARED),
+                        "shared hash after seq ${entry.seq}",
                     )
-                    if (entry.scope == Scope.PARENTS) {
-                        assertEquals(familyBefore, parent.hash(Scope.FAMILY), "parents seq ${entry.seq} changed family")
+                    if (entry.scope == Scope.PRIVATE) {
+                        assertEquals(sharedBefore, holder.hash(Scope.SHARED), "private seq ${entry.seq} changed shared")
                     }
                 }
-                assertNull(teen.state.scopes.parents, "a teen holds no parents partition")
-                val familySeqs = log.filter { it.scope == Scope.FAMILY }.map { it.seq }.toSet()
-                assertEquals(parent.outcomes.filter { it.seq in familySeqs }, teen.outcomes, "teen outcomes")
+                assertNull(member.state.scopes.private, "a member without board.private holds no private partition")
+                val sharedSeqs = log.filter { it.scope == Scope.SHARED }.map { it.seq }.toSet()
+                assertEquals(holder.outcomes.filter { it.seq in sharedSeqs }, member.outcomes, "member outcomes")
             }
         }
 
@@ -136,32 +136,32 @@ class BoardDeterminismTest {
         val log = FixtureLogs.combined
         return STOP_POSITIONS.flatMap { at ->
             listOf("unknown kind" to unknownKind(log[at]), "v 2" to higherVersion(log, at)).map { (what, op) ->
-                DynamicTest.dynamicTest("$what at position $at") { checkStop(log, at, op, Scope.FAMILY) }
+                DynamicTest.dynamicTest("$what at position $at") { checkStop(log, at, op, Scope.SHARED) }
             }
         }
     }
 
     /**
-     * D15 as written: a parent stuck on an unknown `parents` op stops applying `family` ops too,
-     * while a teen, who is never sent that entry, goes on. Both hold the same family partition up
-     * to the stop, and the parent catches up once it can read the op.
+     * D15 as written: a holder stuck on an unknown `private` op stops applying `shared` ops too,
+     * while a member without `board.private`, who is never sent that entry, goes on. Both hold the
+     * same shared partition up to the stop, and the holder catches up once it can read the op.
      */
     @Test
-    fun `an unknown parents op stops the parent but not the teen`() {
+    fun `an unknown private op stops the holder but not the member`() {
         val log = FixtureLogs.combined
-        val at = log.indexOfFirst { it.scope == Scope.PARENTS && it.seq > log.size / 2 }
-        val withStop = insert(log, at, Scope.PARENTS, unknownKind(log[at]))
+        val at = log.indexOfFirst { it.scope == Scope.PRIVATE && it.seq > log.size / 2 }
+        val withStop = insert(log, at, Scope.PRIVATE, unknownKind(log[at]))
         val stopSeq = at + 1L
 
-        val parent = engine(both, withStop, 1)
-        val teen = engine(familyOnly, withStop, 1)
-        assertEquals(stopSeq, parent.stoppedAt)
-        assertNull(teen.stoppedAt)
+        val holder = engine(both, withStop, 1)
+        val member = engine(sharedOnly, withStop, 1)
+        assertEquals(stopSeq, holder.stoppedAt)
+        assertNull(member.stoppedAt)
 
         val beforeStop = withStop.filter { it.seq < stopSeq }
-        assertEquals(engine(familyOnly, beforeStop, 1).hash(Scope.FAMILY), parent.hash(Scope.FAMILY))
-        assertEquals(engine(familyOnly, FixtureLogs.renumber(log), 1).hash(Scope.FAMILY), teen.hash(Scope.FAMILY))
-        assertTrue(withStop.any { it.seq > stopSeq && it.scope == Scope.FAMILY }, "no family entry after the stop")
+        assertEquals(engine(sharedOnly, beforeStop, 1).hash(Scope.SHARED), holder.hash(Scope.SHARED))
+        assertEquals(engine(sharedOnly, FixtureLogs.renumber(log), 1).hash(Scope.SHARED), member.hash(Scope.SHARED))
+        assertTrue(withStop.any { it.seq > stopSeq && it.scope == Scope.SHARED }, "no shared entry after the stop")
     }
 
     private fun checkStop(log: List<LogEntry>, at: Int, op: JsonObject, scope: Scope) {
@@ -188,7 +188,7 @@ class BoardDeterminismTest {
     private fun insert(log: List<LogEntry>, at: Int, scope: Scope, op: JsonObject): List<LogEntry> {
         val author = log.first { it.scope == scope }
         val entry =
-            LogEntry(seq = 0, scope = scope, memberId = author.memberId, fromDevice = author.fromDevice, op = op)
+            author.copy(seq = 0, op = op)
         return FixtureLogs.renumber(log.take(at) + entry + log.drop(at))
     }
 
@@ -215,9 +215,10 @@ class BoardDeterminismTest {
         return listOf(create, cancelFirst, cancelBefore).map { op ->
             LogEntry(
                 seq = 0,
-                scope = Scope.FAMILY,
+                scope = Scope.SHARED,
                 memberId = "mom",
                 fromDevice = "mom-phone",
+                actorPermissions = SeedPermissions.of("mom"),
                 op = BoardJson.json.parseToJsonElement(op).jsonObject,
             )
         }
@@ -235,14 +236,14 @@ class BoardDeterminismTest {
 
     /** A valid op from the log, written as a later version: this reader must not guess at it. */
     private fun higherVersion(log: List<LogEntry>, at: Int): JsonObject {
-        val model = log.drop(at).first { it.scope == Scope.FAMILY }.op
+        val model = log.drop(at).first { it.scope == Scope.SHARED }.op
         return JsonObject(model + mapOf("v" to JsonPrimitive(2), "opId" to JsonPrimitive("op-v2-$at")))
     }
 
     private companion object {
         val BATCHES = listOf(1, 2, 3, 7)
         val STOP_POSITIONS = listOf(0, 1, 17, 40, 77)
-        val MIN_APPLIED = mapOf(Scope.FAMILY to 20, Scope.PARENTS to 3)
+        val MIN_APPLIED = mapOf(Scope.SHARED to 20, Scope.PRIVATE to 3)
 
         /** Arabic and Thai digits, a Turkish dotless i, and zones far from UTC on both sides. */
         val DEVICE_SETTINGS = listOf(

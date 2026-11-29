@@ -3,7 +3,6 @@ package com.hopa.family.board
 import com.hopa.family.board.BoardRejection.Companion.reject
 import com.hopa.family.model.Activity
 import com.hopa.family.model.Family
-import com.hopa.family.model.FamilyRole
 import com.hopa.family.model.Item
 import com.hopa.family.model.ItemStatus
 import com.hopa.family.model.ItemType
@@ -16,28 +15,36 @@ import com.hopa.family.model.Scope
 
 /**
  * What one op sees: the roster and its own scope, nothing else (D11). The checks are Homemind's
- * (`core.ts`), with the item's visibility read as [scope].
+ * (`core.ts`), with the item's visibility read as [scope]. The op's [actor] holds `board.private`
+ * as the server attested it for this op ([actorHoldsPrivate], ADR-0033 Amendment 3); every other
+ * member as the roster says.
  */
 internal class ScopeView(
     val family: Family,
     val scope: Scope,
     val items: List<Item>,
     val activity: List<Activity>,
+    val actor: String? = null,
+    val actorHoldsPrivate: Boolean = false,
 ) {
     fun memberOf(id: String): Member? = family.members.firstOrNull { it.id == id }
 
-    fun isParent(id: String): Boolean = memberOf(id)?.role == FamilyRole.PARENT
+    /** Whether [id] holds `board.private`: the actor by the attested permissions, others by the roster. */
+    fun holdsPrivate(id: String): Boolean = if (id == actor) actorHoldsPrivate else memberOf(id)?.holdsPrivate == true
+
+    /** The same view over other [items] (a split adds its parts one by one). */
+    fun withItems(items: List<Item>): ScopeView = ScopeView(family, scope, items, activity, actor, actorHoldsPrivate)
 
     fun nameOf(id: String): String = memberOf(id)?.name ?: id
 
     fun find(id: String?): Item? = id?.let { wanted -> items.firstOrNull { it.id == wanted } }
 
     /** Whether [memberId] may see items of this scope at all. */
-    fun canSee(memberId: String): Boolean = scope == Scope.FAMILY || isParent(memberId)
+    fun canSee(memberId: String): Boolean = scope == Scope.SHARED || holdsPrivate(memberId)
 
-    /** Members who could own an item here: everyone with an account; only parents in `parents`. */
+    /** Members who could own an item here: everyone with an account; only holders of `board.private` in `private`. */
     fun eligibleOwners(): List<String> =
-        family.members.filter { it.hasAccount && (scope == Scope.FAMILY || it.role == FamilyRole.PARENT) }.map { it.id }
+        family.members.filter { it.hasAccount && (scope == Scope.SHARED || holdsPrivate(it.id)) }.map { it.id }
 
     fun preparationsOf(eventId: String): List<Item> = items.filter {
         it.type == ItemType.PREPARATION && it.parentEventId == eventId && it.status != ItemStatus.CANCELLED
