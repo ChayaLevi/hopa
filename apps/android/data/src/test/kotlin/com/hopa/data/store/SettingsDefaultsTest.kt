@@ -44,4 +44,22 @@ class SettingsDefaultsTest {
 
         assertEquals(42L, settings.backendSyncSeq)
     }
+
+    @Test
+    fun `a fresh settings file knows no synced titles`() {
+        val settings = DataStoreSettingsRepository.settingsFrom(emptyPreferences())
+
+        assertEquals("", settings.backendSyncedTitles)
+    }
+
+    @Test
+    fun `stored synced titles are read back`() {
+        val prefs = mutablePreferencesOf(
+            DataStoreSettingsRepository.BACKEND_SYNCED_TITLES to """{"c-1":"Trip"}""",
+        )
+
+        val settings = DataStoreSettingsRepository.settingsFrom(prefs)
+
+        assertEquals("""{"c-1":"Trip"}""", settings.backendSyncedTitles)
+    }
 }

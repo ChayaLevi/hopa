@@ -1,6 +1,7 @@
 package com.hopa.stores
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 interface SettingsRepository {
     val settings: Flow<AppSettings>
@@ -49,6 +50,15 @@ interface SettingsRepository {
      * every op is idempotent.
      */
     suspend fun setBackendSyncSeq(value: Long) = update { it.copy(backendSyncSeq = value) }
+
+    /**
+     * The titles the server is known to hold, as JSON `{"threadId":"title"}`.
+     * A title missing here, or different from the local one, is the only reason
+     * a `thread.upsert` is pushed; it survives a restart.
+     */
+    suspend fun backendSyncedTitles(): String = settings.first().backendSyncedTitles
+
+    suspend fun setBackendSyncedTitles(value: String) = update { it.copy(backendSyncedTitles = value) }
 
     /**
      * The Ed25519 seed that signs this phone's approval answers (ADR-0032),

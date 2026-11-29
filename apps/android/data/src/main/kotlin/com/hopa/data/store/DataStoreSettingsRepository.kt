@@ -57,6 +57,7 @@ class DataStoreSettingsRepository(
             prefs[BACKEND_DEVICE_ID] = next.backendDeviceId
             prefs[BACKEND_HOUSEHOLD_ID] = next.backendHouseholdId
             prefs[BACKEND_SYNC_SEQ] = next.backendSyncSeq
+            prefs[BACKEND_SYNCED_TITLES] = next.backendSyncedTitles
             prefs[ACCOUNT_SKIPPED] = next.accountSkipped
             prefs[BACKEND_PHONE] = next.backendPhone
         }
@@ -119,6 +120,7 @@ class DataStoreSettingsRepository(
                 backendDeviceId = "",
                 backendHouseholdId = "",
                 backendSyncSeq = 0,
+                backendSyncedTitles = "",
                 backendPhone = "",
             )
         }
@@ -159,6 +161,7 @@ class DataStoreSettingsRepository(
             backendDeviceId = prefs[BACKEND_DEVICE_ID] ?: "",
             backendHouseholdId = prefs[BACKEND_HOUSEHOLD_ID] ?: "",
             backendSyncSeq = prefs[BACKEND_SYNC_SEQ] ?: 0,
+            backendSyncedTitles = prefs[BACKEND_SYNCED_TITLES] ?: "",
             accountSkipped = prefs[ACCOUNT_SKIPPED] ?: false,
             backendPhone = prefs[BACKEND_PHONE] ?: "",
         )
@@ -193,6 +196,7 @@ class DataStoreSettingsRepository(
         val BACKEND_DEVICE_ID = stringPreferencesKey("backend_device_id")
         val BACKEND_HOUSEHOLD_ID = stringPreferencesKey("backend_household_id")
         val BACKEND_SYNC_SEQ = longPreferencesKey("backend_sync_seq")
+        val BACKEND_SYNCED_TITLES = stringPreferencesKey("backend_synced_titles")
         val ACCOUNT_SKIPPED = booleanPreferencesKey("account_skipped")
         val BACKEND_PHONE = stringPreferencesKey("backend_phone")
         const val MODEL_KEY = "model_key"
