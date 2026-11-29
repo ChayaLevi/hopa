@@ -43,6 +43,45 @@ function Say([string]$text, [string]$color = "Gray") { Write-Host $text -Foregro
 function Note([string]$line) { Add-Content -Path $transcript -Value $line -Encoding utf8 }
 function Now-Iso { [DateTime]::UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ") }
 
+# Java 17: JAVA_HOME, else a JDK 17 under ~/.jdks (where IntelliJ and the setup guide put it), else
+# java on the PATH. The window's sidecar inherits JAVA_HOME from this process.
+function Find-Jdk17 {
+    if ($env:JAVA_HOME -and (Test-Path (Join-Path $env:JAVA_HOME "bin/java.exe"))) { return $env:JAVA_HOME }
+    $jdks = Join-Path $env:USERPROFILE ".jdks"
+    if (Test-Path $jdks) {
+        $found = Get-ChildItem $jdks -Directory | Where-Object { $_.Name -match "17" -and (Test-Path (Join-Path $_.FullName "bin/java.exe")) } |
+            Sort-Object Name -Descending | Select-Object -First 1
+        if ($found) { return $found.FullName }
+    }
+    $onPath = Get-Command java -ErrorAction SilentlyContinue
+    if ($onPath) { return Split-Path (Split-Path $onPath.Source -Parent) -Parent }
+    throw "No JDK 17 found: set JAVA_HOME, or install one under $jdks"
+}
+
+# The .NET 10 SDK the repository pins (global.json): DOTNET_ROOT, ~/.dotnet10, or dotnet on the PATH.
+function Find-DotNet {
+    foreach ($candidate in @($env:DOTNET_ROOT, (Join-Path $env:USERPROFILE ".dotnet10"))) {
+        if ($candidate -and (Test-Path (Join-Path $candidate "dotnet.exe"))) {
+            if ((& (Join-Path $candidate "dotnet.exe") --list-sdks) -match "^10\.") { return $candidate }
+        }
+    }
+    $onPath = Get-Command dotnet -ErrorAction SilentlyContinue
+    if ($onPath -and ((& dotnet --list-sdks) -match "^10\.")) { return Split-Path $onPath.Source -Parent }
+    throw "No .NET 10 SDK found: install 10.0.201 (see global.json) or set DOTNET_ROOT"
+}
+
+$env:JAVA_HOME = Find-Jdk17
+$env:PATH = "$(Join-Path $env:JAVA_HOME 'bin');$env:PATH"
+if (-not $env:GRADLE_OPTS) {
+    # Proxies and TLS inspection: let Java use the system proxy and the Windows certificate store.
+    $env:GRADLE_OPTS = "-Djava.net.useSystemProxies=true -Djavax.net.ssl.trustStoreType=Windows-ROOT"
+}
+if (-not $Unattended) {
+    $env:DOTNET_ROOT = Find-DotNet
+    $env:PATH = "$env:DOTNET_ROOT;$env:PATH"
+}
+Say "Java: $env:JAVA_HOME" DarkGray
+
 if (-not $SkipBuild) {
     Say "1/4 building the sidecar and the window" Cyan
     Push-Location $android
