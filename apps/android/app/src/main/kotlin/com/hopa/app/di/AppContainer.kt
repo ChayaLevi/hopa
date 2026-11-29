@@ -682,7 +682,11 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         val engine = backendSync()
         if (engine != null) {
             return when (val outcome = engine.syncNow()) {
-                is SyncOutcome.Done -> ChatSyncOutcome(adopted = outcome.applied, tombstoned = 0)
+                is SyncOutcome.Done -> ChatSyncOutcome(
+                    adopted = outcome.applied,
+                    tombstoned = 0,
+                    skipped = outcome.skippedTurns,
+                )
                 SyncOutcome.SignedOut -> null
                 is SyncOutcome.Failed -> throw IllegalStateException(outcome.code)
             }
@@ -698,6 +702,13 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
      */
     internal suspend fun backendSync(): BackendSync? =
         if (SyncOwnership.owner(settings) == SyncOwner.BACKEND) sync else null
+
+    /**
+     * True while the backend op log owns chat merge: a local undo or restore
+     * could not reach the other devices, so the screens refuse that action.
+     */
+    override suspend fun backendOwnsChats(): Boolean =
+        SyncOwnership.owner(settings) == SyncOwner.BACKEND
 
     /** One pass off the main thread, e.g. when the app comes to the front. */
     fun requestSync() {

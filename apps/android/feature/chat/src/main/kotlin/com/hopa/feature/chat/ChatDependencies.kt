@@ -47,6 +47,12 @@ interface ChatDependencies {
      */
     val conversationChanges: Flow<String> get() = emptyFlow()
 
+    /**
+     * True while a backend op log owns chat merge. A local undo cannot reach
+     * the other devices then, so the action is refused with an explanation.
+     */
+    suspend fun backendOwnsChats(): Boolean = false
+
     /** Where a graph would go before any screen is read, or null. */
     fun graphTarget(goal: String): com.hopa.decision.graph.GraphTarget?
 

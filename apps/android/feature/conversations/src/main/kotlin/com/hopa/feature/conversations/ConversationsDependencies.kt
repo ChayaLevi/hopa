@@ -20,4 +20,10 @@ interface ConversationsDependencies {
      * backend sync is wired, so a test double is unchanged.
      */
     val conversationChanges: Flow<String> get() = emptyFlow()
+
+    /**
+     * True while a backend op log owns chat merge. A restored tombstone could
+     * not reach the other devices then, so the action is refused.
+     */
+    suspend fun backendOwnsChats(): Boolean = false
 }
