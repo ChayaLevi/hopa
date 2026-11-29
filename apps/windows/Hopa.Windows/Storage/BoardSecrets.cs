@@ -74,7 +74,7 @@ public sealed class BoardSecrets
             .OrderBy(entry => entry.DeviceId, StringComparer.Ordinal)
             .ThenBy(entry => entry.Epoch)
             .Select(entry => new BoardKey(entry.DeviceId, entry.Epoch, store.Read(KeyName(entry.DeviceId, entry.Epoch))))
-            .Where(key => key.KeyB64.Length > 0)
+            .Where(kept => kept.KeyB64.Length > 0)
             .ToList();
 
     /// <summary>
