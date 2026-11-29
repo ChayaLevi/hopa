@@ -20,10 +20,15 @@ public sealed class CredentialSecretStore : ISecretStore
     public bool Delete(string name) => CredentialStore.Delete(name);
 }
 
+/// <summary>One kept private-scope key: the device it was issued to, its epoch, the key (base64).</summary>
+public sealed record BoardKey(string DeviceId, int Epoch, string KeyB64);
+
 /// <summary>
-/// The family board's private-scope keys on this PC (WD3): one Credential Manager entry per key
-/// epoch, plus an index of the epochs. The sidecar sends a new key with `secret.put` and gets
-/// them all back with `secret.loaded` at start, in memory only. Nothing here logs a key.
+/// The family board's private-scope keys on this PC (WD3): one Credential Manager entry per device
+/// and key epoch (<c>hopa.board.private.&lt;deviceId&gt;.&lt;epoch&gt;</c>), plus an index of them.
+/// A key belongs to the device it was issued to: a PC admitted again (another group, a new device
+/// id) must not reuse an older admission's key, so the sidecar gets every kept key with its device
+/// id and uses only its own. Nothing here logs a key.
 /// </summary>
 public sealed class BoardSecrets
 {
@@ -37,56 +42,83 @@ public sealed class BoardSecrets
         this.prefix = prefix;
     }
 
-    private string IndexName => $"{prefix}.epochs";
+    private string IndexName => $"{prefix}.index";
 
-    private string KeyName(int epoch) => $"{prefix}.{epoch}";
+    private string KeyName(string deviceId, int epoch) => $"{prefix}.{deviceId}.{epoch}";
 
-    /// <summary>Keeps the key of <paramref name="epoch"/>. Returns false when Credential Manager refused it.</summary>
-    public bool Put(int epoch, string keyB64)
+    /// <summary>Keeps the key of <paramref name="epoch"/> for <paramref name="deviceId"/>. False when it could not be kept.</summary>
+    public bool Put(string deviceId, int epoch, string keyB64)
     {
-        if (epoch < 1 || keyB64.Length == 0)
+        if (epoch < 1 || keyB64.Length == 0 || !ValidDevice(deviceId))
         {
             return false;
         }
 
-        if (!store.Write(KeyName(epoch), keyB64))
+        if (!store.Write(KeyName(deviceId, epoch), keyB64))
         {
             return false;
         }
 
-        var epochs = Epochs();
-        if (!epochs.Contains(epoch))
+        var entries = Entries();
+        if (!entries.Contains((deviceId, epoch)))
         {
-            epochs.Add(epoch);
+            entries.Add((deviceId, epoch));
         }
 
-        return store.Write(IndexName, string.Join(",", epochs.OrderBy(value => value)));
+        return store.Write(IndexName, string.Join(",", entries.Select(entry => $"{entry.DeviceId}:{entry.Epoch}")));
     }
 
-    /// <summary>Every key this PC keeps, oldest epoch first; an epoch without its entry is skipped.</summary>
-    public IReadOnlyList<(int Epoch, string KeyB64)> LoadAll() =>
-        Epochs()
-            .OrderBy(value => value)
-            .Select(epoch => (epoch, store.Read(KeyName(epoch))))
-            .Where(pair => pair.Item2.Length > 0)
+    /// <summary>Every kept key, by device then epoch; an indexed key without its entry is skipped.</summary>
+    public IReadOnlyList<BoardKey> LoadAll() =>
+        Entries()
+            .OrderBy(entry => entry.DeviceId, StringComparer.Ordinal)
+            .ThenBy(entry => entry.Epoch)
+            .Select(entry => new BoardKey(entry.DeviceId, entry.Epoch, store.Read(KeyName(entry.DeviceId, entry.Epoch))))
+            .Where(key => key.KeyB64.Length > 0)
             .ToList();
 
-    /// <summary>Forgets every key (this PC left the group or lost <c>board.private</c>).</summary>
+    /// <summary>
+    /// Deletes keys kept in the first format (<c>&lt;prefix&gt;.&lt;epoch&gt;</c>, no device): nothing says
+    /// which admission they belong to, so they cannot be used safely. Returns how many were removed.
+    /// </summary>
+    public int ForgetUnowned()
+    {
+        var legacyIndex = $"{prefix}.epochs";
+        var epochs = store.Read(legacyIndex)
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(text => int.TryParse(text, out var epoch) ? epoch : 0)
+            .Where(epoch => epoch > 0)
+            .ToList();
+        foreach (var epoch in epochs)
+        {
+            store.Delete($"{prefix}.{epoch}");
+        }
+
+        store.Delete(legacyIndex);
+        return epochs.Count;
+    }
+
+    /// <summary>Forgets every key.</summary>
     public void Clear()
     {
-        foreach (var epoch in Epochs())
+        foreach (var (deviceId, epoch) in Entries())
         {
-            store.Delete(KeyName(epoch));
+            store.Delete(KeyName(deviceId, epoch));
         }
 
         store.Delete(IndexName);
     }
 
-    private List<int> Epochs() =>
+    private List<(string DeviceId, int Epoch)> Entries() =>
         store.Read(IndexName)
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Select(text => int.TryParse(text, out var epoch) ? epoch : 0)
-            .Where(epoch => epoch > 0)
+            .Select(text => text.Split(':', 2))
+            .Where(parts => parts.Length == 2 && ValidDevice(parts[0]) && int.TryParse(parts[1], out var epoch) && epoch > 0)
+            .Select(parts => (parts[0], int.Parse(parts[1])))
             .Distinct()
             .ToList();
+
+    /// <summary>A device id is a server id: letters, digits and dashes, no separator characters.</summary>
+    private static bool ValidDevice(string deviceId) =>
+        deviceId.Length is > 0 and <= 64 && deviceId.All(c => char.IsAsciiLetterOrDigit(c) || c == '-');
 }

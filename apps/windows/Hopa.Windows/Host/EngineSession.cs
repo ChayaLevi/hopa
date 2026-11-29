@@ -56,18 +56,24 @@ public sealed class EngineSession : IAsyncDisposable
     public void Start()
     {
         Gateway.Start();
+        var unowned = BoardSecrets.ForgetUnowned();
+        if (unowned > 0)
+        {
+            Log?.Invoke($"board: removed {unowned} kept key(s) that named no device");
+        }
+
         Client.SendSecretsLoaded(BoardSecrets.LoadAll());
     }
 
     /// <summary>A new private-scope key from the sidecar: kept, never logged (only its epoch).</summary>
-    private void OnSecretPut(string scope, int epoch, string key)
+    private void OnSecretPut(string scope, string deviceId, int epoch, string key)
     {
         if (scope != "private")
         {
             return;
         }
 
-        var kept = BoardSecrets.Put(epoch, key);
+        var kept = BoardSecrets.Put(deviceId, epoch, key);
         Log?.Invoke(kept
             ? $"board: kept the private key of epoch {epoch} in Credential Manager"
             : $"board: Credential Manager refused the private key of epoch {epoch}");

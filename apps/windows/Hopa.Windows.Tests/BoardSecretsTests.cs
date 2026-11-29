@@ -28,39 +28,63 @@ public sealed class BoardSecretsTests
     }
 
     [Fact]
-    public void KeysAreKeptPerEpochAndLoadedOldestFirst()
+    public void KeysAreKeptPerDeviceAndEpoch()
     {
         var store = new MemorySecrets();
         var secrets = new BoardSecrets(store, "t");
 
-        Assert.True(secrets.Put(2, "key-two"));
-        Assert.True(secrets.Put(1, "key-one"));
-        Assert.True(secrets.Put(2, "key-two"));
+        Assert.True(secrets.Put("dev-b", 1, "b-one"));
+        Assert.True(secrets.Put("dev-a", 2, "a-two"));
+        Assert.True(secrets.Put("dev-a", 1, "a-one"));
+        Assert.True(secrets.Put("dev-a", 2, "a-two"));
 
-        Assert.Equal(new[] { (1, "key-one"), (2, "key-two") }, secrets.LoadAll());
-        Assert.Equal("1,2", store.Values["t.epochs"]);
+        Assert.Equal(
+            new[] { new BoardKey("dev-a", 1, "a-one"), new BoardKey("dev-a", 2, "a-two"), new BoardKey("dev-b", 1, "b-one") },
+            secrets.LoadAll());
+        Assert.Equal("a-one", store.Values["t.dev-a.1"]);
+        Assert.Equal("b-one", store.Values["t.dev-b.1"]);
     }
 
     [Fact]
-    public void AnIndexedEpochWithoutItsEntryIsSkipped()
+    public void AnIndexedKeyWithoutItsEntryOrABadIndexEntryIsSkipped()
     {
         var store = new MemorySecrets();
-        store.Values["t.epochs"] = "1,x,3";
-        store.Values["t.3"] = "key-three";
+        store.Values["t.index"] = "dev-a:1,dev-a:x,nodevice,dev-a:3,bad.id:4";
+        store.Values["t.dev-a.3"] = "a-three";
 
-        Assert.Equal(new[] { (3, "key-three") }, new BoardSecrets(store, "t").LoadAll());
+        Assert.Equal(new[] { new BoardKey("dev-a", 3, "a-three") }, new BoardSecrets(store, "t").LoadAll());
     }
 
     [Fact]
-    public void ARefusedWriteOrABadEpochIsReported()
+    public void ARefusedWriteABadEpochOrABadDeviceIsReported()
     {
         var store = new MemorySecrets { Refuse = true };
         var secrets = new BoardSecrets(store, "t");
-        Assert.False(secrets.Put(1, "key"));
+        Assert.False(secrets.Put("dev-a", 1, "key"));
         store.Refuse = false;
-        Assert.False(secrets.Put(0, "key"));
-        Assert.False(secrets.Put(1, ""));
+        Assert.False(secrets.Put("dev-a", 0, "key"));
+        Assert.False(secrets.Put("dev-a", 1, ""));
+        Assert.False(secrets.Put("", 1, "key"));
+        Assert.False(secrets.Put("dev.a", 1, "key"));
         Assert.Empty(secrets.LoadAll());
+    }
+
+    [Fact]
+    public void KeysThatNameNoDeviceAreRemoved()
+    {
+        var store = new MemorySecrets();
+        store.Values["t.epochs"] = "1,2";
+        store.Values["t.1"] = "old-one";
+        store.Values["t.2"] = "old-two";
+        var secrets = new BoardSecrets(store, "t");
+        secrets.Put("dev-a", 1, "a-one");
+
+        Assert.Equal(2, secrets.ForgetUnowned());
+
+        Assert.False(store.Values.ContainsKey("t.epochs"));
+        Assert.False(store.Values.ContainsKey("t.1"));
+        Assert.Equal(new[] { new BoardKey("dev-a", 1, "a-one") }, secrets.LoadAll());
+        Assert.Equal(0, secrets.ForgetUnowned());
     }
 
     [Fact]
@@ -68,8 +92,8 @@ public sealed class BoardSecretsTests
     {
         var store = new MemorySecrets();
         var secrets = new BoardSecrets(store, "t");
-        secrets.Put(1, "a");
-        secrets.Put(2, "b");
+        secrets.Put("dev-a", 1, "a");
+        secrets.Put("dev-b", 2, "b");
 
         secrets.Clear();
 

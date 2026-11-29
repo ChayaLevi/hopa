@@ -25,7 +25,11 @@ while ((line = Console.In.ReadLine()) != null)
         // No reply: the keys stay in memory for this run, as in the sidecar.
         foreach (var key in (message?["privateKeys"] as JsonArray)?.OfType<JsonObject>() ?? Enumerable.Empty<JsonObject>())
         {
-            privateKeys[key["epoch"]?.GetValue<int>() ?? 0] = key["keyB64"]?.GetValue<string>() ?? "";
+            // As the sidecar: only the keys of this device count.
+            if (key["deviceId"]?.GetValue<string>() == "pc-1")
+            {
+                privateKeys[key["epoch"]?.GetValue<int>() ?? 0] = key["keyB64"]?.GetValue<string>() ?? "";
+            }
         }
 
         continue;
@@ -270,6 +274,7 @@ while ((line = Console.In.ReadLine()) != null)
                 {
                     ["type"] = "secret.put",
                     ["scope"] = "private",
+                    ["deviceId"] = "pc-1",
                     ["epoch"] = 1,
                     ["keyB64"] = privateKeys[1],
                 }.ToJsonString());

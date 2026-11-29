@@ -129,10 +129,11 @@ public sealed class EngineBoardTests
         await using (var first = FakeEngineProcess.Start())
         await using (var client = new EngineHostClient(first.Transport))
         {
-            client.SecretPut += (scope, epoch, key) =>
+            client.SecretPut += (scope, deviceId, epoch, key) =>
             {
                 Assert.Equal("private", scope);
-                secrets.Put(epoch, key);
+                Assert.Equal("pc-1", deviceId);
+                secrets.Put(deviceId, epoch, key);
             };
             client.SendSecretsLoaded(secrets.LoadAll());
             var before = await client.BoardKeysAsync();
@@ -145,7 +146,9 @@ public sealed class EngineBoardTests
         }
 
         var kept = Assert.Single(secrets.LoadAll());
-        Assert.Equal(1, kept.Epoch);
+        Assert.Equal(("pc-1", 1), (kept.DeviceId, kept.Epoch));
+        // A key kept for another device is sent too, and the engine ignores it.
+        secrets.Put("pc-before", 2, "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=");
 
         await using var second = FakeEngineProcess.Start();
         await using var restarted = new EngineHostClient(second.Transport);

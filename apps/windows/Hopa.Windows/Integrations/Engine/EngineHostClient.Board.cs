@@ -16,8 +16,11 @@ public sealed partial class EngineHostClient : IBoardEngine
     /// <summary>An own proposal will never be on the board: its op id and the stable code.</summary>
     public event Action<string, string>? BoardDropped;
 
-    /// <summary>The sidecar asks the window to keep a private-scope key (WD3): scope, epoch, base64 key.</summary>
-    public event Action<string, int, string>? SecretPut;
+    /// <summary>
+    /// The sidecar asks the window to keep a private-scope key (WD3): scope, the device it was issued
+    /// to, epoch, base64 key.
+    /// </summary>
+    public event Action<string, string, int, string>? SecretPut;
 
     public async Task<BoardPage> BoardStateAsync(string view, string? from = null)
     {
@@ -71,13 +74,16 @@ public sealed partial class EngineHostClient : IBoardEngine
         return Keys(Board(await RequestAsync("board.verify", fields, BoardWait)));
     }
 
-    /// <summary>At start, the private keys the window keeps (WD3), possibly none. No reply.</summary>
-    public void SendSecretsLoaded(IEnumerable<(int Epoch, string KeyB64)> keys)
+    /// <summary>
+    /// At start, the private keys the window keeps (WD3), possibly none, each with its device. The
+    /// sidecar uses only those of its own device. No reply.
+    /// </summary>
+    public void SendSecretsLoaded(IEnumerable<Storage.BoardKey> keys)
     {
         var array = new JsonArray();
-        foreach (var (epoch, key) in keys)
+        foreach (var key in keys)
         {
-            array.Add(new JsonObject { ["epoch"] = epoch, ["keyB64"] = key });
+            array.Add(new JsonObject { ["deviceId"] = key.DeviceId, ["epoch"] = key.Epoch, ["keyB64"] = key.KeyB64 });
         }
 
         Send(new JsonObject { ["type"] = "secret.loaded", ["privateKeys"] = array });
@@ -105,6 +111,7 @@ public sealed partial class EngineHostClient : IBoardEngine
             case "secret.put":
                 SecretPut?.Invoke(
                     Text(message, "scope"),
+                    Text(message, "deviceId"),
                     message["epoch"]?.GetValue<int>() ?? 0,
                     Text(message, "keyB64"));
                 break;
