@@ -60,8 +60,16 @@ internal class SyncOpsResponse(val ops: List<SyncOpView>, val hasMore: Boolean, 
  * Sync v0 (issue #32 Phase 2): push a batch of sealed ops, pull the caller's
  * member log after a seq. The household and member always come from the bearer
  * token, never from the wire, and no route ever reads an op body.
+ *
+ * A push with at least one new op tells the sender's other online devices of
+ * the same member (one `sync.changed` for the highest new seq); a batch that is
+ * entirely duplicates tells nobody, because the first push already did.
  */
-fun Application.syncRoutes(config: ServerConfig, service: SyncService = SyncService(config.syncStore)) {
+fun Application.syncRoutes(
+    config: ServerConfig,
+    service: SyncService = SyncService(config.syncStore),
+    gateway: SyncGateway = SyncGateway(config.registry, config.traces),
+) {
     routing {
         post("/v1/sync/ops") {
             val identity = call.bearerDevice(config) ?: return@post
@@ -84,12 +92,20 @@ fun Application.syncRoutes(config: ServerConfig, service: SyncService = SyncServ
                 return@post
             }
             when (val result = service.push(identity, ops)) {
-                is SyncResult.Ok -> call.respond(
-                    SyncPushResponse(
-                        head = service.head(identity),
-                        accepted = result.value.map { SyncAckView(it.opId, it.seq, it.duplicate) },
-                    ),
-                )
+                is SyncResult.Ok -> {
+                    val fresh = result.value.filter { !it.duplicate }
+                    if (fresh.isNotEmpty()) {
+                        // One frame per push, not per op: the peer pulls
+                        // everything after its cursor anyway.
+                        gateway.changed(identity, fresh.maxOf { it.seq })
+                    }
+                    call.respond(
+                        SyncPushResponse(
+                            head = service.head(identity),
+                            accepted = result.value.map { SyncAckView(it.opId, it.seq, it.duplicate) },
+                        ),
+                    )
+                }
 
                 is SyncResult.Failed -> call.respondFailure(result)
             }
