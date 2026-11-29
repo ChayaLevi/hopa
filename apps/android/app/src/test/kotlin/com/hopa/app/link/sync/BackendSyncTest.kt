@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -269,57 +270,179 @@ class BackendSyncTest {
 
     @Test
     fun `a message on another device does not revert a rename`() = runBlocking {
-        val server = FakeSyncServer()
+        // B holds the old title and a message stamped ahead of the peer's
+        // rename; it appends before it pulls, as a device with a fast clock would.
+        val store = InMemoryConversationStore()
+        store.adopt(
+            Conversation(
+                id = "c-1",
+                title = "Trip",
+                messages = listOf(ChatMessage("m-1", "user", "hello", 1)),
+                updatedAt = 1,
+            ),
+        )
+        val server = FakeSyncServer(device = "dB")
+        val settings = signedIn("dB")
+        val sync = BackendSync(settings = settings, store = store, http = server, scope = this)
+        sync.syncNow()
+
+        val ahead = System.currentTimeMillis() + 86_400_000L
+        store.append("c-1", ChatMessage("m-2", "user", "later", ahead))
         server.seed(
             SyncKind.THREAD_UPSERT,
             "c-1",
             null,
-            threadPayload("Trip", deletedAt = 0, clientAt = 500),
-            opId = "t-0",
-            clientAt = 500,
+            threadPayload("Mine", deletedAt = 0, clientAt = 1),
+            opId = "peer-title",
+            clientAt = 1,
         )
-        server.seed(
-            SyncKind.TURN_APPEND,
-            "c-1",
-            "m-1",
-            turnPayload("user", "hello", 1_000),
-            opId = "m-1",
-            clientAt = 1_000,
-        )
-        val storeA = InMemoryConversationStore()
-        val storeB = InMemoryConversationStore()
-        val syncA = BackendSync(
-            settings = signedIn("dA"),
-            store = storeA,
-            http = server.forDevice("dA"),
-            scope = this,
-        )
-        val syncB = BackendSync(
-            settings = signedIn("dB"),
-            store = storeB,
-            http = server.forDevice("dB"),
-            scope = this,
-        )
-        // Both start caught up, so the rename below has no older op in flight.
-        syncA.syncNow()
-        syncB.syncNow()
 
-        // A renames during a quiet log.
-        storeA.rename("c-1", "Mine")
-        syncA.syncNow()
-        // B appends a message; its clock is well ahead of the rename.
-        storeB.append("c-1", ChatMessage("m-2", "user", "more", 9_000))
-        syncB.syncNow()
+        sync.syncNow()
 
-        syncA.syncNow()
-        syncA.syncNow()
-
-        assertEquals("Mine", storeA.allWithDeleted().single { it.id == "c-1" }.title)
+        assertEquals("Mine", store.allWithDeleted().single { it.id == "c-1" }.title)
         assertEquals("Mine", server.titleOf("c-1"))
     }
 
     @Test
-    fun `two devices renaming concurrently converge on the later op`() = runBlocking {
+    fun `renaming back to an earlier title still propagates`() = runBlocking {
+        val store = InMemoryConversationStore()
+        store.adopt(
+            Conversation(
+                id = "c-1",
+                title = "A",
+                messages = listOf(ChatMessage("m-1", "user", "hi", 1)),
+                updatedAt = 1,
+            ),
+        )
+        val server = FakeSyncServer(device = "dA")
+        val peerStore = InMemoryConversationStore()
+        val sync = BackendSync(settings = signedIn("dA"), store = store, http = server, scope = this)
+        val peer = BackendSync(
+            settings = signedIn("dPeer"),
+            store = peerStore,
+            http = server.forDevice("dPeer"),
+            scope = this,
+        )
+
+        sync.syncNow()
+        peer.syncNow()
+        store.rename("c-1", "B")
+        sync.syncNow()
+        peer.syncNow()
+        store.rename("c-1", "A")
+        sync.syncNow()
+
+        assertEquals("A", server.titleOf("c-1"))
+        peer.syncNow()
+        assertEquals("A", peerStore.allWithDeleted().single { it.id == "c-1" }.title)
+
+        // The third title push is a new op, not the first one deduped.
+        assertEquals(3, server.pushBatches.size)
+        val first = server.pushBatches[0].first { it.kind == SyncKind.THREAD_UPSERT }
+        val third = server.pushBatches[2].first { it.kind == SyncKind.THREAD_UPSERT }
+        assertNotEquals(first.opId, third.opId)
+        assertEquals(1, server.opCount(third.opId))
+    }
+
+    @Test
+    fun `a message does not push a title`() = runBlocking {
+        val store = InMemoryConversationStore()
+        store.adopt(
+            Conversation(
+                id = "c-1",
+                title = "Trip",
+                messages = listOf(ChatMessage("m-1", "user", "hi", 1)),
+                updatedAt = 1,
+            ),
+        )
+        val server = FakeSyncServer()
+        val sync = BackendSync(settings = signedIn(), store = store, http = server, scope = this)
+        sync.syncNow()
+
+        store.append("c-1", ChatMessage("m-2", "assistant", "hello", 2))
+        val second = sync.syncNow() as SyncOutcome.Done
+
+        assertEquals(1, second.pushed)
+        assertEquals(2, server.pushBatches.size)
+        assertEquals(0, server.pushBatches[1].count { it.kind == SyncKind.THREAD_UPSERT })
+        assertTrue(server.pushBatches[1].any { it.opId == "m-2" })
+    }
+
+    @Test
+    fun `a failed push does not revert a peer rename`() = runBlocking {
+        val store = InMemoryConversationStore()
+        store.adopt(
+            Conversation(
+                id = "c-1",
+                title = "Old",
+                messages = listOf(ChatMessage("m-1", "user", "hi", 1)),
+                updatedAt = 1,
+            ),
+        )
+        val server = FakeSyncServer()
+        val sync = BackendSync(settings = signedIn(), store = store, http = server, scope = this)
+        sync.syncNow()
+
+        // A local rename whose push never confirms.
+        store.rename("c-1", "Mine")
+        server.pushFailure = SyncHttpException("E_NET", "offline", 503)
+        assertEquals(SyncOutcome.Failed("E_NET"), sync.syncNow())
+        server.pushFailure = null
+
+        server.seed(
+            SyncKind.THREAD_UPSERT,
+            "c-1",
+            null,
+            threadPayload("Peer", deletedAt = 0, clientAt = 50),
+            opId = "peer-title",
+            clientAt = 50,
+            fromDevice = "peer",
+        )
+        sync.syncNow()
+
+        // The peer's rename wins; our unconfirmed title is not pushed back.
+        assertEquals("Peer", store.allWithDeleted().single { it.id == "c-1" }.title)
+        assertEquals("Peer", server.titleOf("c-1"))
+    }
+
+    @Test
+    fun `a restart does not echo a peer rename back`() = runBlocking {
+        val store = InMemoryConversationStore()
+        store.adopt(
+            Conversation(
+                id = "c-1",
+                title = "Old",
+                messages = listOf(ChatMessage("m-1", "user", "hi", 1)),
+                updatedAt = 1,
+            ),
+        )
+        val server = FakeSyncServer()
+        val settings = signedIn()
+        BackendSync(settings = settings, store = store, http = server, scope = this).syncNow()
+
+        server.seed(
+            SyncKind.THREAD_UPSERT,
+            "c-1",
+            null,
+            threadPayload("Peer", deletedAt = 0, clientAt = 50),
+            opId = "peer-title",
+            clientAt = 50,
+            fromDevice = "peer",
+        )
+        // A new process, same settings and store: the last-synced record must
+        // survive, so the applied title is not pushed back.
+        val restarted = BackendSync(settings = settings, store = store, http = server, scope = this)
+        restarted.syncNow()
+
+        assertEquals("Peer", store.allWithDeleted().single { it.id == "c-1" }.title)
+        assertEquals(
+            0,
+            server.pushBatches.last().count { it.kind == SyncKind.THREAD_UPSERT },
+        )
+    }
+
+    @Test
+    fun `a rename pushed after a peer's rename wins`() = runBlocking {
         val server = FakeSyncServer()
         server.seed(
             SyncKind.TURN_APPEND,
@@ -348,11 +471,12 @@ class BackendSyncTest {
 
         storeA.rename("c-1", "Alpha")
         syncA.syncNow()
+        // B sees Alpha, then renames on top of it.
+        syncB.syncNow()
         storeB.rename("c-1", "Beta")
         syncB.syncNow()
 
         syncA.syncNow()
-        // B's rename was pushed after A's, so the last op wins on both sides.
         assertEquals("Beta", server.titleOf("c-1"))
         assertEquals("Beta", storeA.allWithDeleted().single { it.id == "c-1" }.title)
         assertEquals("Beta", storeB.allWithDeleted().single { it.id == "c-1" }.title)

@@ -101,7 +101,11 @@ internal class FakeSyncSettings(
         refreshToken = ""
         privateKey = ""
         content = ""
-        state.value = state.value.copy(backendDeviceId = "", backendSyncSeq = 0)
+        state.value = state.value.copy(
+            backendDeviceId = "",
+            backendSyncSeq = 0,
+            backendSyncedTitles = "",
+        )
     }
 }
 

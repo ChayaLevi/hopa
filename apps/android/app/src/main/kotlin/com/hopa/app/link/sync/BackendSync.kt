@@ -16,6 +16,7 @@ import com.hopa.backend.sync.client.SyncKind
 import com.hopa.backend.sync.client.SyncTarget
 import com.hopa.contracts.chat.ChatMessage
 import com.hopa.contracts.chat.Conversation
+import com.hopa.contracts.json.HopaJson
 import com.hopa.stores.AppSettings
 import com.hopa.stores.ConversationStore
 import com.hopa.stores.SettingsRepository
@@ -34,7 +35,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
 /**
@@ -71,9 +75,6 @@ internal class BackendSync(
     @Volatile
     private var running = false
     private var pending: Job? = null
-
-    /** Titles in the store when the last pass finished; a difference is a local rename. */
-    private var syncedTitles: Map<String, String>? = null
 
     /** One pull-then-push pass; waits for a pass already in flight. */
     suspend fun syncNow(): SyncOutcome = withContext(Dispatchers.IO) {
@@ -151,8 +152,13 @@ internal class BackendSync(
 
         val startedAt = current.backendSyncSeq
         val cursor = PassCursor(startedAt)
-        val pendingTitles = pendingTitles(store.allWithDeleted().associate { it.id to it.title })
-        val target = StoreTarget(store, pendingTitles)
+        val storedTitles = settings.backendSyncedTitles()
+        val recordedTitles = decodeTitles(storedTitles)
+        val target = StoreTarget(store) { threadId, title ->
+            // A pulled title is already on the server; record it so the next
+            // pass does not echo it back.
+            recordedTitles[threadId] = title
+        }
         val baseUrl = BackendUrls.httpBase(current.backendUrl)
         val engine = SyncEngine(
             http = OwnOpsIgnored(http, current.backendDeviceId),
@@ -179,10 +185,11 @@ internal class BackendSync(
         if (cursor.read() != startedAt) {
             settings.setBackendSyncSeq(cursor.read())
         }
+        var persistedTitles = persistTitles(recordedTitles, storedTitles)
         publish(target.changed)
 
         val backlog = try {
-            backlog(current)
+            backlog(current, recordedTitles)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -200,34 +207,57 @@ internal class BackendSync(
                 return SyncOutcome.Failed("E_SYNC")
             }
             pushed = answer.accepted.count { !it.duplicate }
+            // Only an acknowledged op proves the server holds the title. A
+            // duplicate ack means it already did.
+            for (ack in answer.accepted) {
+                backlog.titles[ack.opId]?.let { pushedTitle ->
+                    recordedTitles[pushedTitle.threadId] = pushedTitle.title
+                }
+            }
+            persistedTitles = persistTitles(recordedTitles, persistedTitles)
         }
-        // Only a finished pass knows the server holds these titles.
-        syncedTitles = backlog.titles
         return SyncOutcome.Done(report.applied, pushed, backlog.skippedTurns)
     }
 
     /**
-     * Threads whose title differs from the one the last finished pass saw. A
-     * brand-new process has no baseline, so nothing is pending: a rename made
-     * while the app was closed cannot be told from a peer's.
+     * Writes the record only when it changed, so a quiet pass does not touch
+     * settings. A failed push leaves the pushed titles absent: the retry sends
+     * the same id and the server dedupes it.
      */
-    private fun pendingTitles(local: Map<String, String>): Set<String> {
-        val seen = syncedTitles ?: return emptySet()
-        return local.filter { (threadId, title) -> seen[threadId] != title }.keys
+    private suspend fun persistTitles(titles: Map<String, String>, persisted: String): String {
+        val encoded = encodeTitles(titles)
+        if (encoded != persisted) {
+            settings.setBackendSyncedTitles(encoded)
+        }
+        return encoded
     }
 
+    private fun decodeTitles(stored: String): MutableMap<String, String> {
+        if (stored.isBlank()) {
+            return mutableMapOf()
+        }
+        return runCatching {
+            HopaJson.element.parseToJsonElement(stored).jsonObject
+                .mapValues { (_, value) -> value.jsonPrimitive.content }
+                .toMutableMap()
+        }.getOrDefault(mutableMapOf())
+    }
+
+    private fun encodeTitles(titles: Map<String, String>): String =
+        JsonObject(titles.mapValues { (_, title) -> JsonPrimitive(title) }).toString()
+
     /**
-     * Sends the whole local set. Ids are deterministic, so the server dedupes a
-     * turn this phone received from a peer and a title it already holds.
+     * Sends the local set. A title travels only when it differs from the record
+     * a finished pass or a pull established; a message bumps `updatedAt` but not
+     * the title, so it cannot re-push a stale one.
      */
-    private suspend fun backlog(current: AppSettings): Backlog {
+    private suspend fun backlog(current: AppSettings, recordedTitles: Map<String, String>): Backlog {
         val device = current.backendDeviceId
         val turns = mutableListOf<SyncDraft>()
         val threads = mutableListOf<SyncDraft>()
-        val titles = mutableMapOf<String, String>()
+        val titlePushes = mutableMapOf<String, TitlePush>()
         var skippedTurns = 0
         for (thread in store.allWithDeleted()) {
-            titles[thread.id] = thread.title
             for (message in thread.messages) {
                 if (message.role !in ROLES || message.text.isBlank()) {
                     continue
@@ -254,35 +284,49 @@ internal class BackendSync(
                     clientAt = at,
                 )
             }
-            // A tombstone is keyed by its deletion time; a live title by its
-            // content, so a message cannot republish a stale one.
-            val opId = if (thread.deletedAt > 0L) {
-                SyncBacklog.tombstoneOpId(thread.id, thread.deletedAt, device)
-            } else {
-                SyncBacklog.titleOpId(thread.id, thread.title, device)
-            }
-            val payload = buildJsonObject {
-                if (thread.deletedAt == 0L) {
-                    put("title", thread.title)
+            if (thread.deletedAt > 0L) {
+                // Tombstones stay keyed by the deletion time and travel every
+                // pass; the server dedupes them.
+                val payload = buildJsonObject {
+                    put("deletedAt", thread.deletedAt)
+                    put("clientAt", thread.updatedAt)
                 }
-                put("deletedAt", thread.deletedAt)
-                put("clientAt", thread.updatedAt)
-            }
-            if (fits(payload)) {
-                threads += SyncDraft(
-                    opId = opId,
-                    kind = SyncKind.THREAD_UPSERT,
-                    threadId = thread.id,
-                    turnId = null,
-                    payload = payload,
-                    clientAt = thread.updatedAt,
-                )
+                if (fits(payload)) {
+                    threads += SyncDraft(
+                        opId = SyncBacklog.tombstoneOpId(thread.id, thread.deletedAt, device),
+                        kind = SyncKind.THREAD_UPSERT,
+                        threadId = thread.id,
+                        turnId = null,
+                        payload = payload,
+                        clientAt = thread.updatedAt,
+                    )
+                }
+            } else if (recordedTitles[thread.id] != thread.title) {
+                // Only a new or edited title travels; a message leaves the title
+                // record equal, so it cannot republish a stale one.
+                val payload = buildJsonObject {
+                    put("title", thread.title)
+                    put("deletedAt", 0)
+                    put("clientAt", thread.updatedAt)
+                }
+                if (fits(payload)) {
+                    val opId = SyncBacklog.titleOpId(thread.id, thread.updatedAt, device)
+                    threads += SyncDraft(
+                        opId = opId,
+                        kind = SyncKind.THREAD_UPSERT,
+                        threadId = thread.id,
+                        turnId = null,
+                        payload = payload,
+                        clientAt = thread.updatedAt,
+                    )
+                    titlePushes[opId] = TitlePush(thread.id, thread.title)
+                }
             }
         }
         return Backlog(
             drafts = threads + SyncBacklog.orderTurns(turns),
             skippedTurns = skippedTurns,
-            titles = titles,
+            titles = titlePushes,
         )
     }
 
@@ -309,8 +353,11 @@ internal class BackendSync(
     private class Backlog(
         val drafts: List<SyncDraft>,
         val skippedTurns: Int,
-        val titles: Map<String, String>,
+        /** Title pushes by op id, recorded once the server acks them. */
+        val titles: Map<String, TitlePush>,
     )
+
+    private class TitlePush(val threadId: String, val title: String)
 
     /** The cursor for one pass, persisted to settings only after it finishes. */
     private class PassCursor(initial: Long) : SyncCursor {
@@ -330,7 +377,7 @@ internal class BackendSync(
      */
     private class StoreTarget(
         private val store: ConversationStore,
-        private val pendingTitles: Set<String>,
+        private val onRemoteTitle: (threadId: String, title: String) -> Unit,
     ) : SyncTarget {
         private var rows: Map<String, Conversation>? = null
         private val changedIds = linkedSetOf<String>()
@@ -387,12 +434,9 @@ internal class BackendSync(
         ) {
             val existing = rows()[threadId]
             val gone = maxOf(existing?.deletedAt ?: 0, deletedAt) > 0
-            // Server seq order decides a title, except for a rename this phone
-            // has not pushed yet: that local title stays until our op is sent.
-            val localPending = threadId in pendingTitles
             // A tombstone is final: a later title must not resurrect the thread,
             // and a deleted thread never takes a title.
-            val nextTitle = if (gone || localPending) "" else title.orEmpty()
+            val nextTitle = if (gone) "" else title.orEmpty()
             store.adopt(
                 Conversation(
                     id = threadId,
@@ -411,9 +455,14 @@ internal class BackendSync(
                 archivedAt = existing?.archivedAt ?: 0,
             )
             remember(row)
+            if (!gone && title != null) {
+                // The pull already applied it; record it so the next pass does
+                // not treat the local title as an unsent edit.
+                onRemoteTitle(threadId, row.title)
+            }
             val changed = existing == null ||
                 row.deletedAt != existing.deletedAt ||
-                (!gone && !localPending && title != null && title != existing.title) ||
+                (!gone && title != null && title != existing.title) ||
                 clientAt > existing.updatedAt
             if (changed) {
                 changedIds += threadId

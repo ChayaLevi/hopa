@@ -4,7 +4,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class SyncBacklogTest {
@@ -47,38 +46,25 @@ class SyncBacklogTest {
     }
 
     @Test
-    fun `a title op id names the thread, a content hash and the device`() {
-        val id = SyncBacklog.titleOpId("c-1", "Groceries", "phone")
-
-        assertTrue(id.startsWith("c-1:title:"))
-        assertTrue(id.endsWith(":phone"))
-        val hash = id.removePrefix("c-1:title:").removeSuffix(":phone")
-        assertEquals(16, hash.length)
-        assertTrue(hash.all { it in "0123456789abcdef" }, "hash was $hash")
+    fun `a title op id names the thread, its revision and the device`() {
+        assertEquals("c-1:1733000000000:phone", SyncBacklog.titleOpId("c-1", 1733000000000, "phone"))
     }
 
     @Test
-    fun `the same title keeps the same id however the thread changes`() {
-        // A message bumps the thread's timestamp; the title op must not change.
-        assertEquals(
-            SyncBacklog.titleOpId("c-1", "Groceries", "phone"),
-            SyncBacklog.titleOpId("c-1", "Groceries", "phone"),
+    fun `a rename back to an earlier title gets a new id`() {
+        // A→B→A: the third edit has a newer revision, so the server cannot
+        // dedupe it against the first push.
+        assertNotEquals(
+            SyncBacklog.titleOpId("c-1", 1733000000000, "phone"),
+            SyncBacklog.titleOpId("c-1", 1733000000002, "phone"),
         )
     }
 
     @Test
-    fun `a rename produces a new id`() {
+    fun `two devices renaming in the same millisecond get different ids`() {
         assertNotEquals(
-            SyncBacklog.titleOpId("c-1", "Groceries", "phone"),
-            SyncBacklog.titleOpId("c-1", "Groceries 2", "phone"),
-        )
-    }
-
-    @Test
-    fun `two devices pushing the same title get different ids`() {
-        assertNotEquals(
-            SyncBacklog.titleOpId("c-1", "Groceries", "phone"),
-            SyncBacklog.titleOpId("c-1", "Groceries", "laptop"),
+            SyncBacklog.titleOpId("c-1", 1733000000000, "phone"),
+            SyncBacklog.titleOpId("c-1", 1733000000000, "laptop"),
         )
     }
 
