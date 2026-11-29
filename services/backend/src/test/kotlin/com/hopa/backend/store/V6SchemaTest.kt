@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Schema v6: the family board tables (ADR-0033). Every new table is household
+ * Schema v6: the board tables (ADR-0033). Every new table is household
  * scoped with RLS enabled and forced, so a connection with no tenant setting
  * sees nothing, as on every V1 table.
  */
@@ -97,7 +97,7 @@ class V6SchemaTest {
     }
 
     @Test
-    fun `scope is limited to family and parents`() {
+    fun `scope is limited to shared and private`() {
         val household = newHousehold()
         val device = newDevice()
         val member = UUID.randomUUID().toString()
@@ -110,7 +110,7 @@ class V6SchemaTest {
         }
         assertThrows<SQLException> {
             db.tenant(household) { connection ->
-                insertWrap(connection, household, "family", device)
+                insertWrap(connection, household, "shared", device)
             }
         }
     }
@@ -123,37 +123,18 @@ class V6SchemaTest {
         seedHousehold(db, household, device, member)
         val opId = UUID.randomUUID().toString()
         db.tenant(household) { connection ->
-            insertOp(connection, household, 1, "family", device, member, opId)
+            insertOp(connection, household, 1, "shared", device, member, opId)
         }
 
         assertThrows<SQLException> {
             db.tenant(household) { connection ->
-                insertOp(connection, household, 2, "family", device, member, opId)
+                insertOp(connection, household, 2, "shared", device, member, opId)
             }
         }
         assertThrows<SQLException> {
             db.tenant(household) { connection ->
-                insertOp(connection, household, 1, "family", device, member)
+                insertOp(connection, household, 1, "shared", device, member)
             }
-        }
-    }
-
-    @Test
-    fun `members gain a nullable family role limited to parent teen and child`() {
-        val household = newHousehold()
-        val member = UUID.randomUUID().toString()
-        seedHousehold(db, household, newDevice(), member)
-
-        val initial = db.tenant(household) { connection ->
-            connection.strings("select coalesce(family_role, 'null') from members")
-        }
-        for (role in listOf("parent", "teen", "child")) {
-            db.tenant(household) { connection -> setRole(connection, member, role) }
-        }
-
-        assertEquals(listOf("null"), initial)
-        assertThrows<SQLException> {
-            db.tenant(household) { connection -> setRole(connection, member, "owner") }
         }
     }
 
@@ -182,16 +163,16 @@ class V6SchemaTest {
             it.setString(1, household)
             it.executeUpdate()
         }
-        insertOp(connection, household, 1, "family", device, member)
+        insertOp(connection, household, 1, "shared", device, member)
         connection.prepareStatement(
             "insert into board_cursors(household_id, device_id, scope, last_seq) " +
-                "values (?::uuid, ?::uuid, 'family', 1)",
+                "values (?::uuid, ?::uuid, 'shared', 1)",
         ).use {
             it.setString(1, household)
             it.setString(2, device)
             it.executeUpdate()
         }
-        insertWrap(connection, household, "parents", device)
+        insertWrap(connection, household, "private", device)
     }
 
     private fun insertOp(
@@ -232,14 +213,6 @@ class V6SchemaTest {
             it.setString(3, device)
             it.setBytes(4, ByteArray(60) { 5 })
             it.setString(5, device)
-            it.executeUpdate()
-        }
-    }
-
-    private fun setRole(connection: Connection, member: String, role: String) {
-        connection.prepareStatement("update members set family_role = ? where id = ?::uuid").use {
-            it.setString(1, role)
-            it.setString(2, member)
             it.executeUpdate()
         }
     }

@@ -4,6 +4,8 @@ import com.hopa.backend.ServerConfig
 import com.hopa.backend.auth.DeviceIdentity
 import com.hopa.backend.board.BoardFrames.online
 import com.hopa.backend.board.BoardFrames.op
+import com.hopa.backend.board.BoardHouseholds.MEMBER
+import com.hopa.backend.board.BoardHouseholds.HOLDER
 import com.hopa.backend.harness.FakeDevice
 import com.hopa.backend.harness.FakeFcm
 import com.hopa.backend.harness.MapAuth
@@ -46,17 +48,17 @@ class BoardGatewayTest {
     private val store = PgBoardStore(db)
     private val devices = PgDevices(db)
 
-    /** Parent, parent, teen; both parents hold the parents key at epoch 1. */
+    /** Holder, holder, non-holder; both holders hold the private key at epoch 1. */
     private fun household(): List<DeviceIdentity> {
-        val family = BoardHouseholds.seed(listOf("parent", "parent", "teen"))
-        family.take(2).forEach { store.putWrap(it.householdId, BoardScopes.PARENTS, 1, it.deviceId, ByteArray(60), null) }
-        return family
+        val group = BoardHouseholds.seed(listOf(HOLDER, HOLDER, MEMBER))
+        group.take(2).forEach { store.putWrap(it.householdId, BoardScopes.PRIVATE, 1, it.deviceId, ByteArray(60), null) }
+        return group
     }
 
-    private fun config(family: List<DeviceIdentity>, push: PushPort = PushPort.None, traces: PgTraceStore? = null) =
+    private fun config(group: List<DeviceIdentity>, push: PushPort = PushPort.None, traces: PgTraceStore? = null) =
         ServerConfig(
             version = "0.1.0",
-            auth = MapAuth(family.associateBy { "tok-${it.deviceId}" }),
+            auth = MapAuth(group.associateBy { "tok-${it.deviceId}" }),
             devices = devices,
             boardStore = store,
             push = push,
@@ -70,90 +72,90 @@ class BoardGatewayTest {
 
     @Test
     fun `the sender gets an ack with a seq and the other device gets board changed`() = testApplication {
-        val (mom, dad) = household()
-        application { module(config(listOf(mom, dad))) }
+        val (ana, ben) = household()
+        application { module(config(listOf(ana, ben))) }
         val http = createClient { install(WebSockets) }
-        val momSocket = online(http, mom.deviceId)
-        val dadSocket = online(http, dad.deviceId)
+        val anaSocket = online(http, ana.deviceId)
+        val benSocket = online(http, ben.deviceId)
 
-        momSocket.send(op(BoardScopes.FAMILY))
-        val ack = momSocket.expect("board.op.ack")
-        assertEquals("family", ack.bodyString("scope"))
+        anaSocket.send(op(BoardScopes.SHARED))
+        val ack = anaSocket.expect("board.op.ack")
+        assertEquals("shared", ack.bodyString("scope"))
         assertEquals("1", ack.bodyString("seq"))
         assertEquals("false", ack.bodyString("duplicate"))
-        assertEquals(mom.deviceId, ack.to)
+        assertEquals(ana.deviceId, ack.to)
 
-        val changed = dadSocket.expect("board.changed")
-        assertEquals("family", changed.bodyString("scope"))
+        val changed = benSocket.expect("board.changed")
+        assertEquals("shared", changed.bodyString("scope"))
         assertEquals("1", changed.bodyString("seq"))
-        assertEquals(dad.deviceId, changed.to)
-        momSocket.expectNothing("board.changed")
+        assertEquals(ben.deviceId, changed.to)
+        anaSocket.expectNothing("board.changed")
     }
 
     @Test
-    fun `a parents op reaches the other parent, never the teen or the sender`() = testApplication {
-        val family = household()
-        val (mom, dad, teen) = family
-        application { module(config(family)) }
+    fun `a private op reaches the other holder, never a non-holder or the sender`() = testApplication {
+        val group = household()
+        val (ana, ben, cai) = group
+        application { module(config(group)) }
         val http = createClient { install(WebSockets) }
-        val momSocket = online(http, mom.deviceId)
-        val dadSocket = online(http, dad.deviceId)
-        val teenSocket = online(http, teen.deviceId)
+        val anaSocket = online(http, ana.deviceId)
+        val benSocket = online(http, ben.deviceId)
+        val caiSocket = online(http, cai.deviceId)
 
-        momSocket.send(op(BoardScopes.PARENTS))
-        assertEquals("1", momSocket.expect("board.op.ack").bodyString("seq"))
-        assertEquals("parents", dadSocket.expect("board.changed").bodyString("scope"))
-        teenSocket.expectNothing("board.changed")
-        momSocket.expectNothing("board.changed")
+        anaSocket.send(op(BoardScopes.PRIVATE))
+        assertEquals("1", anaSocket.expect("board.op.ack").bodyString("seq"))
+        assertEquals("private", benSocket.expect("board.changed").bodyString("scope"))
+        caiSocket.expectNothing("board.changed")
+        anaSocket.expectNothing("board.changed")
 
-        // The teen still hears about family ops, with the shared seq.
-        momSocket.send(op(BoardScopes.FAMILY))
-        momSocket.expect("board.op.ack")
-        assertEquals("2", teenSocket.expect("board.changed").bodyString("seq"))
+        // The non-holder still hears about group ops, with the shared seq.
+        anaSocket.send(op(BoardScopes.SHARED))
+        anaSocket.expect("board.op.ack")
+        assertEquals("2", caiSocket.expect("board.changed").bodyString("seq"))
     }
 
     @Test
-    fun `a teen device cannot append to parents`() = testApplication {
-        val family = household()
-        val teen = family[2]
-        application { module(config(family)) }
+    fun `a device without board private cannot append to private`() = testApplication {
+        val group = household()
+        val cai = group[2]
+        application { module(config(group)) }
         val http = createClient { install(WebSockets) }
-        val momSocket = online(http, family[0].deviceId)
-        val teenSocket = online(http, teen.deviceId)
+        val anaSocket = online(http, group[0].deviceId)
+        val caiSocket = online(http, cai.deviceId)
 
-        teenSocket.send(op(BoardScopes.PARENTS))
+        caiSocket.send(op(BoardScopes.PRIVATE))
 
-        assertEquals("E_SCOPE", teenSocket.expect("error").bodyString("code"))
-        momSocket.expectNothing("board.changed")
-        assertEquals(emptyMap<String, Long>(), store.head(teen.householdId))
+        assertEquals("E_SCOPE", caiSocket.expect("error").bodyString("code"))
+        anaSocket.expectNothing("board.changed")
+        assertEquals(emptyMap<String, Long>(), store.head(cai.householdId))
     }
 
     @Test
     fun `a duplicate is acked with the stored seq and tells nobody`() = testApplication {
-        val (mom, dad) = household()
-        application { module(config(listOf(mom, dad))) }
+        val (ana, ben) = household()
+        application { module(config(listOf(ana, ben))) }
         val http = createClient { install(WebSockets) }
-        val momSocket = online(http, mom.deviceId)
-        val dadSocket = online(http, dad.deviceId)
-        val first = op(BoardScopes.FAMILY)
+        val anaSocket = online(http, ana.deviceId)
+        val benSocket = online(http, ben.deviceId)
+        val first = op(BoardScopes.SHARED)
 
-        momSocket.send(first)
-        momSocket.expect("board.op.ack")
-        dadSocket.expect("board.changed")
-        momSocket.send(first)
+        anaSocket.send(first)
+        anaSocket.expect("board.op.ack")
+        benSocket.expect("board.changed")
+        anaSocket.send(first)
 
-        val again = momSocket.expect("board.op.ack")
+        val again = anaSocket.expect("board.op.ack")
         assertEquals("1", again.bodyString("seq"))
         assertEquals("true", again.bodyString("duplicate"))
-        dadSocket.expectNothing("board.changed")
+        benSocket.expectNothing("board.changed")
     }
 
     @Test
     fun `the board fixtures replay through the gateway`() = testApplication {
-        val (mom, dad) = household()
-        application { module(config(listOf(mom, dad))) }
+        val (ana, ben) = household()
+        application { module(config(listOf(ana, ben))) }
         val http = createClient { install(WebSockets) }
-        val momSocket = online(http, mom.deviceId)
+        val anaSocket = online(http, ana.deviceId)
         val raw = requireNotNull(javaClass.getResource("/fixtures/gateway-board.json")).readText()
         val cases = Json.parseToJsonElement(raw).jsonObject["cases"]!!.jsonArray.map { it.jsonObject }
         val seqByOp = mutableMapOf<String, String>()
@@ -164,10 +166,10 @@ class BoardGatewayTest {
             if (case["direction"]?.jsonPrimitive?.content == "server") continue
             val message = case["message"]!!.jsonObject.toString()
             val id = case["message"]!!.jsonObject["id"]!!.jsonPrimitive.content
-            momSocket.sendFixture(message)
+            anaSocket.sendFixture(message)
             replayed++
             if (case["ok"]!!.jsonPrimitive.boolean) {
-                val ack = momSocket.expect("board.op.ack")
+                val ack = anaSocket.expect("board.op.ack")
                 val seq = ack.bodyString("seq")!!
                 val earlier = seqByOp[id]
                 if (earlier != null) {
@@ -178,65 +180,65 @@ class BoardGatewayTest {
                     seqByOp[id] = seq
                 }
             } else {
-                val error = momSocket.expect("error")
+                val error = anaSocket.expect("error")
                 assertEquals(case["error"]!!.jsonPrimitive.content, error.bodyString("code"), name)
             }
         }
         assertTrue(replayed >= 8, "expected the device-sent board cases to be replayed")
-        assertEquals(mapOf("family" to 1L, "parents" to 2L), store.head(mom.householdId))
+        assertEquals(mapOf("shared" to 1L, "private" to 2L), store.head(ana.householdId))
     }
 
     @Test
     fun `server-authored board frames are refused from a device`() = testApplication {
-        val (mom, dad) = household()
-        application { module(config(listOf(mom, dad))) }
+        val (ana, ben) = household()
+        application { module(config(listOf(ana, ben))) }
         val http = createClient { install(WebSockets) }
-        val momSocket = online(http, mom.deviceId)
+        val anaSocket = online(http, ana.deviceId)
 
-        momSocket.send(
+        anaSocket.send(
             Envelope(
                 v = 1,
                 id = UUID.randomUUID().toString(),
                 type = "board.changed",
                 ts = 1,
-                to = dad.deviceId,
+                to = ben.deviceId,
                 body = buildJsonObject {
-                    put("scope", "family")
+                    put("scope", "shared")
                     put("seq", 9)
                 },
             ),
         )
 
-        assertEquals("E_UNSUPPORTED", momSocket.expect("error").bodyString("code"))
+        assertEquals("E_UNSUPPORTED", anaSocket.expect("error").bodyString("code"))
     }
 
     @Test
-    fun `an offline device that may read the scope gets a board wake, a teen does not`() = testApplication {
+    fun `an offline device that may read the scope gets a board wake, a non-holder does not`() = testApplication {
         FakeFcm().use { fcm ->
-            val family = household()
-            val (mom, dad, teen) = family
-            pushToken(dad, "fcm-dad")
-            pushToken(teen, "fcm-teen")
-            application { module(config(family, push = fcm.push())) }
+            val group = household()
+            val (ana, ben, cai) = group
+            pushToken(ben, "fcm-ben")
+            pushToken(cai, "fcm-non-holder")
+            application { module(config(group, push = fcm.push())) }
             val http = createClient { install(WebSockets) }
-            val momSocket = online(http, mom.deviceId)
+            val anaSocket = online(http, ana.deviceId)
 
-            momSocket.send(op(BoardScopes.PARENTS))
-            momSocket.expect("board.op.ack")
+            anaSocket.send(op(BoardScopes.PRIVATE))
+            anaSocket.expect("board.op.ack")
 
             assertEquals(1, fcm.requests.size)
-            assertTrue(fcm.requests.single().contains("\"fcm-dad\""))
+            assertTrue(fcm.requests.single().contains("\"fcm-ben\""))
             assertEquals(
-                mapOf("type" to "board.changed", "scope" to "parents", "seq" to "1"),
+                mapOf("type" to "board.changed", "scope" to "private", "seq" to "1"),
                 fcm.dataOf().single(),
             )
 
-            momSocket.send(op(BoardScopes.FAMILY))
-            momSocket.expect("board.op.ack")
-            // The family op wakes the teen; dad's wake is coalesced into the
-            // window his parents wake opened.
+            anaSocket.send(op(BoardScopes.SHARED))
+            anaSocket.expect("board.op.ack")
+            // The group op wakes the non-holder; ben's wake is coalesced into the
+            // window his private wake opened.
             assertEquals(2, fcm.requests.size)
-            assertTrue(fcm.requests.last().contains("\"fcm-teen\""))
+            assertTrue(fcm.requests.last().contains("\"fcm-non-holder\""))
         }
     }
 
@@ -244,16 +246,16 @@ class BoardGatewayTest {
     fun `a burst of board ops wakes once with the latest seq and leaves the task wakes alone`() = testApplication {
         FakeFcm().use { fcm ->
             val clock = AtomicLong(1_763_300_000_000)
-            val (mom, dad) = household()
-            pushToken(dad, "fcm-dad")
+            val (ana, ben) = household()
+            pushToken(ben, "fcm-ben")
             val push = fcm.push(clock = clock::get)
-            application { module(config(listOf(mom, dad), push = push)) }
+            application { module(config(listOf(ana, ben), push = push)) }
             val http = createClient { install(WebSockets) }
-            val momSocket = online(http, mom.deviceId)
+            val anaSocket = online(http, ana.deviceId)
 
             repeat(10) {
-                momSocket.send(op(BoardScopes.PARENTS))
-                momSocket.expect("board.op.ack")
+                anaSocket.send(op(BoardScopes.PRIVATE))
+                anaSocket.expect("board.op.ack")
             }
             assertEquals(listOf("1"), fcm.dataOf().map { it["seq"] })
 
@@ -263,17 +265,17 @@ class BoardGatewayTest {
 
             // The task-wake budget (six a minute) is untouched by the board burst.
             repeat(6) {
-                momSocket.send(
+                anaSocket.send(
                     Envelope(
                         v = 1,
                         id = UUID.randomUUID().toString(),
                         type = "task.create",
                         ts = 1,
-                        to = dad.deviceId,
+                        to = ben.deviceId,
                         body = buildJsonObject { put("goal", "g") },
                     ),
                 )
-                momSocket.expect("task.ack")
+                anaSocket.expect("task.ack")
             }
             assertEquals(6, fcm.dataOf().count { it.containsKey("taskId") })
         }
@@ -281,19 +283,19 @@ class BoardGatewayTest {
 
     @Test
     fun `one op shows its append and fan-out spans in its trace`() = testApplication {
-        val (mom, dad) = household()
+        val (ana, ben) = household()
         val traces = PgTraceStore(db)
-        application { module(config(listOf(mom, dad), traces = traces)) }
+        application { module(config(listOf(ana, ben), traces = traces)) }
         val http = createClient { install(WebSockets) }
-        val momSocket = online(http, mom.deviceId)
-        online(http, dad.deviceId)
+        val anaSocket = online(http, ana.deviceId)
+        online(http, ben.deviceId)
         val traceId = UUID.randomUUID().toString().replace("-", "")
 
-        momSocket.send(op(BoardScopes.FAMILY, trace = "00-$traceId-00f067aa0ba902b7-01"))
-        val ack = momSocket.expect("board.op.ack")
+        anaSocket.send(op(BoardScopes.SHARED, trace = "00-$traceId-00f067aa0ba902b7-01"))
+        val ack = anaSocket.expect("board.op.ack")
         assertEquals("00-$traceId-00f067aa0ba902b7-01", ack.trace)
 
-        val response = client.get("/v1/traces/$traceId") { header("Authorization", "Bearer tok-${mom.deviceId}") }
+        val response = client.get("/v1/traces/$traceId") { header("Authorization", "Bearer tok-${ana.deviceId}") }
         val operations = Json.parseToJsonElement(response.bodyAsText()).jsonObject["spans"]!!.jsonArray
             .map { it.jsonObject["operation"]!!.jsonPrimitive.content }
         assertTrue("board.append" in operations, "spans: $operations")

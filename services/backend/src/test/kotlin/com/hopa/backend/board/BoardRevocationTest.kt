@@ -4,45 +4,59 @@ import com.hopa.backend.ServerConfig
 import com.hopa.backend.auth.DeviceIdentity
 import com.hopa.backend.board.BoardFrames.online
 import com.hopa.backend.board.BoardFrames.op
+import com.hopa.backend.board.BoardHouseholds.MEMBER
+import com.hopa.backend.board.BoardHouseholds.MANAGER
+import com.hopa.backend.board.BoardHouseholds.HOLDER
 import com.hopa.backend.gateway.DeviceRegistry
 import com.hopa.backend.harness.MapAuth
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.bodyString
+import com.hopa.backend.members.MemberService
+import com.hopa.backend.members.PermissionOutcome
+import com.hopa.backend.members.Permissions
 import com.hopa.backend.module
 import com.hopa.backend.store.PgBoardStore
 import com.hopa.backend.store.PgDevices
+import com.hopa.backend.store.PgMemberStore
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.put
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 /**
- * Losing the parents scope (B4.4): a revoked device and a demoted parent lose
+ * Losing the private scope (B4.4, B5): a revoked device and a member who loses
+ * `board.private` lose
  * their wraps in the same transaction as the change, their sockets close, and
- * no `parents` op reaches them afterwards.
+ * no `private` op reaches them afterwards.
  */
 class BoardRevocationTest {
     private val db = PostgresHarness.appDatabase()
     private val store = PgBoardStore(db)
     private val devices = PgDevices(db)
+    private val members = PgMemberStore(db)
 
-    /** Mom, dad (both holding the parents key at epoch 1) and a teen. */
+    /** Ana (who manages the group) and Ben, both holding the private key at epoch 1, and Dan without board.private. */
     private fun household(): List<DeviceIdentity> {
-        val family = BoardHouseholds.seed(listOf("parent", "parent", "teen"))
-        family.take(2).forEach { store.putWrap(it.householdId, BoardScopes.PARENTS, 1, it.deviceId, ByteArray(60), it.deviceId) }
-        return family
+        val group = BoardHouseholds.seed(listOf(MANAGER, HOLDER, MEMBER))
+        group.take(2).forEach { store.putWrap(it.householdId, BoardScopes.PRIVATE, 1, it.deviceId, ByteArray(60), it.deviceId) }
+        return group
     }
 
-    private fun config(family: List<DeviceIdentity>) = ServerConfig(
+    private fun config(group: List<DeviceIdentity>) = ServerConfig(
         version = "0.1.0",
-        auth = MapAuth(family.associateBy { "tok-${it.deviceId}" }),
+        auth = MapAuth(group.associateBy { "tok-${it.deviceId}" }),
         devices = devices,
         boardStore = store,
+        members = members,
     )
 
     private fun wrapRows(device: DeviceIdentity): Int = db.tenant(device.householdId) { connection ->
@@ -57,70 +71,76 @@ class BoardRevocationTest {
 
     @Test
     fun `a revoked device loses its scope wraps with its device row and its socket`() = testApplication {
-        val family = household()
-        val (mom, dad) = family
-        application { module(config(family)) }
+        val group = household()
+        val (ana, ben) = group
+        application { module(config(group)) }
         val http = createClient { install(WebSockets) }
-        val momSocket = online(http, mom.deviceId)
-        val dadSocket = online(http, dad.deviceId)
+        val anaSocket = online(http, ana.deviceId)
+        val benSocket = online(http, ben.deviceId)
 
-        val revoked = client.delete("/v1/devices/${dad.deviceId}") { header("Authorization", "Bearer tok-${mom.deviceId}") }
+        val revoked = client.delete("/v1/devices/${ben.deviceId}") { header("Authorization", "Bearer tok-${ana.deviceId}") }
 
         assertEquals(HttpStatusCode.NoContent, revoked.status)
-        dadSocket.awaitClosed(5_000)
-        assertEquals(0, wrapRows(dad))
-        assertNull(store.heldEpoch(dad.householdId, dad.deviceId, BoardScopes.PARENTS))
-        assertEquals(1, store.heldEpoch(mom.householdId, mom.deviceId, BoardScopes.PARENTS), "mom keeps the key")
+        benSocket.awaitClosed(5_000)
+        assertEquals(0, wrapRows(ben))
+        assertNull(store.heldEpoch(ben.householdId, ben.deviceId, BoardScopes.PRIVATE))
+        assertEquals(1, store.heldEpoch(ana.householdId, ana.deviceId, BoardScopes.PRIVATE), "ana keeps the key")
 
-        momSocket.send(op(BoardScopes.PARENTS))
-        momSocket.expect("board.op.ack")
-        // The test token map still knows dad: the scope rule alone must refuse him.
-        val pulled = client.get("/v1/board/ops?scope=parents") { header("Authorization", "Bearer tok-${dad.deviceId}") }
+        anaSocket.send(op(BoardScopes.PRIVATE))
+        anaSocket.expect("board.op.ack")
+        // The test token map still knows ben: the scope rule alone must refuse him.
+        val pulled = client.get("/v1/board/ops?scope=private") { header("Authorization", "Bearer tok-${ben.deviceId}") }
         assertEquals(HttpStatusCode.Forbidden, pulled.status)
     }
 
     @Test
-    fun `a parent who stops being a parent loses the key on every device, and hears no parents op`() = testApplication {
-        val family = household()
-        val (mom, dad) = family
-        val config = config(family)
-        application { module(config) }
+    fun `a member who loses board private loses the key on every device, and hears no private op`() = testApplication {
+        val group = household()
+        val (ana, ben) = group
+        application { module(config(group)) }
         val http = createClient { install(WebSockets) }
-        val momSocket = online(http, mom.deviceId)
-        val dadSocket = online(http, dad.deviceId)
-        val roles = FamilyRoles(store, config.registry)
+        val anaSocket = online(http, ana.deviceId)
+        val benSocket = online(http, ben.deviceId)
 
-        val demoted = roles.setFamilyRole(dad.householdId, dad.memberId, "teen")
+        val changed = client.put("/v1/members/${ben.memberId}/permissions") {
+            header("Authorization", "Bearer tok-${ana.deviceId}")
+            contentType(ContentType.Application.Json)
+            setBody("""{"permissions":[]}""")
+        }
 
-        assertEquals(listOf(dad.deviceId), demoted)
-        assertEquals(0, wrapRows(dad))
-        dadSocket.awaitClosed(5_000)
+        assertEquals(HttpStatusCode.OK, changed.status)
+        assertEquals(0, wrapRows(ben))
+        benSocket.awaitClosed(5_000)
 
-        // Not a revocation: the device reconnects at once, with family rights only.
-        val dadAgain = online(http, dad.deviceId)
-        momSocket.send(op(BoardScopes.PARENTS))
-        momSocket.expect("board.op.ack")
-        dadAgain.expectNothing("board.changed", withinMs = 1_000)
-        momSocket.send(op(BoardScopes.FAMILY))
-        momSocket.expect("board.op.ack")
-        assertEquals("family", dadAgain.expect("board.changed").bodyString("scope"))
+        // Not a revocation: the device reconnects at once, with group rights only.
+        val benAgain = online(http, ben.deviceId)
+        anaSocket.send(op(BoardScopes.PRIVATE))
+        anaSocket.expect("board.op.ack")
+        benAgain.expectNothing("board.changed", withinMs = 1_000)
+        anaSocket.send(op(BoardScopes.SHARED))
+        anaSocket.expect("board.op.ack")
+        assertEquals("shared", benAgain.expect("board.changed").bodyString("scope"))
 
-        val pulled = client.get("/v1/board/ops?scope=parents") { header("Authorization", "Bearer tok-${dad.deviceId}") }
+        val pulled = client.get("/v1/board/ops?scope=private") { header("Authorization", "Bearer tok-${ben.deviceId}") }
         assertEquals(HttpStatusCode.Forbidden, pulled.status)
-        val outcome = store.writeWrap(dad.householdId, WrapRequest(BoardScopes.PARENTS, mom.deviceId, dad.deviceId, 1, ByteArray(60)))
-        assertEquals("E_SCOPE", (outcome as WrapOutcome.Refused).error.code, "no new wrap for a teen")
+        val outcome = store.writeWrap(ben.householdId, WrapRequest(BoardScopes.PRIVATE, ana.deviceId, ben.deviceId, 1, ByteArray(60)))
+        assertEquals("E_SCOPE", (outcome as WrapOutcome.Refused).error.code, "no new wrap without board.private")
     }
 
     @Test
-    fun `a role change that keeps or grants parent closes nothing`() {
-        val family = household()
-        val (mom, _, teen) = family
-        val registry = DeviceRegistry()
-        val roles = FamilyRoles(store, registry)
+    fun `a change that keeps or grants board private closes nothing`() {
+        val group = household()
+        val (ana, _, dan) = group
+        val service = MemberService(members, DeviceRegistry())
 
-        assertEquals(emptyList<String>(), roles.setFamilyRole(mom.householdId, mom.memberId, "parent"))
-        assertEquals(emptyList<String>(), roles.setFamilyRole(teen.householdId, teen.memberId, "parent"))
-        assertEquals(emptyList<String>(), roles.setFamilyRole(teen.householdId, "00000000-0000-0000-0000-000000000000", null))
-        assertEquals(1, wrapRows(mom))
+        val kept = service.change(ana, ana.memberId, Permissions.FOUNDER.toList())
+        val granted = service.change(ana, dan.memberId, listOf(Permissions.BOARD_PRIVATE))
+        val absent = service.change(ana, "00000000-0000-0000-0000-000000000000", emptyList())
+
+        assertEquals(emptyList<String>(), (kept as PermissionOutcome.Changed).lostPrivate)
+        assertEquals(emptyList<String>(), (granted as PermissionOutcome.Changed).lostPrivate)
+        assertEquals("E_TENANT", (absent as PermissionOutcome.Refused).error.code)
+        assertEquals(1, wrapRows(ana))
+        assertEquals(0, wrapRows(dan), "the permission alone hands out no key: a holder wraps it")
     }
 }

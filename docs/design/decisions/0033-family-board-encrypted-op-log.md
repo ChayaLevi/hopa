@@ -1,7 +1,8 @@
 # ADR-0033 - Family board: an encrypted op log with scope keys
 
 - Status: proposed
-- Date: 2026-11-25
+- Date: 2026-11-25; amended 2026-11-26 (permissions instead of family roles,
+  "Amendment 1") and 2026-11-29 (group-neutral scope names, "Amendment 2")
 - Owners: Chaya (family board); review: Amir (lane A)
 - Relates to: ADR-0016 (each client owns its loop), ADR-0018 (share the data,
   not the loop), ADR-0022 (backend language and shape), ADR-0026 (household
@@ -103,9 +104,8 @@ order reach the same state hash, and a teen device that replays only the
 12. **A separate board log.** The board uses its own tables (`board_heads`,
     `board_ops`, `board_cursors`), not a shared log with lane B's sync v0. Names
     and shape follow sync v0 where they can (`*_cursors`, ciphertext plus
-    metadata columns). Family roles are a nullable `members.family_role`
-    (`parent`, `teen`, `child`), set only by the test harness until lane B's
-    roles land; this work adds no members or roles write API.
+    metadata columns). Who counts as a parent is decided by a permission, not
+    a family role (Amendment 1).
 
 ### What the server sees
 
@@ -143,11 +143,11 @@ later gone (all parent devices revoked), a new bootstrap creates epoch + 1. The
 old `parents` ops then stay unreadable; the API says so and the client must show
 it.
 
-### Revocation and role change
+### Revocation and permission change
 
 Revoking a device deletes its scope wraps in the same transaction as its device
 row, next to ADR-0026's household wrap and token family, and its socket is
-closed. A member whose family role stops being `parent` loses the `parents`
+closed. A member who loses `board.private` (Amendment 1) loses the `parents`
 wraps of all their devices in one transaction, and their sockets are closed.
 From then on the server gives them no `parents` op and no new wrap.
 
@@ -184,7 +184,7 @@ coalesce to the latest seq per device.
 - **No key rotation.** The parents key never changes in v1, so a device that
   once held it can read any `parents` ciphertext it obtains later. The server
   stops serving such a device, which is the only barrier.
-- **A demoted parent keeps what they already pulled.** Ops and the key already
+- **A member who loses `board.private` keeps what they already pulled.** Ops and the key already
   on their devices are outside the server's reach. Rotation through
   `key_epoch` is the later fix.
 - **Metadata leaks** as listed under "What the server sees".
@@ -207,3 +207,51 @@ coalesce to the latest seq per device.
 - **A device-level row-level security policy for `parents`.** Not chosen: it
   needs a per-device setting in `Database`; the scope rule in the board service,
   with tests on every route, is enough for v1.
+
+## Amendment 1 (2026-11-26): permissions instead of family roles
+
+The team wants a household to be a **group** (a family is one kind; `households`
+will be renamed later), where some members have rights others do not. So the
+server stores no role: what a member may do is a **permission**, and what a
+client calls the members on screen is the client's business.
+
+- `member_permissions (household_id, member_id, permission)` (V7) holds a set of
+  permissions per member, with RLS enabled and forced like every tenant table.
+  Two exist:
+  - `board.private`: read and write the private scope and hold its key.
+  - `group.manage`: change the members' permissions.
+- The member who creates a household gets both, in the transaction that creates
+  it (sign-up and pairing a new household). A member who joins gets none until a
+  manager grants them.
+- `GET /v1/members` lists the group's members with their permissions;
+  `PUT /v1/members/{id}/permissions` sets them, only for a caller holding
+  `group.manage`, and never leaves a group without a manager.
+- Every rule above that says "parent" means "holds `board.private`": only such a
+  device bootstraps, hands out or receives the private-scope key.
+- Losing `board.private` drops the member's private-scope wraps under the same
+  advisory lock as wrap writes, so a wrap racing the change is either written
+  first and dropped, or refused.
+- V7 replaces V6's `members.family_role`: a `parent` becomes a `board.private`
+  holder, each household's first owner gets both permissions, and the column is
+  dropped. `teen` is gone: there is "with the private scope" and "without it";
+  a small child without a phone is a member with no account.
+- `members.role` (`owner`/`member`) is unchanged.
+
+## Amendment 2 (2026-11-29): group-neutral scope names
+
+The server keeps no family words, so the two scopes are renamed on the wire, in
+the routes and in the tables (V8):
+
+| Before | Now | Who reads and writes it |
+|---|---|---|
+| `family` | `shared` | every member of the group (household key) |
+| `parents` | `private` | members holding `board.private` (private-scope key) |
+
+- Everywhere above, read `family` as `shared`, `parents` as `private`, "parents
+  key" as "private-scope key" and "parent device" as "a device of a member holding
+  `board.private`". `GET|POST /v1/scope-keys/private` replaces `.../parents`.
+- The scope name is part of each op's AAD (D13), so ops written under an old name
+  open only with that name. No client wrote board ops in production before V8, so
+  V8 renames the rows and the check constraints in place.
+- Clients may still show the scopes and members with family words; that is
+  presentation, not protocol.

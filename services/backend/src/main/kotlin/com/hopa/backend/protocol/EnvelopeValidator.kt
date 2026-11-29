@@ -32,7 +32,7 @@ object EnvelopeValidator {
         "diag.ping",
         "diag.state",
         "diag.reset",
-        // The family board (ADR-0033): a device appends an encrypted op; the
+        // The board (ADR-0033): a device appends an encrypted op; the
         // server acks it and tells the other devices that may read the scope.
         "board.op",
         "board.op.ack",
@@ -83,7 +83,7 @@ object EnvelopeValidator {
     /** 44 KiB raw, so a `board.op` frame stays under [MAX_FRAME_BYTES] after base64. */
     const val MAX_BOARD_CIPHERTEXT_BYTES = 44 * 1024
 
-    val BOARD_SCOPES: Set<String> = setOf("family", "parents")
+    val BOARD_SCOPES: Set<String> = setOf("shared", "private")
 
     /**
      * The plaintext shape of a `board.op` body: a known scope, a base64 `ct`
