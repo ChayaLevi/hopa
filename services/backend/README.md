@@ -17,7 +17,7 @@ tasks.
 | Accounts | `accounts` table (phone unique, argon2id), sign-up → household-of-one in one transaction, uniform `E_AUTH` |
 | Admin console | server-rendered pages under `/console` (sign-in, health, household & device lookup, diag sender), never conversation contents |
 | Diag tasks | `diag.ping` / `diag.state` / `diag.reset` — the only plaintext bodies, admin-only, audit-logged |
-| Family board | `board.op` / `board.op.ack` / `board.changed` on the gateway, `/v1/board/*` and `/v1/scope-keys/{scope}`: an encrypted op log per household with a `family` and a `parents` scope ([ADR-0033](../../docs/design/decisions/0033-family-board-encrypted-op-log.md), [how it is served](../../docs/design/architecture/family-board.md)) |
+| Family board | `board.op` / `board.op.ack` / `board.changed` on the gateway, `/v1/board/*` and `/v1/scope-keys/{scope}`: an encrypted op log per household with a `shared` and a `private` scope ([ADR-0033](../../docs/design/decisions/0033-family-board-encrypted-op-log.md), [how it is served](../../docs/design/architecture/family-board.md)) |
 | Health | `GET /v1/health` → `{ok, version, db, queueDepth?}`; `GET /v1/version` → `{version, protocol}` |
 
 ## What it explicitly does not store
@@ -28,8 +28,8 @@ tasks.
   content-blind by construction.
 - **Family board content.** Board ops are stored as ciphertext only
   (`board_ops.body`), sealed on the devices with the household key or the
-  parents key; the parents key is stored only as `scope_key_wraps` rows wrapped
-  to each parent device. The server sees the routing metadata (scope, seq, key
+  private-scope key; that key is stored only as `scope_key_wraps` rows wrapped
+  to each device of a `board.private` holder. The server sees the routing metadata (scope, seq, key
   epoch, author, time, size), never an op.
 - **Plaintext task bodies.** Every task body is encrypted (`{"sealed": …}`).
   The only plaintext bodies are the three admin-authored `diag.*` envelopes,
@@ -60,7 +60,9 @@ fails the health check instead of serving half a schema.
 | `V3__pending_wrap.sql` | `pending_pairings.wrapped_key` |
 | `V4__voucher_key.sql` | `pending_pairings.voucher_device_id` |
 | `V5__task_needs_approval.sql` | the `needs_approval` task state |
-| `V6__family_board.sql` | board_heads, board_ops, board_cursors, scope_key_wraps (RLS `FORCE`); `members.family_role` |
+| `V6__family_board.sql` | board_heads, board_ops, board_cursors, scope_key_wraps (RLS `FORCE`); `members.family_role` (replaced in V7) |
+| `V7__member_permissions.sql` | member_permissions (RLS `FORCE`): `board.private`, `group.manage`; backfills V6's role and the founders, drops `members.family_role` |
+| `V8__board_scope_names.sql` | board scopes renamed `family` → `shared`, `parents` → `private` (rows and checks) |
 
 The four `hopa_admin`-owned `SECURITY DEFINER` lookup functions live in a separate
 optional location, `db/admin/V5__admin_lookups.sql`, applied only when
@@ -109,10 +111,11 @@ Package `com.hopa.backend`:
 | `pairing` | pending sessions, vouch, claim, token issuance and rotation, device list/revoke |
 | `gateway` | the WebSocket gateway and the live `DeviceRegistry` |
 | `tasks` | task store/router and the server-authored `diag.*` path |
-| `board` | the family board: store, service (scope rule), gateway fan-out and wakes, `/v1/board/*` and scope-key routes, wrap rules, family role changes |
+| `board` | the family board: store, service (scope rule), gateway fan-out and wakes, `/v1/board/*` and scope-key routes, wrap rules |
+| `members` | the group's members and permissions: `/v1/members` routes, permission rules, founder grant |
 | `push` | FCM sender and the guarded push port |
 | `trace` | trace span store, recorder and query routes |
-| `store` | the `Database` pool, Flyway, probes, device and task persistence |
+| `store` | the `Database` pool, Flyway, probes, device, task, board and member persistence |
 | `http` | health/version routes, rate limiter, request bodies, error envelope |
 | `protocol` | envelope types, validator and the gateway codec |
 
@@ -138,7 +141,7 @@ into).
 
 - **Board smoke run.** `apps\android\gradlew.bat -p services/backend boardSmoke
   --args="--url https://<host> --token <device access token> --ops 100"` appends
-  N random `family` ops over the gateway, pulls them back and prints p50/p95. The
+  N random `shared` ops over the gateway, pulls them back and prints p50/p95. The
   ops stay in that household's board and no device can decrypt them: use a test
   household.
 - **Board wakes are process-local too.** The coalescing window and the board

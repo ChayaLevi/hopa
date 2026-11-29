@@ -42,7 +42,7 @@ internal class BoardCursorRequest(val scope: String, val seq: Long)
 /**
  * The board's pull side (ADR-0033): ops after a seq, the head of every scope
  * the device may read, and the device's cursor. Every route answers `E_SCOPE`
- * (403) for `parents` unless the device holds the current parents key.
+ * (403) for `private` unless the device holds the current private-scope key.
  */
 fun Application.boardRoutes(config: ServerConfig, service: BoardService = BoardService(config.boardStore)) {
     routing {

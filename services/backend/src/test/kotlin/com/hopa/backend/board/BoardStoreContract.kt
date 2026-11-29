@@ -26,7 +26,7 @@ abstract class BoardStoreContract {
 
     private fun op(
         device: DeviceIdentity,
-        scope: String = BoardScopes.FAMILY,
+        scope: String = BoardScopes.SHARED,
         opId: String = UUID.randomUUID().toString(),
         body: ByteArray = ByteArray(40) { 7 },
         keyEpoch: Int = 0,
@@ -58,7 +58,7 @@ abstract class BoardStoreContract {
             devices.mapIndexed { index, device ->
                 {
                     repeat(50) { n ->
-                        val scope = if ((index + n) % 3 == 0) BoardScopes.PARENTS else BoardScopes.FAMILY
+                        val scope = if ((index + n) % 3 == 0) BoardScopes.PRIVATE else BoardScopes.SHARED
                         val outcome = store.append(household, op(device, scope))
                         seqs += (outcome as AppendOutcome.Stored).seq
                     }
@@ -67,8 +67,8 @@ abstract class BoardStoreContract {
         )
 
         assertEquals((1L..200L).toList(), seqs.sorted())
-        val stored = store.opsAfter(household, BoardScopes.FAMILY, 0, 500) +
-            store.opsAfter(household, BoardScopes.PARENTS, 0, 500)
+        val stored = store.opsAfter(household, BoardScopes.SHARED, 0, 500) +
+            store.opsAfter(household, BoardScopes.PRIVATE, 0, 500)
         assertEquals((1L..200L).toList(), stored.map { it.seq }.sorted())
     }
 
@@ -96,7 +96,7 @@ abstract class BoardStoreContract {
 
         assertEquals(AppendOutcome.Stored(2, duplicate = false), stored)
         assertEquals(AppendOutcome.Stored(2, duplicate = true), again)
-        assertEquals(2, store.opsAfter(household, BoardScopes.FAMILY, 0, 500).size)
+        assertEquals(2, store.opsAfter(household, BoardScopes.SHARED, 0, 500).size)
         // A duplicate burns no seq.
         assertEquals(AppendOutcome.Stored(3, duplicate = false), store.append(household, op(device)))
     }
@@ -111,7 +111,7 @@ abstract class BoardStoreContract {
         val replay = reopened().append(household, sent)
 
         assertEquals(AppendOutcome.Stored(1, duplicate = true), replay)
-        assertEquals(1, reopened().opsAfter(household, BoardScopes.FAMILY, 0, 500).size)
+        assertEquals(1, reopened().opsAfter(household, BoardScopes.SHARED, 0, 500).size)
     }
 
     @Test
@@ -122,12 +122,12 @@ abstract class BoardStoreContract {
         store.append(household, sent)
 
         val otherBody = store.append(household, op(device, opId = sent.opId, body = ByteArray(40) { 8 }))
-        val otherScope = store.append(household, op(device, scope = BoardScopes.PARENTS, opId = sent.opId))
+        val otherScope = store.append(household, op(device, scope = BoardScopes.PRIVATE, opId = sent.opId))
 
         assertEquals(AppendOutcome.Conflict, otherBody)
         assertEquals(AppendOutcome.Conflict, otherScope)
-        assertEquals(1, store.opsAfter(household, BoardScopes.FAMILY, 0, 500).size)
-        assertEquals(0, store.opsAfter(household, BoardScopes.PARENTS, 0, 500).size)
+        assertEquals(1, store.opsAfter(household, BoardScopes.SHARED, 0, 500).size)
+        assertEquals(0, store.opsAfter(household, BoardScopes.PRIVATE, 0, 500).size)
         assertEquals(AppendOutcome.Stored(2, duplicate = false), store.append(household, op(device)))
     }
 
@@ -149,10 +149,10 @@ abstract class BoardStoreContract {
     @Test
     fun `an op keeps its attested actor epoch and ciphertext`() {
         val device = household(1).single()
-        val sent = op(device, scope = BoardScopes.PARENTS, keyEpoch = 3, body = ByteArray(64) { it.toByte() })
+        val sent = op(device, scope = BoardScopes.PRIVATE, keyEpoch = 3, body = ByteArray(64) { it.toByte() })
         store.append(device.householdId, sent)
 
-        val read = store.opsAfter(device.householdId, BoardScopes.PARENTS, 0, 10).single()
+        val read = store.opsAfter(device.householdId, BoardScopes.PRIVATE, 0, 10).single()
 
         assertEquals(1L, read.seq)
         assertEquals(sent.opId, read.opId)
@@ -167,13 +167,13 @@ abstract class BoardStoreContract {
         val device = household(1).single()
         val household = device.householdId
         repeat(10) { n ->
-            store.append(household, op(device, if (n % 2 == 0) BoardScopes.FAMILY else BoardScopes.PARENTS))
+            store.append(household, op(device, if (n % 2 == 0) BoardScopes.SHARED else BoardScopes.PRIVATE))
         }
 
-        val family = store.opsAfter(household, BoardScopes.FAMILY, 3, 2)
+        val group = store.opsAfter(household, BoardScopes.SHARED, 3, 2)
 
-        assertEquals(listOf(5L, 7L), family.map { it.seq })
-        assertEquals(mapOf(BoardScopes.FAMILY to 9L, BoardScopes.PARENTS to 10L), store.head(household))
+        assertEquals(listOf(5L, 7L), group.map { it.seq })
+        assertEquals(mapOf(BoardScopes.SHARED to 9L, BoardScopes.PRIVATE to 10L), store.head(household))
         assertEquals(emptyMap<String, Long>(), store.head(household(1).single().householdId))
     }
 
@@ -182,32 +182,32 @@ abstract class BoardStoreContract {
         val (first, second) = household(2)
         val household = first.householdId
 
-        store.putCursor(household, first.deviceId, BoardScopes.FAMILY, 4)
-        store.putCursor(household, first.deviceId, BoardScopes.FAMILY, 9)
-        store.putCursor(household, first.deviceId, BoardScopes.PARENTS, 2)
-        store.putCursor(household, second.deviceId, BoardScopes.FAMILY, 1)
+        store.putCursor(household, first.deviceId, BoardScopes.SHARED, 4)
+        store.putCursor(household, first.deviceId, BoardScopes.SHARED, 9)
+        store.putCursor(household, first.deviceId, BoardScopes.PRIVATE, 2)
+        store.putCursor(household, second.deviceId, BoardScopes.SHARED, 1)
 
         assertEquals(
-            mapOf(BoardScopes.FAMILY to 9L, BoardScopes.PARENTS to 2L),
+            mapOf(BoardScopes.SHARED to 9L, BoardScopes.PRIVATE to 2L),
             store.cursors(household, first.deviceId),
         )
-        assertEquals(mapOf(BoardScopes.FAMILY to 1L), store.cursors(household, second.deviceId))
+        assertEquals(mapOf(BoardScopes.SHARED to 1L), store.cursors(household, second.deviceId))
     }
 
     @Test
     fun `a device holds a scope only at the current epoch`() {
-        val (parent, other, teen) = household(3)
-        val household = parent.householdId
-        assertNull(store.heldEpoch(household, parent.deviceId, BoardScopes.PARENTS))
+        val (holder, other, cai) = household(3)
+        val household = holder.householdId
+        assertNull(store.heldEpoch(household, holder.deviceId, BoardScopes.PRIVATE))
 
-        store.putWrap(household, BoardScopes.PARENTS, 0, parent.deviceId, ByteArray(60), null)
-        store.putWrap(household, BoardScopes.PARENTS, 0, other.deviceId, ByteArray(60), parent.deviceId)
-        assertEquals(0, store.heldEpoch(household, parent.deviceId, BoardScopes.PARENTS))
-        assertEquals(0, store.heldEpoch(household, other.deviceId, BoardScopes.PARENTS))
-        assertNull(store.heldEpoch(household, teen.deviceId, BoardScopes.PARENTS))
+        store.putWrap(household, BoardScopes.PRIVATE, 0, holder.deviceId, ByteArray(60), null)
+        store.putWrap(household, BoardScopes.PRIVATE, 0, other.deviceId, ByteArray(60), holder.deviceId)
+        assertEquals(0, store.heldEpoch(household, holder.deviceId, BoardScopes.PRIVATE))
+        assertEquals(0, store.heldEpoch(household, other.deviceId, BoardScopes.PRIVATE))
+        assertNull(store.heldEpoch(household, cai.deviceId, BoardScopes.PRIVATE))
 
-        store.putWrap(household, BoardScopes.PARENTS, 1, other.deviceId, ByteArray(60), null)
-        assertNull(store.heldEpoch(household, parent.deviceId, BoardScopes.PARENTS))
-        assertEquals(1, store.heldEpoch(household, other.deviceId, BoardScopes.PARENTS))
+        store.putWrap(household, BoardScopes.PRIVATE, 1, other.deviceId, ByteArray(60), null)
+        assertNull(store.heldEpoch(household, holder.deviceId, BoardScopes.PRIVATE))
+        assertEquals(1, store.heldEpoch(household, other.deviceId, BoardScopes.PRIVATE))
     }
 }

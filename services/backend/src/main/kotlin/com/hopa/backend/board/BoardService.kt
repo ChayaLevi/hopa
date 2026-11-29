@@ -7,14 +7,14 @@ import java.util.UUID
 /**
  * The board's rules on top of [BoardStore] (ADR-0033).
  *
- * The scope rule lives here, not in RLS: a device reads or writes `parents`
- * only while it holds a `scope_key_wraps` row for `parents` at the current
- * epoch; otherwise the call is `E_SCOPE`. `family` is open to every device of
+ * The scope rule lives here, not in RLS: a device reads or writes `private`
+ * only while it holds a `scope_key_wraps` row for `private` at the current
+ * epoch; otherwise the call is `E_SCOPE`. `shared` is open to every device of
  * the household. The caller's household, device and member always come from
  * [DeviceIdentity], never from the request.
  *
- * Key epochs: the household key has no epochs in v1, so a `family` op carries
- * epoch 0; a `parents` op carries the current parents epoch, the one the
+ * Key epochs: the household key has no epochs in v1, so a `shared` op carries
+ * epoch 0; a `private` op carries the current private-scope epoch, the one the
  * device holds.
  */
 class BoardService(
@@ -34,11 +34,11 @@ class BoardService(
         if (ciphertext.size < MIN_CIPHERTEXT_BYTES) return schema("ciphertext is shorter than IV and tag")
         if (ciphertext.size > maxCiphertextBytes) return schema("ciphertext is larger than $maxCiphertextBytes bytes")
         val expectedEpoch = when (scope) {
-            BoardScopes.FAMILY -> FAMILY_EPOCH
+            BoardScopes.SHARED -> SHARED_EPOCH
             else -> store.heldEpoch(caller.householdId, caller.deviceId, scope) ?: return refused(scope)
         }
         if (keyEpoch != expectedEpoch) {
-            return if (scope == BoardScopes.FAMILY) schema("family ops use key epoch $FAMILY_EPOCH") else refused(scope)
+            return if (scope == BoardScopes.SHARED) schema("shared ops use key epoch $SHARED_EPOCH") else refused(scope)
         }
         val op = NewBoardOp(opId, scope, caller.deviceId, caller.memberId, keyEpoch, ciphertext)
         return when (val outcome = store.append(caller.householdId, op)) {
@@ -78,8 +78,8 @@ class BoardService(
 
     /** True when [caller] may read and write [scope] now. */
     fun mayRead(caller: DeviceIdentity, scope: String): Boolean = when (scope) {
-        BoardScopes.FAMILY -> true
-        BoardScopes.PARENTS -> store.heldEpoch(caller.householdId, caller.deviceId, scope) != null
+        BoardScopes.SHARED -> true
+        BoardScopes.PRIVATE -> store.heldEpoch(caller.householdId, caller.deviceId, scope) != null
         else -> false
     }
 
@@ -103,6 +103,6 @@ class BoardService(
 
         const val MAX_PAGE = 500
 
-        const val FAMILY_EPOCH = 0
+        const val SHARED_EPOCH = 0
     }
 }

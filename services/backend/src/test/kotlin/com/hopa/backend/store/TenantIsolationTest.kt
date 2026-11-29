@@ -211,7 +211,7 @@ class TenantIsolationTest {
             """
             insert into board_ops(household_id, seq, scope, op_id, from_device, member_id,
                                   key_epoch, body, body_hash, size)
-            values (?::uuid, 1, 'family', gen_random_uuid(), ?::uuid, ?::uuid, 0, ?, ?, 3)
+            values (?::uuid, 1, 'shared', gen_random_uuid(), ?::uuid, ?::uuid, 0, ?, ?, 3)
             """.trimIndent(),
         ).use {
             it.setString(1, household)
@@ -223,7 +223,7 @@ class TenantIsolationTest {
         }
         connection.prepareStatement(
             "insert into board_cursors(household_id, device_id, scope, last_seq) " +
-                "values (?::uuid, ?::uuid, 'family', 1)",
+                "values (?::uuid, ?::uuid, 'shared', 1)",
         ).use {
             it.setString(1, household)
             it.setString(2, device)
@@ -231,7 +231,7 @@ class TenantIsolationTest {
         }
         connection.prepareStatement(
             "insert into scope_key_wraps(household_id, scope, key_epoch, device_id, wrapped_key) " +
-                "values (?::uuid, 'parents', 0, ?::uuid, ?)",
+                "values (?::uuid, 'private', 0, ?::uuid, ?)",
         ).use {
             it.setString(1, household)
             it.setString(2, device)

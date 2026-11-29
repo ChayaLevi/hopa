@@ -31,8 +31,8 @@ internal class ScopeKeyView(
 
 /**
  * The 404 answer: the standard error fields, plus where the key stands. With
- * no key in the household, [bootstrapEpoch] is the epoch a parent device
- * creates next, and [lostEpoch] (when set) is the earlier epoch whose ops no
+ * no key in the household, [bootstrapEpoch] is the epoch a device of a
+ * `board.private` holder creates next, and [lostEpoch] (when set) is the earlier epoch whose ops no
  * device can read any more: the client must say so.
  */
 @Serializable
@@ -59,8 +59,9 @@ internal class ScopeKeyStored(
 )
 
 /**
- * Scope keys (ADR-0033): a device reads its own wrap of the parents key, and a
- * parent's device hands the key to another parent's device, or bootstraps it.
+ * Scope keys (ADR-0033): a device reads its own wrap of the private-scope key,
+ * and a device of a `board.private` holder hands the key to another holder's
+ * device, or bootstraps it.
  * The server stores 60-byte wraps it cannot open; which public key a wrap is
  * for was verified on the devices (D16), never here.
  */
@@ -150,11 +151,11 @@ fun Application.scopeKeyRoutes(config: ServerConfig, store: BoardStore = config.
 /** The KeyWrap device blob: IV(12) || key(32) || tag(16). */
 private const val WRAP_BYTES = 60
 
-/** Only `parents` has a scope key; `family` reads with the household key. */
+/** Only `private` has a scope key; `shared` reads with the household key. */
 private suspend fun ApplicationCall.wrappedScope(): String? {
     val scope = parameters["scope"]
-    if (scope != BoardScopes.PARENTS) {
-        respondError(HttpStatusCode.BadRequest, "E_SCHEMA", "only the parents scope has a scope key")
+    if (scope != BoardScopes.PRIVATE) {
+        respondError(HttpStatusCode.BadRequest, "E_SCHEMA", "only the private scope has a scope key")
         return null
     }
     return scope

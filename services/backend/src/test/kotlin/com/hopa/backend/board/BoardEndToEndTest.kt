@@ -3,6 +3,8 @@ package com.hopa.backend.board
 import com.hopa.backend.ServerConfig
 import com.hopa.backend.auth.DeviceIdentity
 import com.hopa.backend.board.BoardFrames.online
+import com.hopa.backend.board.BoardHouseholds.HOLDER
+import com.hopa.backend.board.BoardHouseholds.MEMBER
 import com.hopa.backend.board.client.AppendResult
 import com.hopa.backend.board.client.BoardCipher
 import com.hopa.backend.board.client.BoardHttp
@@ -46,11 +48,11 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * The whole board flow with the client core's own pieces (B4.5, switched to them in C4): the parents
+ * The whole board flow with the client core's own pieces (B4.5, switched to them in C4): the private
  * key is wrapped with `ScopeKeys` (KeyWrap under `hopa.scope.key.wrap.v1`, only for verified keys,
  * D16), ops are sealed with `BoardCipher` (the D13 AAD) and appended and pulled through `BoardLink`
- * against the real routes and gateway. A teen device gets only `family`. A ciphertext replayed under
- * another op id is stored (the server cannot tell) but no device can open it.
+ * against the real routes and gateway. A member without `board.private` gets only `shared`. A
+ * ciphertext replayed under another op id is stored (the server cannot tell) but no device can open it.
  */
 class BoardEndToEndTest {
     private val db = PostgresHarness.appDatabase()
@@ -113,76 +115,76 @@ class BoardEndToEndTest {
         }
 
     @Test
-    fun `parents share a key, devices decrypt what they pull, a teen sees only family`() = testApplication {
-        val family = BoardHouseholds.seed(listOf("parent", "parent", "teen"))
-        val (mom, dad, teen) = family
-        val momKeys = keysFor(mom)
-        val dadKeys = keysFor(dad)
-        keysFor(teen)
+    fun `holders share a key, devices decrypt what they pull, a member without board private sees only shared`() = testApplication {
+        val group = BoardHouseholds.seed(listOf(HOLDER, HOLDER, MEMBER))
+        val (ana, ben, cai) = group
+        val anaKeys = keysFor(ana)
+        val benKeys = keysFor(ben)
+        keysFor(cai)
         val householdKey = KeyWrap.generateContentKey() // ADR-0026's key, shared at pairing
         application {
             module(
                 ServerConfig(
                     version = "0.1.0",
-                    auth = MapAuth(family.associateBy { "tok-${it.deviceId}" }),
+                    auth = MapAuth(group.associateBy { "tok-${it.deviceId}" }),
                     devices = PgDevices(db),
                     boardStore = store,
                 ),
             )
         }
         val http = createClient { install(WebSockets) }
-        val momSocket = online(http, mom.deviceId)
-        val momLink = BoardLink(TestHttp(client, mom), send = { momSocket.send(toServer(it)) })
-        val dadLink = BoardLink(TestHttp(client, dad), send = {})
-        val teenLink = BoardLink(TestHttp(client, teen), send = {})
+        val anaSocket = online(http, ana.deviceId)
+        val anaLink = BoardLink(TestHttp(client, ana), send = { anaSocket.send(toServer(it)) })
+        val benLink = BoardLink(TestHttp(client, ben), send = {})
+        val caiLink = BoardLink(TestHttp(client, cai), send = {})
 
-        // Mom verified both parents' keys (she admitted dad's device); dad verified hers (D16).
-        val momScope = ScopeKeys(
-            momKeys.privateKey,
-            listOf(VerifiedDevice(mom.deviceId, momKeys.publicKey), VerifiedDevice(dad.deviceId, dadKeys.publicKey)),
+        // Ana verified both holders' keys (she admitted Ben's device); Ben verified hers (D16).
+        val anaScope = ScopeKeys(
+            anaKeys.privateKey,
+            listOf(VerifiedDevice(ana.deviceId, anaKeys.publicKey), VerifiedDevice(ben.deviceId, benKeys.publicKey)),
         )
-        val dadScope = ScopeKeys(dadKeys.privateKey, listOf(VerifiedDevice(mom.deviceId, momKeys.publicKey)))
+        val benScope = ScopeKeys(benKeys.privateKey, listOf(VerifiedDevice(ana.deviceId, anaKeys.publicKey)))
 
-        // Mom bootstraps the parents key and wraps it for dad.
-        val bootstrap = momLink.scopeKey("parents") as ScopeKeyAnswer.Missing
+        // Ana bootstraps the private key and wraps it for Ben.
+        val bootstrap = anaLink.scopeKey("private") as ScopeKeyAnswer.Missing
         assertEquals(1, bootstrap.bootstrapEpoch)
-        val parentsKey = momScope.newKey()
-        assertEquals(201, momLink.putScopeKey("parents", mom.deviceId, momScope.wrapFor(mom.deviceId, parentsKey)!!, 1).status)
-        assertEquals(201, momLink.putScopeKey("parents", dad.deviceId, momScope.wrapFor(dad.deviceId, parentsKey)!!, 1).status)
+        val privateKey = anaScope.newKey()
+        assertEquals(201, anaLink.putScopeKey("private", ana.deviceId, anaScope.wrapFor(ana.deviceId, privateKey)!!, 1).status)
+        assertEquals(201, anaLink.putScopeKey("private", ben.deviceId, anaScope.wrapFor(ben.deviceId, privateKey)!!, 1).status)
 
-        // Dad unwraps it with the wrapper's public key the server returns, which he verified.
-        val held = dadLink.scopeKey("parents") as ScopeKeyAnswer.Held
-        val dadParentsKey = (dadScope.unwrap(held.wrappedKey, held.wrapperPublicKey!!) as Unwrapped.Key).key
-        assertArrayEquals(parentsKey, dadParentsKey)
+        // Ben unwraps it with the wrapper's public key the server returns, which he verified.
+        val held = benLink.scopeKey("private") as ScopeKeyAnswer.Held
+        val benPrivateKey = (benScope.unwrap(held.wrappedKey, held.wrapperPublicKey!!) as Unwrapped.Key).key
+        assertArrayEquals(privateKey, benPrivateKey)
 
-        // Mom appends one op in each scope over the gateway.
-        val household = mom.householdId
-        val parentsOp = UUID.randomUUID().toString()
-        val parentsCt = BoardCipher.seal(
-            parentsKey,
-            BoardCipher.Place(household, BoardScopes.PARENTS, parentsOp, 1),
-            "a surprise party for the teen on Friday".toByteArray(),
+        // Ana appends one op in each scope over the gateway.
+        val household = ana.householdId
+        val privateOp = UUID.randomUUID().toString()
+        val privateCt = BoardCipher.seal(
+            privateKey,
+            BoardCipher.Place(household, BoardScopes.PRIVATE, privateOp, 1),
+            "a surprise party for Cai on Friday".toByteArray(),
         )
-        assertTrue(append(momLink, momSocket, BoardScopes.PARENTS, parentsOp, 1, parentsCt) is AppendResult.Acked)
-        val familyOp = UUID.randomUUID().toString()
-        val familyCt = BoardCipher.seal(householdKey, BoardCipher.Place(household, BoardScopes.FAMILY, familyOp, 0), "buy milk".toByteArray())
-        assertTrue(append(momLink, momSocket, BoardScopes.FAMILY, familyOp, 0, familyCt) is AppendResult.Acked)
+        assertTrue(append(anaLink, anaSocket, BoardScopes.PRIVATE, privateOp, 1, privateCt) is AppendResult.Acked)
+        val sharedOp = UUID.randomUUID().toString()
+        val sharedCt = BoardCipher.seal(householdKey, BoardCipher.Place(household, BoardScopes.SHARED, sharedOp, 0), "buy milk".toByteArray())
+        assertTrue(append(anaLink, anaSocket, BoardScopes.SHARED, sharedOp, 0, sharedCt) is AppendResult.Acked)
 
-        assertEquals("a surprise party for the teen on Friday", pullAndOpen(dadLink, household, "parents", dadParentsKey)[parentsOp]!!.getOrThrow())
-        assertEquals("buy milk", pullAndOpen(dadLink, household, "family", householdKey)[familyOp]!!.getOrThrow())
-        assertEquals("buy milk", pullAndOpen(teenLink, household, "family", householdKey)[familyOp]!!.getOrThrow())
-        assertEquals(HttpStatusCode.Forbidden.value, TestHttp(client, teen).get("/v1/board/ops?scope=parents").status)
-        assertTrue(teenLink.scopeKey("parents") is ScopeKeyAnswer.Missing)
+        assertEquals("a surprise party for Cai on Friday", pullAndOpen(benLink, household, "private", benPrivateKey)[privateOp]!!.getOrThrow())
+        assertEquals("buy milk", pullAndOpen(benLink, household, "shared", householdKey)[sharedOp]!!.getOrThrow())
+        assertEquals("buy milk", pullAndOpen(caiLink, household, "shared", householdKey)[sharedOp]!!.getOrThrow())
+        assertEquals(HttpStatusCode.Forbidden.value, TestHttp(client, cai).get("/v1/board/ops?scope=private").status)
+        assertTrue(caiLink.scopeKey("private") is ScopeKeyAnswer.Missing)
 
         // The same ciphertext under another op id: stored, but it opens nowhere.
         val replayOp = UUID.randomUUID().toString()
-        assertTrue(append(momLink, momSocket, BoardScopes.PARENTS, replayOp, 1, parentsCt) is AppendResult.Acked)
-        val opened = pullAndOpen(dadLink, household, "parents", dadParentsKey)
-        assertTrue(opened[parentsOp]!!.isSuccess)
+        assertTrue(append(anaLink, anaSocket, BoardScopes.PRIVATE, replayOp, 1, privateCt) is AppendResult.Acked)
+        val opened = pullAndOpen(benLink, household, "private", benPrivateKey)
+        assertTrue(opened[privateOp]!!.isSuccess)
         assertThrows(AEADBadTagException::class.java) { opened[replayOp]!!.getOrThrow() }
         // Nor under the other scope's key and place.
         val crossScope = runCatching {
-            BoardCipher.open(householdKey, BoardCipher.Place(household, BoardScopes.FAMILY, parentsOp, 0), parentsCt)
+            BoardCipher.open(householdKey, BoardCipher.Place(household, BoardScopes.SHARED, privateOp, 0), privateCt)
         }
         assertTrue(crossScope.exceptionOrNull() is AEADBadTagException)
     }

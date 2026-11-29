@@ -3,6 +3,8 @@ package com.hopa.backend.board
 import com.hopa.backend.ServerConfig
 import com.hopa.backend.auth.DeviceIdentity
 import com.hopa.backend.board.BoardFrames.online
+import com.hopa.backend.board.BoardHouseholds.HOLDER
+import com.hopa.backend.board.BoardHouseholds.MEMBER
 import com.hopa.backend.board.client.BoardCipher
 import com.hopa.backend.harness.MapAuth
 import com.hopa.backend.harness.PostgresHarness
@@ -54,7 +56,7 @@ class BoardIsolationTest {
     private fun appendSealed(device: DeviceIdentity, scope: String, key: ByteArray, count: Int): List<Sealed> =
         List(count) { index ->
             val opId = UUID.randomUUID().toString()
-            val epoch = if (scope == BoardScopes.FAMILY) 0 else 1
+            val epoch = if (scope == BoardScopes.SHARED) 0 else 1
             val ct = BoardCipher.seal(
                 key,
                 BoardCipher.Place(device.householdId, scope, opId, epoch),
@@ -65,30 +67,30 @@ class BoardIsolationTest {
         }
 
     private fun snapshot(household: String, devices: List<DeviceIdentity>): String = buildString {
-        append(store.head(household))
+        append(store.head(household).toSortedMap())
         BoardScopes.ALL.forEach { scope ->
             store.opsAfter(household, scope, 0, 10_000).forEach { append("|${it.seq}:${it.opId}:${it.fromDevice}:${it.body.contentHashCode()}") }
         }
         devices.forEach { device ->
             append("|cursor:${store.cursors(household, device.deviceId)}")
-            append("|wrap:${store.scopeKeyWrap(household, device.deviceId, BoardScopes.PARENTS)?.wrappedKey?.contentHashCode()}")
+            append("|wrap:${store.scopeKeyWrap(household, device.deviceId, BoardScopes.PRIVATE)?.wrappedKey?.contentHashCode()}")
         }
     }
 
     @Test
     fun `a thousand cross-household attempts are refused or stay home, and nothing stored reads as plaintext`() = testApplication {
-        val a = BoardHouseholds.seed(listOf("parent", "parent", "teen"))
-        val b = BoardHouseholds.seed(listOf("parent", "parent"))
+        val a = BoardHouseholds.seed(listOf(HOLDER, HOLDER, MEMBER))
+        val b = BoardHouseholds.seed(listOf(HOLDER, HOLDER))
         val keyA = Random.nextBytes(32)
         val keyB = Random.nextBytes(32)
         val householdKeyA = Random.nextBytes(32)
         val householdKeyB = Random.nextBytes(32)
-        a.take(2).forEach { store.putWrap(it.householdId, BoardScopes.PARENTS, 1, it.deviceId, Random.nextBytes(60), a[0].deviceId) }
-        b.forEach { store.putWrap(it.householdId, BoardScopes.PARENTS, 1, it.deviceId, Random.nextBytes(60), b[0].deviceId) }
-        val sealedB = appendSealed(b[0], BoardScopes.FAMILY, householdKeyB, 5) + appendSealed(b[1], BoardScopes.PARENTS, keyB, 5)
-        appendSealed(a[0], BoardScopes.FAMILY, householdKeyA, 3)
-        appendSealed(a[1], BoardScopes.PARENTS, keyA, 3)
-        store.putCursor(b[0].householdId, b[0].deviceId, BoardScopes.FAMILY, 4)
+        a.take(2).forEach { store.putWrap(it.householdId, BoardScopes.PRIVATE, 1, it.deviceId, Random.nextBytes(60), a[0].deviceId) }
+        b.forEach { store.putWrap(it.householdId, BoardScopes.PRIVATE, 1, it.deviceId, Random.nextBytes(60), b[0].deviceId) }
+        val sealedB = appendSealed(b[0], BoardScopes.SHARED, householdKeyB, 5) + appendSealed(b[1], BoardScopes.PRIVATE, keyB, 5)
+        appendSealed(a[0], BoardScopes.SHARED, householdKeyA, 3)
+        appendSealed(a[1], BoardScopes.PRIVATE, keyA, 3)
+        store.putCursor(b[0].householdId, b[0].deviceId, BoardScopes.SHARED, 4)
         val bBefore = snapshot(b[0].householdId, b)
         val bSecrets = (b.flatMap { listOf(it.deviceId, it.memberId, it.householdId) } + sealedB.map { it.opId }).toSet()
 
@@ -142,12 +144,12 @@ class BoardIsolationTest {
                 }
 
                 3 -> {
-                    val body = client.get("/v1/scope-keys/parents") { header("Authorization", auth) }.bodyAsText()
+                    val body = client.get("/v1/scope-keys/private") { header("Authorization", auth) }.bodyAsText()
                     assertNoLeak(attempt, body)
                 }
 
                 4 -> {
-                    val response = client.post("/v1/scope-keys/parents") {
+                    val response = client.post("/v1/scope-keys/private") {
                         header("Authorization", auth)
                         contentType(ContentType.Application.Json)
                         setBody("""{"deviceId":"${target.deviceId}","wrappedKey":"${Base64.getEncoder().encodeToString(Random.nextBytes(60))}","keyEpoch":1}""")
@@ -169,7 +171,7 @@ class BoardIsolationTest {
                             ts = 1,
                             to = target.deviceId,
                             body = buildJsonObject {
-                                put("scope", BoardScopes.FAMILY)
+                                put("scope", BoardScopes.SHARED)
                                 put("ct", Base64.getEncoder().encodeToString(stolen.ct))
                                 put("keyEpoch", 0)
                                 put("household", target.householdId)
