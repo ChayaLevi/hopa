@@ -155,6 +155,35 @@ class EnvelopeValidatorTest {
     }
 
     @Test
+    fun `a sync changed envelope validates`() {
+        val envelope = envelope().copy(
+            type = "sync.changed",
+            body = buildJsonObject { put("seq", JsonPrimitive(7)) },
+        )
+
+        assertNull(EnvelopeValidator.validate(GatewayCodec.encode(envelope), envelope))
+    }
+
+    @Test
+    fun `the sync fixture replays through the validator`() {
+        val raw = requireNotNull(javaClass.getResource("/fixtures/gateway-sync.json")).readText()
+        val cases = Json.parseToJsonElement(raw).jsonObject["cases"]!!.jsonArray
+        var checked = 0
+        for (element in cases) {
+            val case = element.jsonObject
+            val name = case["name"]!!.jsonPrimitive.content
+            val message = case["message"]!!.jsonObject.toString()
+            val actual = when (val decoded = GatewayCodec.decode(message)) {
+                is DecodeResult.Failed -> decoded.error.code
+                is DecodeResult.Ok -> EnvelopeValidator.validate(message, decoded.envelope)?.code
+            }
+            assertNull(actual, name)
+            checked++
+        }
+        assertEquals(1, checked)
+    }
+
+    @Test
     fun `a board op at the ciphertext bounds passes and one byte over is refused`() {
         fun op(rawBytes: Int): Envelope = envelope().copy(
             type = "board.op",

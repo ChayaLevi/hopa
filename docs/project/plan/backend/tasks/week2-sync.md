@@ -61,6 +61,16 @@ no server cursor table. Each device stores the last seq it applied and passes it
 as `after`; `after=0` reads from the start. The seq belongs to the household, so
 a member sees gaps where another member appended.
 
+## Gateway notification
+
+After a push with at least one new op, the backend sends one `sync.changed
+{seq}` frame, carrying the highest new seq, to every other **online** device of
+the same `household_id` and `member_id`; never to the pusher. A batch that is
+entirely duplicates sends nothing, because the first push already did. The
+frame is server-authored and carries no op: the peer pulls
+`GET /v1/sync/ops?after=<its cursor>`. v0 has no FCM wake; an offline device
+pulls on reconnect or when it comes to the foreground.
+
 ## Merge rule
 
 Server `seq` order is authoritative and the log is append-only. `clientAt` is
