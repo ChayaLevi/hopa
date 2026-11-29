@@ -26,4 +26,22 @@ class SettingsDefaultsTest {
 
         assertEquals("wss://other.example/v1/gateway", settings.backendUrl)
     }
+
+    @Test
+    fun `a fresh settings file has no sync cursor`() {
+        val settings = DataStoreSettingsRepository.settingsFrom(emptyPreferences())
+
+        assertEquals(0L, settings.backendSyncSeq)
+    }
+
+    @Test
+    fun `a stored sync cursor is read back`() {
+        val prefs = mutablePreferencesOf(
+            DataStoreSettingsRepository.BACKEND_SYNC_SEQ to 42L,
+        )
+
+        val settings = DataStoreSettingsRepository.settingsFrom(prefs)
+
+        assertEquals(42L, settings.backendSyncSeq)
+    }
 }

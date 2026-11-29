@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -55,6 +56,7 @@ class DataStoreSettingsRepository(
             prefs[BACKEND_URL] = next.backendUrl
             prefs[BACKEND_DEVICE_ID] = next.backendDeviceId
             prefs[BACKEND_HOUSEHOLD_ID] = next.backendHouseholdId
+            prefs[BACKEND_SYNC_SEQ] = next.backendSyncSeq
             prefs[ACCOUNT_SKIPPED] = next.accountSkipped
             prefs[BACKEND_PHONE] = next.backendPhone
         }
@@ -116,6 +118,7 @@ class DataStoreSettingsRepository(
                 backendUrl = DEFAULT_BACKEND_URL,
                 backendDeviceId = "",
                 backendHouseholdId = "",
+                backendSyncSeq = 0,
                 backendPhone = "",
             )
         }
@@ -155,6 +158,7 @@ class DataStoreSettingsRepository(
             backendUrl = prefs[BACKEND_URL] ?: DEFAULT_BACKEND_URL,
             backendDeviceId = prefs[BACKEND_DEVICE_ID] ?: "",
             backendHouseholdId = prefs[BACKEND_HOUSEHOLD_ID] ?: "",
+            backendSyncSeq = prefs[BACKEND_SYNC_SEQ] ?: 0,
             accountSkipped = prefs[ACCOUNT_SKIPPED] ?: false,
             backendPhone = prefs[BACKEND_PHONE] ?: "",
         )
@@ -188,6 +192,7 @@ class DataStoreSettingsRepository(
         val BACKEND_URL = stringPreferencesKey("backend_url")
         val BACKEND_DEVICE_ID = stringPreferencesKey("backend_device_id")
         val BACKEND_HOUSEHOLD_ID = stringPreferencesKey("backend_household_id")
+        val BACKEND_SYNC_SEQ = longPreferencesKey("backend_sync_seq")
         val ACCOUNT_SKIPPED = booleanPreferencesKey("account_skipped")
         val BACKEND_PHONE = stringPreferencesKey("backend_phone")
         const val MODEL_KEY = "model_key"

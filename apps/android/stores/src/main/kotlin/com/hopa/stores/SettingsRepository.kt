@@ -44,6 +44,13 @@ interface SettingsRepository {
     suspend fun setBackendContentKey(value: String)
 
     /**
+     * The last sync seq the op log was applied up to. It belongs in settings,
+     * not the secret store: it is not secret, and a replay is harmless because
+     * every op is idempotent.
+     */
+    suspend fun setBackendSyncSeq(value: Long) = update { it.copy(backendSyncSeq = value) }
+
+    /**
      * The Ed25519 seed that signs this phone's approval answers (ADR-0032),
      * base64. Blank until the first answer creates it. A store that cannot
      * keep it returns blank: each answer then signs with a new key, which the
