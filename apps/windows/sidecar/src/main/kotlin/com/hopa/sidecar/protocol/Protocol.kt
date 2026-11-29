@@ -427,6 +427,108 @@ object Protocol {
             fields()
         }
 
+    /** One board page's view model ([com.hopa.sidecar.board.BoardPages]); board content, never logged. */
+    fun boardState(id: String, page: JsonObject): JsonObject = buildJsonObject {
+        put("type", "board.state")
+        put("id", id)
+        put("ok", true)
+        page.forEach { (key, value) -> put(key, value) }
+    }
+
+    fun boardProposed(id: String, opId: String): JsonObject = buildJsonObject {
+        put("type", "board.proposed")
+        put("id", id)
+        put("ok", true)
+        put("opId", opId)
+    }
+
+    /** The roster: who holds `board.private` (D17); the screen chooses what to call them. */
+    fun boardMembers(id: String, memberId: String?, members: kotlinx.serialization.json.JsonArray): JsonObject =
+        buildJsonObject {
+            put("type", "board.members")
+            put("id", id)
+            put("ok", true)
+            memberId?.let { put("memberId", it) }
+            put("members", members)
+        }
+
+    /** The private key's state on this PC; fingerprints are public, no key material. */
+    fun boardKeys(id: String, status: com.hopa.sidecar.board.KeyStatus): JsonObject = buildJsonObject {
+        put("type", "board.keys")
+        put("id", id)
+        put("ok", true)
+        put("state", status.state)
+        status.epoch?.let { put("epoch", it) }
+        put("ownFingerprint", status.ownFingerprint)
+        put("toVerify", buildJsonArray {
+            status.toVerify.forEach { peer ->
+                add(buildJsonObject {
+                    peer.deviceId?.let { put("deviceId", it) }
+                    put("fingerprint", peer.fingerprint)
+                })
+            }
+        })
+        put("unverifiedTargets", buildJsonArray {
+            status.unverifiedTargets.forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) }
+        })
+        status.lostEpoch?.let { put("lostEpoch", it) }
+    }
+
+    /** Something on the board changed; pages ask again with `board.state`. */
+    fun boardChanged(seqs: Map<String, Long>, updateRequired: Boolean): JsonObject = buildJsonObject {
+        put("type", "board.changed")
+        put("seqs", buildJsonObject { seqs.forEach { (scope, seq) -> put(scope, seq) } })
+        put("updateRequired", updateRequired)
+    }
+
+    /** An own proposal will never be on the board (the reducer's or the server's stable code). */
+    fun boardDropped(opId: String, code: String): JsonObject = buildJsonObject {
+        put("type", "board.dropped")
+        put("opId", opId)
+        put("code", code)
+    }
+
+    fun boardError(id: String, request: String, code: String, error: String): JsonObject = buildJsonObject {
+        put("type", "board.error")
+        put("id", id)
+        put("request", request)
+        put("ok", false)
+        put("code", code)
+        put("error", error)
+    }
+
+    /** Show one toast tagged [com.hopa.sidecar.board.BoardAlert.key] (WD4). Title and body are never logged. */
+    fun alertShow(alert: com.hopa.sidecar.board.BoardAlert): JsonObject = buildJsonObject {
+        put("type", "alert.show")
+        put("key", alert.key)
+        put("title", alert.title)
+        put("body", alert.body)
+        put("itemId", alert.itemId)
+        put("scope", alert.scope)
+        put("urgent", alert.urgent)
+        put("actions", buildJsonArray { alert.actions.forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) } })
+    }
+
+    fun alertCancel(key: String): JsonObject = buildJsonObject {
+        put("type", "alert.cancel")
+        put("key", key)
+    }
+
+    fun alertAnswered(id: String, opId: String?): JsonObject = buildJsonObject {
+        put("type", "alert.answered")
+        put("id", id)
+        put("ok", true)
+        opId?.takeIf { it.isNotEmpty() }?.let { put("opId", it) }
+    }
+
+    /** WD3: the host keeps this key in Credential Manager. Key material: never logged on either side. */
+    fun secretPut(scope: String, epoch: Int, keyB64: String): JsonObject = buildJsonObject {
+        put("type", "secret.put")
+        put("scope", scope)
+        put("epoch", epoch)
+        put("keyB64", keyB64)
+    }
+
     fun String.asObject(): JsonObject? = runCatching {
         json.parseToJsonElement(this).let { it as? JsonObject }
     }.getOrNull()

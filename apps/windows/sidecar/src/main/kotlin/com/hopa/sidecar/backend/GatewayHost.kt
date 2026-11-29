@@ -8,6 +8,8 @@ import com.hopa.sidecar.protocol.Protocol
 import com.hopa.sidecar.store.ChatStore
 import com.hopa.sidecar.store.RecordStore
 import com.hopa.sidecar.protocol.Stdio
+import com.hopa.sidecar.board.BoardRuntime
+import java.util.Base64
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -29,6 +31,7 @@ internal class GatewayHost(
     private val sessionStore: BackendSessionStore,
     private val runner: EngineTaskRunner,
     private val scope: CoroutineScope,
+    private val boards: BoardRuntime? = null,
 ) {
     private var current: CoroutineScope? = null
 
@@ -94,6 +97,38 @@ internal class GatewayHost(
         // scope the next one runs in.
         val live = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]))
         current = live
+        startBoard(link, session, contentKey, { credentials.accessToken }, live)
         live.launch { gateway.runForever(live) }
+    }
+
+    /**
+     * The family board rides this link (WD2): its frames come through `onBoard`, its HTTP calls use
+     * the same rotating token. A board that cannot start leaves tasks and diagnostics untouched.
+     */
+    private fun startBoard(
+        link: BackendLink,
+        session: BackendSession,
+        contentKey: ByteArray,
+        token: () -> String,
+        live: CoroutineScope,
+    ) {
+        val runtime = boards ?: return
+        val devicePrivateKey = runCatching { Base64.getDecoder().decode(session.privateKeyBase64) }.getOrNull()
+        if (devicePrivateKey == null) {
+            io.log("board: the stored device key is unreadable; the board stays off")
+            return
+        }
+        runCatching {
+            runtime.start(
+                link = link,
+                householdId = session.householdId,
+                deviceId = session.deviceId,
+                gatewayUrl = session.gatewayUrl,
+                contentKey = contentKey,
+                devicePrivateKey = devicePrivateKey,
+                token = { token() },
+                scope = live,
+            )
+        }.onFailure { failed -> io.log("board: could not start (${failed.javaClass.simpleName})") }
     }
 }

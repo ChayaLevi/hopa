@@ -73,9 +73,29 @@ class ProtocolFamilyTest {
             ),
             "device.request" to Protocol.deviceRequest("d-1", "observe") {},
             "browser.request" to Protocol.browserRequest("b-1", "read") {},
+            "board.state" to Protocol.boardState("bs-1", JsonObject(emptyMap())),
+            "board.proposed" to Protocol.boardProposed("bp-1", "op-1"),
+            "board.members" to Protocol.boardMembers("bm-1", null, kotlinx.serialization.json.JsonArray(emptyList())),
+            "board.keys" to Protocol.boardKeys(
+                "bk-1",
+                com.hopa.sidecar.board.KeyStatus("not_holder", null, "f", emptyList(), emptyList(), null),
+            ),
+            "board.changed" to Protocol.boardChanged(emptyMap(), updateRequired = false),
+            "board.dropped" to Protocol.boardDropped("op-1", "stale"),
+            "board.error" to Protocol.boardError("be-1", "board.state", "not_ready", "not yet"),
+            "alert.show" to Protocol.alertShow(
+                com.hopa.sidecar.board.BoardAlert("k", "t", "b", "i", "shared", urgent = false, actions = emptyList()),
+            ),
+            "alert.cancel" to Protocol.alertCancel("k"),
+            "alert.answered" to Protocol.alertAnswered("aa-1", null),
+            "secret.put" to Protocol.secretPut("private", 1, "AAAA"),
         )
 
-        val withoutId = setOf("ready", "log", "session", "backend.pair")
+        val withoutId = setOf(
+            "ready", "log", "session", "backend.pair",
+            // Board events: no request is waiting for them.
+            "board.changed", "board.dropped", "alert.show", "alert.cancel", "secret.put",
+        )
         for ((type, message) in cases) {
             assertEquals(type, message.text("type"), "$type envelope changed")
             if (type !in withoutId) {
