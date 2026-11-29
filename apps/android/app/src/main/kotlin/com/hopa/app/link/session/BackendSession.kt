@@ -209,7 +209,7 @@ class BackendSession(
         window.cancel()
         if (!foreground) {
             waking = true
-            scope.launch { connect() }
+            scope.launch { connect(woken = true) }
             val live = link?.state?.value as? BackendState.Live
             if (live != null && live.queued == 0) {
                 armIdleStop()
@@ -245,7 +245,16 @@ class BackendSession(
         }
     }
 
-    private suspend fun connect() = gate.withLock {
+    /**
+     * Opens the link when the life cycle asks for it. [woken] marks a wake: the
+     * identity observer's [disconnect] may land between `wake` and this call
+     * (a sign-in stores the identity on the same scope) and clear `waking`, so
+     * the wake re-asserts its intent here instead of being dropped.
+     */
+    private suspend fun connect(woken: Boolean = false) = gate.withLock {
+        if (woken) {
+            waking = true
+        }
         if (!foreground && !waking) {
             return@withLock
         }

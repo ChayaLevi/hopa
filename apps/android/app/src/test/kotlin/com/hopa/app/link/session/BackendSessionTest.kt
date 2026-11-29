@@ -11,11 +11,16 @@ import com.hopa.backend.pairing.PairingLink
 import com.hopa.backend.wire.BackendEnvelope
 import java.util.Base64
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -317,6 +322,41 @@ class BackendSessionTest {
             assertEquals("a1", refreshed.accessToken)
         } finally {
             server.shutdown()
+        }
+    }
+
+    @Test
+    fun `a wake still opens after the observer's disconnect lands first`() = runBlocking {
+        // The identity observer runs on the session's scope and disconnects when
+        // a sign-in stores the identity. A wake that set `waking` just before it
+        // must not be dropped by that older disconnect.
+        val settings = FakeSettings().paired("ws://x/v1/gateway")
+        val created = CompletableDeferred<FakeLink>()
+        val session = session(settings, linkFactory = { credentials, _, _, pushToken, refresh ->
+            FakeLink(credentials, pushToken, refresh).also { created.complete(it) }
+        })
+        val release = CountDownLatch(1)
+        val executor = Executors.newSingleThreadExecutor()
+        val base = executor.asCoroutineDispatcher()
+        val paused = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                base.dispatch(context, Runnable { release.await(); block.run() })
+            }
+        }
+
+        try {
+            // The wake queues its connect but cannot run it yet.
+            session.wake(CoroutineScope(SupervisorJob() + paused))
+            // The observer's disconnect lands first and clears the wake flag.
+            session.disconnect()
+            release.countDown()
+
+            withTimeout(WAIT_MS) { created.await() }
+            val link = created.await()
+            withTimeout(WAIT_MS) { while (!link.started) delay(10) }
+        } finally {
+            session.disconnect()
+            executor.shutdownNow()
         }
     }
 
