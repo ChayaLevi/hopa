@@ -6,6 +6,7 @@ import com.hopa.backend.accounts.Phones
 import com.hopa.backend.crypto.KeyWrap
 import com.hopa.backend.pairing.AccountClient
 import com.hopa.backend.pairing.BackendPairingFailure
+import com.hopa.backend.pairing.BackendUrls
 import com.hopa.backend.pairing.SignedInAccount
 import com.hopa.backend.pairing.X25519Keys
 import com.hopa.stores.SettingsRepository
@@ -73,7 +74,7 @@ class AccountViewModel(
                     selfWrappedKey = selfWrappedKey,
                     pushToken = pushToken(),
                 )
-                persist(account, privateKey)
+                persist(account, privateKey, normalized)
                 settings.setBackendContentKey(Base64.getEncoder().encodeToString(contentKey))
             } else {
                 val account = accountClient(gatewayUrl).signIn(
@@ -84,7 +85,7 @@ class AccountViewModel(
                     publicKey = publicKey,
                     pushToken = pushToken(),
                 )
-                persist(account, privateKey)
+                persist(account, privateKey, normalized)
             }
             _state.update { it.copy(busy = false, signedIn = true) }
         } catch (cancelled: CancellationException) {
@@ -105,18 +106,23 @@ class AccountViewModel(
         }
     }
 
-    private suspend fun persist(account: SignedInAccount, privateKey: String) {
-        settings.update {
-            it.copy(
-                backendUrl = gatewayUrl,
-                backendDeviceId = account.deviceId,
-                backendHouseholdId = account.householdId,
-                accountSkipped = false,
-            )
-        }
+    private suspend fun persist(account: SignedInAccount, privateKey: String, phone: String) {
+        // Tokens first: the identity write wakes the session (it watches the
+        // stored device id), so it must land with a complete credential.
         settings.setBackendAccessToken(account.accessToken)
         settings.setBackendRefreshToken(account.refreshToken)
         settings.setBackendPrivateKey(privateKey)
+        settings.update {
+            it.copy(
+                // The link opens a socket; store `/v1/gateway`, not the HTTP origin.
+                backendUrl = BackendUrls.gatewayUrl(gatewayUrl),
+                backendDeviceId = account.deviceId,
+                backendHouseholdId = account.householdId,
+                accountSkipped = false,
+                // Shown on Settings → Account; never sent anywhere.
+                backendPhone = phone,
+            )
+        }
     }
 
     private companion object {

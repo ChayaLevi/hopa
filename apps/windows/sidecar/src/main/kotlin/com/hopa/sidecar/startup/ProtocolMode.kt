@@ -7,6 +7,7 @@ import com.hopa.sidecar.backend.BackendSession
 import com.hopa.sidecar.backend.BackendSessionStore
 import com.hopa.sidecar.backend.EngineTaskRunner
 import com.hopa.sidecar.backend.GatewayHost
+import com.hopa.sidecar.backend.PhoneDirectory
 import com.hopa.sidecar.backend.backendContentKey
 import com.hopa.sidecar.device.HostDevice
 import com.hopa.sidecar.turn.TurnEngine
@@ -97,6 +98,7 @@ internal fun runProtocol(options: CliOptions) {
         cancelTurn = engine::cancel,
     )
     engine.onTurnEnd = runner::complete
+    val phones = PhoneDirectory()
     val boardOut = object : BoardOut {
         override fun send(frame: JsonObject) = io.send(frame)
 
@@ -110,6 +112,9 @@ internal fun runProtocol(options: CliOptions) {
         sessionStore = sessionStore,
         runner = runner,
         scope = backendScope,
+        config = config,
+        phones = phones,
+        onStatus = io::send,
         boards = boards,
     )
 
@@ -178,7 +183,7 @@ internal fun runProtocol(options: CliOptions) {
             ConfigHandler(io, config),
             TaskHandler(io, tasks),
             BrowserHandler(browser),
-            DeviceHandler(io, device, config),
+            DeviceHandler(io, device),
             ApprovalHandler(io, approval, config, phoneKeys),
             BackendHandler(io, dataDir, sessionStore, gateways, backendScope),
             BoardHandler(boardOut, boards, backendScope),

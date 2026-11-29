@@ -38,6 +38,18 @@ tasks.
   only — never a key, never returned in a response, never written to a token or
   a log line (admin reads are logged as a hashed `admin.pii.read` event).
 
+## Running locally
+
+One command starts Docker Desktop, a Postgres container and the gateway, and
+prints the console URL and admin credentials:
+
+```powershell
+.\tools\scripts\run-backend.ps1
+```
+
+Flags, the environment it sets, phone sign-in, QR pairing and the console are
+documented in [`docs/guides/backend/setup.md`](../../docs/guides/backend/setup.md).
+
 ## Running tests
 
 ```powershell

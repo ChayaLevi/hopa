@@ -56,6 +56,7 @@ class DataStoreSettingsRepository(
             prefs[BACKEND_DEVICE_ID] = next.backendDeviceId
             prefs[BACKEND_HOUSEHOLD_ID] = next.backendHouseholdId
             prefs[ACCOUNT_SKIPPED] = next.accountSkipped
+            prefs[BACKEND_PHONE] = next.backendPhone
         }
     }
 
@@ -115,6 +116,7 @@ class DataStoreSettingsRepository(
                 backendUrl = DEFAULT_BACKEND_URL,
                 backendDeviceId = "",
                 backendHouseholdId = "",
+                backendPhone = "",
             )
         }
     }
@@ -154,6 +156,7 @@ class DataStoreSettingsRepository(
             backendDeviceId = prefs[BACKEND_DEVICE_ID] ?: "",
             backendHouseholdId = prefs[BACKEND_HOUSEHOLD_ID] ?: "",
             accountSkipped = prefs[ACCOUNT_SKIPPED] ?: false,
+            backendPhone = prefs[BACKEND_PHONE] ?: "",
         )
 
         val PROVIDER = stringPreferencesKey("provider")
@@ -186,6 +189,7 @@ class DataStoreSettingsRepository(
         val BACKEND_DEVICE_ID = stringPreferencesKey("backend_device_id")
         val BACKEND_HOUSEHOLD_ID = stringPreferencesKey("backend_household_id")
         val ACCOUNT_SKIPPED = booleanPreferencesKey("account_skipped")
+        val BACKEND_PHONE = stringPreferencesKey("backend_phone")
         const val MODEL_KEY = "model_key"
         const val BRIDGE_TOKEN = "bridge_token"
         const val BRIDGE_REFRESH = "bridge_refresh"
