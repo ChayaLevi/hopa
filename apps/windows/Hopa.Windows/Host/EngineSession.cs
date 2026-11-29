@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Hopa.Windows.Integrations.Engine;
 using Hopa.Windows.Integrations.Gateway;
+using Hopa.Windows.Storage;
 
 namespace Hopa.Windows.Host;
 
@@ -20,6 +21,7 @@ public sealed class EngineSession : IAsyncDisposable
         Client.ApprovalRequested += message => ApprovalRequested?.Invoke(message);
         Client.SessionUpdated += message => SessionUpdated?.Invoke(message);
         Client.StepReceived += message => StepReceived?.Invoke(message);
+        Client.SecretPut += OnSecretPut;
         Gateway = CreateGateway();
     }
 
@@ -44,8 +46,32 @@ public sealed class EngineSession : IAsyncDisposable
 
     public event Action<JsonObject>? TaskReceived;
 
-    /// <summary>Starts the gateway after the window has subscribed to its events.</summary>
-    public void Start() => Gateway.Start();
+    /// <summary>The family board's private-scope keys in Credential Manager (WD3).</summary>
+    public BoardSecrets BoardSecrets { get; } = new();
+
+    /// <summary>
+    /// Starts the gateway after the window has subscribed to its events, and hands the sidecar the
+    /// board keys this PC keeps, in memory only.
+    /// </summary>
+    public void Start()
+    {
+        Gateway.Start();
+        Client.SendSecretsLoaded(BoardSecrets.LoadAll());
+    }
+
+    /// <summary>A new private-scope key from the sidecar: kept, never logged (only its epoch).</summary>
+    private void OnSecretPut(string scope, int epoch, string key)
+    {
+        if (scope != "private")
+        {
+            return;
+        }
+
+        var kept = BoardSecrets.Put(epoch, key);
+        Log?.Invoke(kept
+            ? $"board: kept the private key of epoch {epoch} in Credential Manager"
+            : $"board: Credential Manager refused the private key of epoch {epoch}");
+    }
 
     public async Task RestartGatewayAsync()
     {

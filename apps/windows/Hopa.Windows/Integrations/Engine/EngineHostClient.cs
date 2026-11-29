@@ -444,6 +444,9 @@ public sealed partial class EngineHostClient : IAsyncDisposable, IChatEngine
                 // it must not fall through to the pending-request switch.
                 StepReceived?.Invoke(message);
                 break;
+            case "board.changed" or "board.dropped" or "alert.show" or "alert.cancel" or "secret.put":
+                OnBoardEvent(message, message["type"]!.GetValue<string>());
+                break;
         }
     }
 

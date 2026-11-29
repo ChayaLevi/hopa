@@ -122,5 +122,7 @@ internal sealed class EngineTransport
     }
 
     private static bool IsEvent(string type) => type is
-        "ready" or "log" or "device.request" or "browser.request" or "approval.request" or "session" or "step";
+        "ready" or "log" or "device.request" or "browser.request" or "approval.request" or "session" or "step"
+        // The family board's events carry no request id (W1.5).
+        or "board.changed" or "board.dropped" or "alert.show" or "alert.cancel" or "secret.put";
 }
