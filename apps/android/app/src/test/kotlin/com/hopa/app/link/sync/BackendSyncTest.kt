@@ -240,8 +240,153 @@ class BackendSyncTest {
         assertTrue(server.pushBatches.isEmpty())
     }
 
-    private fun signedIn(): FakeSyncSettings = FakeSyncSettings(
-        device = "d1",
+    @Test
+    fun `an oversize turn is skipped and the rest of the backlog still syncs`() = runBlocking {
+        val store = InMemoryConversationStore()
+        val chat = store.create()
+        store.append(chat.id, ChatMessage("m-short-1", "user", "one", 10))
+        store.append(chat.id, ChatMessage("m-big", "user", "x".repeat(70_000), 11))
+        store.append(chat.id, ChatMessage("m-short-2", "assistant", "two", 12))
+        val server = FakeSyncServer()
+        val sync = BackendSync(settings = signedIn(), store = store, http = server, scope = this)
+
+        val first = sync.syncNow() as SyncOutcome.Done
+
+        assertEquals(1, first.skippedTurns)
+        assertTrue(server.pushBatches.single().any { it.opId == "m-short-1" })
+        assertTrue(server.pushBatches.single().any { it.opId == "m-short-2" })
+        assertFalse(server.pushBatches.single().any { it.opId == "m-big" })
+        assertEquals(1, server.opCount("m-short-1"))
+        assertEquals(0, server.opCount("m-big"))
+        // The oversized turn stays local instead of failing every pass.
+        assertEquals(3, store.allWithDeleted().single { it.id == chat.id }.messages.size)
+
+        val second = sync.syncNow() as SyncOutcome.Done
+        assertEquals(1, second.skippedTurns)
+        assertEquals(2, server.pushBatches.size)
+        assertEquals(0, server.opCount("m-big"))
+    }
+
+    @Test
+    fun `a message on another device does not revert a rename`() = runBlocking {
+        val server = FakeSyncServer()
+        server.seed(
+            SyncKind.THREAD_UPSERT,
+            "c-1",
+            null,
+            threadPayload("Trip", deletedAt = 0, clientAt = 500),
+            opId = "t-0",
+            clientAt = 500,
+        )
+        server.seed(
+            SyncKind.TURN_APPEND,
+            "c-1",
+            "m-1",
+            turnPayload("user", "hello", 1_000),
+            opId = "m-1",
+            clientAt = 1_000,
+        )
+        val storeA = InMemoryConversationStore()
+        val storeB = InMemoryConversationStore()
+        val syncA = BackendSync(
+            settings = signedIn("dA"),
+            store = storeA,
+            http = server.forDevice("dA"),
+            scope = this,
+        )
+        val syncB = BackendSync(
+            settings = signedIn("dB"),
+            store = storeB,
+            http = server.forDevice("dB"),
+            scope = this,
+        )
+        // Both start caught up, so the rename below has no older op in flight.
+        syncA.syncNow()
+        syncB.syncNow()
+
+        // A renames during a quiet log.
+        storeA.rename("c-1", "Mine")
+        syncA.syncNow()
+        // B appends a message; its clock is well ahead of the rename.
+        storeB.append("c-1", ChatMessage("m-2", "user", "more", 9_000))
+        syncB.syncNow()
+
+        syncA.syncNow()
+        syncA.syncNow()
+
+        assertEquals("Mine", storeA.allWithDeleted().single { it.id == "c-1" }.title)
+        assertEquals("Mine", server.titleOf("c-1"))
+    }
+
+    @Test
+    fun `two devices renaming concurrently converge on the later op`() = runBlocking {
+        val server = FakeSyncServer()
+        server.seed(
+            SyncKind.TURN_APPEND,
+            "c-1",
+            "m-1",
+            turnPayload("user", "hello", 500),
+            opId = "m-1",
+            clientAt = 500,
+        )
+        val storeA = InMemoryConversationStore()
+        val storeB = InMemoryConversationStore()
+        val syncA = BackendSync(
+            settings = signedIn("dA"),
+            store = storeA,
+            http = server.forDevice("dA"),
+            scope = this,
+        )
+        val syncB = BackendSync(
+            settings = signedIn("dB"),
+            store = storeB,
+            http = server.forDevice("dB"),
+            scope = this,
+        )
+        syncA.syncNow()
+        syncB.syncNow()
+
+        storeA.rename("c-1", "Alpha")
+        syncA.syncNow()
+        storeB.rename("c-1", "Beta")
+        syncB.syncNow()
+
+        syncA.syncNow()
+        // B's rename was pushed after A's, so the last op wins on both sides.
+        assertEquals("Beta", server.titleOf("c-1"))
+        assertEquals("Beta", storeA.allWithDeleted().single { it.id == "c-1" }.title)
+        assertEquals("Beta", storeB.allWithDeleted().single { it.id == "c-1" }.title)
+    }
+
+    @Test
+    fun `a failed push still announces what the pull applied`() = runBlocking {
+        val store = InMemoryConversationStore()
+        val server = FakeSyncServer()
+        server.seed(
+            SyncKind.TURN_APPEND,
+            "c-1",
+            "m-1",
+            turnPayload("user", "hello", 10),
+            opId = "m-1",
+            clientAt = 10,
+        )
+        server.pushFailure = SyncHttpException("E_NET", "offline", 503)
+        val settings = signedIn()
+        val sync = BackendSync(settings = settings, store = store, http = server, scope = this)
+        val seen = mutableListOf<String>()
+        val collector = launch(Dispatchers.Unconfined) { sync.changes.collect { seen += it } }
+
+        val outcome = sync.syncNow()
+        collector.cancel()
+
+        assertEquals(SyncOutcome.Failed("E_NET"), outcome)
+        assertEquals(listOf("c-1"), seen)
+        assertEquals(1, settings.current.backendSyncSeq)
+        assertEquals("hello", store.allWithDeleted().single { it.id == "c-1" }.messages.single().text)
+    }
+
+    private fun signedIn(device: String = "d1"): FakeSyncSettings = FakeSyncSettings(
+        device = device,
         access = "a1",
         contentKey = TEST_CONTENT_KEY_BASE64,
     )

@@ -5,8 +5,12 @@ sealed interface SyncOutcome {
     /** No gateway identity or no household key: nothing was sent. */
     data object SignedOut : SyncOutcome
 
-    /** [applied] remote ops reached the store; [pushed] local ops were new to the server. */
-    data class Done(val applied: Int, val pushed: Int) : SyncOutcome
+    /**
+     * [applied] remote ops reached the store; [pushed] local ops were new to the
+     * server; [skippedTurns] local turns were too large for one op and stayed
+     * on this phone.
+     */
+    data class Done(val applied: Int, val pushed: Int, val skippedTurns: Int = 0) : SyncOutcome
 
     /**
      * The pass stopped. [code] is the server's safe error code (`E_AUTH`, ...)
