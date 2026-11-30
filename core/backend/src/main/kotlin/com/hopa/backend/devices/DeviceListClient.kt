@@ -16,31 +16,6 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 /**
- * One device of the caller's household, as `GET /v1/devices` lists it. The
- * server's own `DeviceView` is the same shape; this copy is what the clients
- * can see, because the service module owns that class.
- */
-data class HouseholdDevice(
-    val id: String,
-    val memberId: String,
-    val platform: String,
-    val name: String,
-    val lastSeenAt: String? = null,
-    val revokedAt: String? = null,
-    val current: Boolean = false,
-)
-
-/**
- * A refused device list: the server's own code when it answered with one, so a
- * composer can show the stable code and never an English message.
- */
-class DeviceListException(
-    val code: String,
-    val status: Int = 0,
-    message: String = code,
-) : Exception(message)
-
-/**
  * `GET /v1/devices` with the caller's bearer. Both apps need the household's
  * devices to offer a task target, so the call lives here, not in either app.
  *

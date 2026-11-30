@@ -3,18 +3,6 @@ package com.hopa.app.link.sync
 import com.hopa.stores.SettingsRepository
 import kotlinx.coroutines.flow.first
 
-/** Which engine merges this phone's chats. */
-internal enum class SyncOwner {
-    /** The backend op log; the bridge must not also merge. */
-    BACKEND,
-
-    /** The paired PC's bridge snapshot. */
-    BRIDGE,
-
-    /** No sync is configured. */
-    NONE,
-}
-
 /**
  * The one rule that decides who merges chats. A paired gateway with a
  * household key wins: its op log carries every member's writes, while the
