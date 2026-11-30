@@ -56,11 +56,16 @@ to decide a duplicate.
 
 | kind | `turn_id` | plaintext (canonical JSON) |
 |---|---|---|
-| `thread.upsert` | absent | `{"id":"c-…","title":"…","titleAt":0,"created":0,"updated":0,"deletedAt":0}` |
-| `turn.append` | `m-…` | `{"id":"m-…","role":"user\|assistant","text":"…","at":0}` |
+| `thread.upsert` | absent | `{"title":"…","deletedAt":0,"clientAt":0}` |
+| `turn.append` | `m-…` | `{"role":"user\|assistant","text":"…","at":0}` |
 
-A `thread.upsert` carries the thread's current metadata and supersedes the
-previous one; a turn is immutable and lands once per thread.
+The row's own columns already name the thread and turn, so the payload never
+repeats them: `thread_id` and `turn_id` are server-attested from the envelope's
+op, and only the body of the change travels sealed. `clientAt` is the client's
+clock reading; the server's `seq` is the ordering authority.
+
+A `thread.upsert` carries the thread's current title (or its tombstone) and
+supersedes the previous one; a turn is immutable and lands once per thread.
 
 ## Cursor rule
 

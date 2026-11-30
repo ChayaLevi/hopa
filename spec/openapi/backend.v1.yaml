@@ -1089,12 +1089,14 @@ paths:
         Appends up to 100 ops for the bearer device's member, in order, at the
         household's next seqs. The server attests `fromDevice` and `memberId` from
         the token and never reads a body: `ct` is base64 of IV(12) ||
-        ciphertext || tag(16), 28 bytes to 64 KiB. A replayed `opId` with the same
-        body is acked with its stored seq and `duplicate: true` and burns no seq;
-        the same `opId` with another body, or a second `turn.append` for a turn
-        already in its thread, is 409 `E_CONFLICT`. A rejected batch writes
-        nothing. The cursor is client-owned (there is no server cursor table);
-        `seq` order is authoritative and `clientAt` is advisory.
+        ciphertext || tag(16), 28 bytes to 64 KiB. A replayed `opId` that names
+        the same op (`kind`, `threadId`, `turnId`) is acked with its stored seq
+        and `duplicate: true` and burns no seq, whatever its sealed bytes —
+        resealing a retry is expected. The same `opId` naming another op, or a
+        second `turn.append` for a turn already in its thread, is 409
+        `E_CONFLICT`. A rejected batch writes nothing. The cursor is
+        client-owned (there is no server cursor table); `seq` order is
+        authoritative and `clientAt` is advisory.
       security:
         - bearerAuth: []
       requestBody:
