@@ -93,10 +93,29 @@ class ActionExecutorTest {
         assertEquals("https://wa.me/972501234567", harness.system.opened)
     }
 
+    @Test
+    fun a_timer_is_parsed_and_set() = runBlocking {
+        val harness = Harness(allow = true)
+        val result = harness.execute(Action(kind = "system.setTimer", text = "20m Tea"))
+
+        assertTrue(result.record.executed)
+        assertEquals(1, harness.approval.asked)
+        assertEquals("timer set: 1200s", result.text)
+        assertEquals(1200, harness.system.timerSeconds)
+        assertEquals("Tea", harness.system.timerLabel)
+    }
+
     private class FakeSystem : SystemPort {
         var opened: String? = null
+        var timerSeconds: Int? = null
+        var timerLabel: String? = null
 
         override suspend fun setAlarm(hour: Int, minute: Int, label: String) = Unit
+
+        override suspend fun setTimer(seconds: Int, label: String) {
+            timerSeconds = seconds
+            timerLabel = label
+        }
 
         override suspend fun addEvent(title: String, startMillis: Long, endMillis: Long) = Unit
 

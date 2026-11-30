@@ -40,6 +40,7 @@ enum class ActionKind(val wire: String) {
     WEB_CLICK("web.click"),
     WEB_TYPE("web.type"),
     SYSTEM_SET_ALARM("system.setAlarm"),
+    SYSTEM_SET_TIMER("system.setTimer"),
     SYSTEM_ADD_EVENT("system.addEvent"),
     SYSTEM_OPEN_LINK("system.openLink"),
     SYSTEM_SHARE("system.share"),

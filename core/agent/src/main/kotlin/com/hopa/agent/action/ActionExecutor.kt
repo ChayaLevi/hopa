@@ -269,6 +269,14 @@ class ActionExecutor(
                 port.setAlarm(clockTime[0], clockTime[1], "")
             }
 
+            "system.setTimer" -> {
+                val port = system ?: throw UnsupportedOperationException("no system port")
+                val timer = TimerText.parse(action.text.orEmpty())
+                    ?: throw IllegalArgumentException("system.setTimer needs a duration in text")
+                port.setTimer(timer.seconds, timer.label)
+                return "timer set: ${timer.seconds}s"
+            }
+
             "system.uninstall" -> {
                 val port = system ?: throw UnsupportedOperationException("no system port")
                 port.uninstall(action.app ?: action.text.orEmpty())

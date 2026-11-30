@@ -3,6 +3,8 @@ package com.hopa.contracts.ports
 interface SystemPort {
     suspend fun setAlarm(hour: Int, minute: Int, label: String)
 
+    suspend fun setTimer(seconds: Int, label: String)
+
     suspend fun addEvent(title: String, startMillis: Long, endMillis: Long)
 
     suspend fun openLink(url: String)

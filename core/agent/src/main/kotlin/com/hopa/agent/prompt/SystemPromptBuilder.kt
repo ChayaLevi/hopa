@@ -35,7 +35,8 @@ class SystemPromptBuilder {
             "Action examples: {\"schemaVersion\":\"1\",\"kind\":\"ui.launch\"," +
                 "\"app\":\"<package>\",\"timeoutMs\":8000}; " +
                 "{\"schemaVersion\":\"1\",\"kind\":\"ui.tap\",\"ref\":\"<ref>\",\"timeoutMs\":3000}; " +
-                "{\"schemaVersion\":\"1\",\"kind\":\"ui.type\",\"ref\":\"<ref>\",\"text\":\"...\",\"timeoutMs\":3000}.",
+                "{\"schemaVersion\":\"1\",\"kind\":\"ui.type\",\"ref\":\"<ref>\",\"text\":\"...\",\"timeoutMs\":3000}; " +
+                "{\"schemaVersion\":\"1\",\"kind\":\"system.setTimer\",\"text\":\"20m Tea\",\"timeoutMs\":3000}.",
             "A successful ui.launch already brings the app to the front; never launch the same app twice in one task.",
             "Tap a text field before typing into it, so the field has focus. If " +
                 "typing fails, send ui.type with no ref: the focused field receives " +

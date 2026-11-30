@@ -1,5 +1,6 @@
 package com.hopa.agent.classify
 
+import com.hopa.agent.action.TimerText
 import com.hopa.catalog.routing.AppLinks
 import com.hopa.contracts.wire.Action
 import com.hopa.contracts.wire.ActionKind
@@ -81,6 +82,13 @@ object ActionKindRules {
 
         ActionKind.SYSTEM_SET_ALARM ->
             if (action.text.isNullOrBlank()) "needs the time in text" else null
+
+        ActionKind.SYSTEM_SET_TIMER ->
+            if (TimerText.parse(action.text.orEmpty()) == null) {
+                "needs a duration in text, e.g. 20m"
+            } else {
+                null
+            }
 
         ActionKind.SANDBOX_RUN ->
             if (action.text.isNullOrBlank()) "needs the code in text" else null

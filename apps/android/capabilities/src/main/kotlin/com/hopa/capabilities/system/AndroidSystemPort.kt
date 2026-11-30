@@ -30,11 +30,25 @@ class AndroidSystemPort(
         context.startActivity(intent)
     }
 
+    override suspend fun setTimer(seconds: Int, label: String) {
+        val intent = Intent(AlarmClock.ACTION_SET_TIMER)
+            .putExtra(AlarmClock.EXTRA_LENGTH, seconds)
+            .putExtra(AlarmClock.EXTRA_MESSAGE, label)
+            .putExtra(AlarmClock.EXTRA_SKIP_UI, false)
+        start(intent)
+    }
+
     override suspend fun openLink(url: String) {
         val view = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        val manager = context.packageManager
         val target = AppLinks.targetPackage(url)
         if (target != null && isInstalled(target)) {
-            if (launch(Intent(view).setPackage(target))) return
+            val explicit = Intent(view).setPackage(target)
+            if (explicit.resolveActivity(manager) != null && launch(explicit)) return
+        }
+        val scheme = Uri.parse(url).scheme?.lowercase()
+        if ((scheme == "http" || scheme == "https") && view.resolveActivity(manager) == null) {
+            throw UnsupportedOperationException("no app handles this link")
         }
         if (!launch(view)) {
             throw UnsupportedOperationException("no app handles this link")
