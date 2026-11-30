@@ -314,6 +314,14 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     val approval = UiApprovalGateway(pendingApprovals)
     val factory = RunRecordFactory(clock)
     val device = AccessibilityDevice(context) { settings.settings.first().ocr }
+
+    /**
+     * The off-screen browser behind `web.*` actions. One per process: a page
+     * opened in one turn can be read in the next, and a redirect is visible.
+     */
+    val browser: com.hopa.contracts.ports.BrowserPort by lazy {
+        com.hopa.capabilities.browser.AndroidBrowser(context)
+    }
     override val voice = com.hopa.capabilities.voice.VoiceRecorder(context)
     val speaker = com.hopa.capabilities.voice.Speaker(context)
     /** Goals that run at the same time, each on its own hidden display. */
@@ -754,7 +762,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     /** One executor per device path, sharing the gate snapshot, approval and recorder. */
     fun executorFor(device: DevicePort): ActionExecutor = ActionExecutor(
         device = device,
-        browser = null,
+        browser = browser,
         system = AndroidSystemPort(context),
         sandbox = null,
         policy = { gatePolicy },

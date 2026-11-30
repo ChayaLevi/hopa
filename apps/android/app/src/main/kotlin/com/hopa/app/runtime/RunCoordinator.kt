@@ -131,6 +131,9 @@ class RunCoordinator(
             surfaceName = device.sourceName,
             surfaceAvailable = device.sourceName != "fallback",
             surfaceError = device.lastError,
+            // The off-screen browser is always available on Android, so the
+            // model may open and read a page instead of tapping an app.
+            webAvailable = true,
         )
     }
 
