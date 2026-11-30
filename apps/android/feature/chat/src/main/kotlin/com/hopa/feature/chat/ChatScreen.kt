@@ -324,7 +324,11 @@ fun ChatScreen(
                     Text(
                         notice,
                         fontSize = 11.sp,
-                        color = HopaColor.Danger,
+                        color = if (notice.startsWith("App result:")) {
+                            HopaColor.TextHint
+                        } else {
+                            HopaColor.Danger
+                        },
                         modifier = Modifier
                             .clickable(onClick = onDismissAttachmentNotice)
                             .padding(start = 20.dp, end = 20.dp, bottom = 4.dp),

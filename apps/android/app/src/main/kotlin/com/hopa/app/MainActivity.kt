@@ -147,12 +147,9 @@ class MainActivity : ComponentActivity() {
     private fun callbackFrom(intent: Intent?, container: AppContainer) {
         val callback = LinkCallback.parse(intent?.dataString) ?: return
         container.linkCallbacks.record(callback)
+        val detail = callback.text?.takeIf { it.isNotBlank() } ?: callback.status
         container.pendingNotice.value =
-            if (callback.status == "ok") {
-                "The app returned a result."
-            } else {
-                "The app returned: ${callback.status}."
-            }
+            "App result: $detail (request ${callback.requestId})."
     }
 
     /**

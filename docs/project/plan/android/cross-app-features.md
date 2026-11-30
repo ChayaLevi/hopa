@@ -407,19 +407,22 @@ evidence is on a real phone.
       tricks before the executor sees them.
 - [x] Prompt carries the real templates (`wa.me`, `t.me`, Google Maps).
 - [x] Unit tests for allowed and refused schemes.
-- [ ] Per-app link catalogue with typed parameter builders (Maps, WhatsApp,
-      Telegram, Uber, OpenTable web).
+- [x] Per-app link catalogue with typed parameter builders (Maps, WhatsApp,
+      Telegram, Uber, OpenTable web) in `AppLinkCatalogue`, with tests.
 - [x] Target package resolution: known hosts/schemes (`wa.me`, `t.me`, `waze`,
       `uber`, `lyft`, `market`) set the package when it is installed, with a
       fallback to the implicit handler.
-- [ ] `resolveActivity` check for arbitrary links; `<queries>` covers the known
-      packages and `VIEW https`.
+- [x] `resolveActivity` before opening for `https` and the known packages; other
+      schemes rely on the `startActivity` result.
 - [x] `hopa://callback?requestId=...&status=...` receiver and an in-memory
       pending-request store; persisting a callback is a later step.
 - [x] Receipt line that distinguishes `opened` from `returned a result`: the
       result text is `opened, not confirmed`; a callback is shown separately.
-- [ ] UI copy for "opened, finish there" versus "confirmed".
-- [ ] Device test: Maps route, WhatsApp chat, Telegram user, Chrome fallback.
+- [x] UI copy for "opened, finish there" versus "confirmed": the narrator says
+      "Open … (finish in the app)"; a callback is a separate result.
+- [ ] Device test: Maps route, WhatsApp chat, Chrome fallback and the callback
+      pass on the SM-S926B; the Telegram target did not resolve. See
+      [evidence/8.1.md](evidence/8.1.md).
 
 **Definition of done:** one real app opened with prefilled parameters, one
 callback received and shown, one refused scheme with a clear message, and a
@@ -633,7 +636,7 @@ person can see and clear it.
 
 | Area | Done | Remaining focus |
 |---|---:|---|
-| Deep links | 7 | resolveActivity, catalogue, device test |
+| Deep links | 10 | device test |
 | Screen OCR | 8 | canvas test, FLAG_SECURE, entry, languages, VLM |
 | Typed actions | 2 | contract, validation, result card, partners |
 | Cross-app orchestration | 4 | app-scoped plan, checkpoints, handoff, UI |

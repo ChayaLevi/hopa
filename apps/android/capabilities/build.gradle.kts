@@ -11,6 +11,7 @@ android {
 
     defaultConfig {
         minSdk = 29
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     testOptions {
@@ -57,6 +58,7 @@ dependencies {
     // where ShellClient and the display code live.
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation(libs.kotlinx.coroutines.core)
     // androidx.test refers to these annotations; R8 needs them on the test
     // classpath or it refuses to minify the instrumentation APK.
     androidTestImplementation("com.google.errorprone:error_prone_annotations:2.27.1")
