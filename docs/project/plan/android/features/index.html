@@ -63,6 +63,7 @@
   .toggle:after{content:"";position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff}
   .notify{background:#fff;border:2px solid var(--line);border-radius:14px;padding:9px;font-size:11px}
   .actions{display:flex;gap:5px;margin-top:7px}
+  .actions.bottom{margin-top:auto}
   .actions .btn{flex:1;font-size:9.5px;padding:6px 3px}
   .addr{background:#F4F7FD;border-radius:7px;padding:5px 8px;font-size:9px;color:var(--muted)}
   .prices{display:flex;flex-direction:column;gap:6px}
@@ -197,7 +198,7 @@
       <div class="row good"><div class="icon g">H</div><div><b>HOPA</b><div class="tag">recognize and act</div></div><span class="check">&#10003;</span></div>
       <div class="row"><div class="icon g">W</div><div><b>WhatsApp</b><div class="tag">plain relay</div></div></div>
       <div class="row"><div class="icon b">T</div><div><b>Telegram</b><div class="tag">plain relay</div></div></div>
-      <div class="row bad"><div class="icon r">C</div><div><b>Clipboard</b><div class="tag">not used</div></div><span class="x">&#10005;</span></div>
+      <div class="row"><div class="icon n">M</div><div><b>Messages</b><div class="tag">SMS</div></div></div>
       <div class="btn ghost bottom">More apps</div>
     </div></div><div class="step">2. Share to HOPA</div></div><div class="arrow">&#8594;</div>
     <div class="stepwrap"><div class="phone"><div class="screen">
@@ -231,17 +232,16 @@
 <!-- 4 -->
 <div class="card">
   <div class="top"><div class="num">4</div><h1>Saved steps for an app</h1></div>
-  <div class="sub">A saved sequence runs in one app, checks the version, and still asks for payment.</div>
-  <div class="story three">
+  <div class="sub">A saved sequence runs inside one app, checks its version, and stops at the payment approval.</div>
+  <div class="story">
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
-      <div class="appbar"><span class="dot"></span> Bank</div>
-      <div class="msg"><b>Electricity bill</b><div class="tag">Due tomorrow</div><b>&#8362;240.00</b></div>
-      <div class="row"><div class="icon n">A</div><div><b>Account</b><div class="tag">&#183;&#183;&#183;&#183;4417</div></div></div>
-      <div class="row"><div class="icon n">B</div><div><b>Blue Power Ltd</b><div class="tag">monthly bill</div></div></div>
-      <div class="total"><span>Total due</span><span>&#8362;240.00</span></div>
-      <div class="btn ghost bottom">Pay</div>
-    </div></div><div class="step">1. Bill</div></div><div class="arrow">&#8594;</div>
+      <div class="appbar"><span class="dot"></span> HOPA</div>
+      <div class="msg you">Pay my electricity bill.</div>
+      <div class="msg"><b>Saved steps found</b><div class="tag">Bank &#183; Pay electricity</div></div>
+      <div class="row"><div class="icon n">&#9733;</div><div><b>Runs in Bank 4.2</b><div class="tag">last used 3 weeks ago</div></div></div>
+      <div class="btn bottom">Check and run</div>
+    </div></div><div class="step">1. Ask</div></div><div class="arrow">&#8594;</div>
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
       <div class="appbar"><span class="dot"></span> HOPA &#183; Saved steps</div>
@@ -250,25 +250,33 @@
       <div class="row"><div class="icon b">P</div><div><b>Before start</b><div class="tag">signed in, bill visible</div></div></div>
       <div class="row warn"><div class="icon y">!</div><div><b>Mismatch stops the run</b></div></div>
       <div class="btn bottom">Run saved steps</div>
-    </div></div><div class="step">2. Reuse</div></div><div class="arrow">&#8594;</div>
+    </div></div><div class="step">2. Check</div></div><div class="arrow">&#8594;</div>
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
-      <div class="appbar"><span class="dot"></span> Bank</div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Approval</div>
       <div class="msg"><b>Pay &#8362;240.00?</b><div class="tag">Blue Power &#183; electricity</div></div>
       <div class="row"><div class="icon n">T</div><div><b>To</b><div class="tag">Blue Power Ltd</div></div></div>
       <div class="row"><div class="icon n">F</div><div><b>From</b><div class="tag">&#183;&#183;&#183;&#183;4417</div></div></div>
-      <div class="note-in">Payment always asks, even inside a saved sequence.</div>
-      <div class="btn bottom">Confirm payment</div>
-    </div></div><div class="step">3. Approve</div></div>
+      <div class="note-in">Nothing is sent until the person approves.</div>
+      <div class="actions bottom"><span class="btn">Approve</span><span class="btn ghost">Deny</span></div>
+    </div></div><div class="step">3. Approve</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:43</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> Bank</div>
+      <div class="msg"><b>Payment sent</b><div class="tag">&#8362;240.00 &#183; Blue Power Ltd</div></div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>Confirmation 2041</b></div><span class="check">&#10003;</span></div>
+      <div class="row"><div class="icon n">F</div><div><b>From</b><div class="tag">&#183;&#183;&#183;&#183;4417</div></div></div>
+      <div class="note-in">Receipt from the bank; HOPA reports it.</div>
+    </div></div><div class="step">4. Receipt</div></div>
   </div>
   <div class="hood"><h2>Under the hood</h2>
-    <div class="hrow"><b>Scope</b><span>Macro bound to <b>app id + versionName/lastUpdateTime</b>.</span></div>
-    <div class="hrow"><b>Guards</b><span>Screen labels and account state are checked before the first step.</span></div>
+    <div class="hrow"><b>Scope</b><span>One app: the macro is bound to <b>app id + versionName/lastUpdateTime</b>.</span></div>
+    <div class="hrow"><b>Preflight</b><span>Version and guards (signed in, bill visible) are checked before the first step.</span></div>
     <div class="hrow"><b>Run</b><span>Steps replay through <b>ActionExecutor</b>; no model call.</span></div>
-    <div class="hrow"><b>Approval</b><span>Payment and destructive steps still ask; trust never covers them.</span></div>
+    <div class="hrow"><b>Approval</b><span>Payment asks in HOPA's own sheet; trust never covers it.</span></div>
     <div class="hrow"><b>Mismatch</b><span>Version or guard fails &#8594; stop and ask; no guessing.</span></div>
   </div>
-  <div class="note">A saved sequence is not a blank cheque.</div>
+  <div class="note">The steps belong to one app; HOPA steers and asks.</div>
 </div>
 
 <!-- 5 -->

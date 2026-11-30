@@ -72,7 +72,7 @@ particular, do not merge OCR or call deep links "safe".
 | Notification actions | Invoke a notification's own allowlisted actions with consent. | not started |
 | Capability registry | One schema of app actions, parameters, versions and auth. | partial |
 | Cross-app auth | Scoped, revocable grants to act for the person in an app. | not started |
-| Comparison | Collect options from several sources into one table and choose. | not started |
+| Comparison | Collect options from several sources into one table and choose. | partial |
 | Fallback web / install | Open web/PWA or store when the app is missing; never silent install. | partial |
 | Usage memory | Remember which app the person uses for a task and route there. | partial |
 
@@ -138,6 +138,25 @@ does not implement `appFunction`; there is no schema validation or result card;
 and most apps do not publish AppFunctions or an MCP endpoint. This is a
 contract problem with apps, not an Android API problem.
 
+### 1.4 Android browser port (wip)
+
+What the person can do: ask HOPA to open a page and answer from it, or check a
+site without tapping through it.
+
+What is in code:
+
+- `AndroidBrowser` implements `BrowserPort` with one off-screen `WebView`; every
+  call runs on the main thread and two runs cannot drive the same page.
+- `BrowserUrl` allows only `https`, refuses a login in the address and control
+  characters; `BrowserUrlTest` covers the refusals.
+- A failed load, a certificate error or a missing selector is an exception, so
+  the model cannot read an empty page as success.
+- `AppContainer` gives every executor the port and `RunCoordinator` marks
+  `webAvailable`, so the prompt offers `web.*`.
+
+What is still missing: a visible hand-off for a page the person must finish, a
+settle step for JavaScript-heavy pages, and the structured comparison table.
+
 ---
 
 ## 2. Status of the eleven cross-app features
@@ -152,7 +171,7 @@ contract problem with apps, not an Android API problem.
 | 6 | Notification actions | not started | Nothing; no `NotificationListenerService` in the manifest | Permission, per-app opt-in, reply/confirm/pay actions, privacy model | After registry and auth; needs a privacy review |
 | 7 | App capability registry | partial | App catalogue, AppFunctions listing through the helper, model catalogue | No unified action/parameter/version/auth schema per app | Define one registry, share it with the prompt and the router |
 | 8 | Cross-app auth and consent | not started | HOPA account, pairing keys, approval signing | No OAuth, scoped third-party permissions, account linking, revoke | Required before any "act as me" scenario |
-| 9 | Comparison and aggregation | not started | No Android browser port; the model can compare text when a page is supplied | No browser surface, no structured comparison, no choose card | Wire `feature/browser` as `BrowserPort` first |
+| 9 | Comparison and aggregation | partial | The Android `BrowserPort` is wired (`AndroidBrowser`, off-screen WebView) | No structured comparison table or choose card | Build the table on top of `BrowserPort` |
 | 10 | Fallback web / install | partial | Web capability, `market:` scheme allowed, browser fallback | No "app not installed" flow, no install suggestion, no PWA preference | Add a fallback card and a store link, never silent install |
 | 11 | App usage memory | partial | Memory facts, skills, recipes | No per-app preference, no "you usually use X" ranking | Record chosen app per task class with consent |
 
@@ -508,8 +527,8 @@ revocable grant; after revoke the next action fails closed.
 
 ### 8.12 Comparison and aggregation (partial)
 
-- [ ] Browser surface on Android: `feature/browser` exists, but no `BrowserPort`
-      is wired in the app, so `web.read`/`web.navigate` currently throw.
+- [x] Browser surface on Android: `AndroidBrowser` implements `BrowserPort`
+      with an off-screen WebView, so `web.read`/`web.navigate` no longer throw.
 - [ ] Structured comparison model (source, price, time, availability).
 - [ ] Multi-source UI table with a "choose" button.
 - [ ] Read-only by default; no auto-purchase.
@@ -521,8 +540,8 @@ row opens the source, not a payment.
 
 ### 8.13 Fallback web / install (partial)
 
-- [ ] Web capability on Android: `feature/browser` exists, but `BrowserPort`
-      is not wired; the prompt currently says there is no web capability.
+- [x] Web capability on Android: `AndroidBrowser` is wired as `BrowserPort`, so
+      the prompt can offer `web.*` on a real phone.
 - [x] `market:` scheme allowed by `AppLinks`.
 - [ ] App-missing detection before a link fails.
 - [ ] PWA/web preference when it is enough.
@@ -561,8 +580,8 @@ person can see and clear it.
 | Notifications | 0 | permission, opt-in, actions, privacy |
 | Capability registry | 1 | schema, version check, shared reads |
 | Auth/consent | 0 | OAuth, scopes, revoke, audit |
-| Comparison | 0 | browser port, structured table, choose |
-| Web/install fallback | 1 | web port, missing-app detection, store card |
+| Comparison | 1 | structured table, choose, device test |
+| Web/install fallback | 2 | missing-app detection, store card, device test |
 | Usage memory | 1 | per-app choice, consent, routing |
 
 The first three rows are the foundation; orchestration and the rest should not
