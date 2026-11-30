@@ -79,6 +79,10 @@
          padding:6px 9px;font-size:9.5px;color:#8A97AB}
   .send{width:24px;height:24px;border-radius:50%;background:var(--blue2);color:#fff;
         display:grid;place-items:center;font-size:10px;flex:none}
+  .mic{width:56px;height:56px;border-radius:50%;background:var(--blue2);color:#fff;
+       display:grid;place-items:center;font-size:22px;margin:6px auto 0}
+  .chip{font-size:8px;padding:3px 6px;border-radius:999px;background:var(--blue);color:var(--blue2);
+        font-weight:700;flex:none}
   .clock{font-size:30px;font-weight:700;line-height:1;text-align:center;margin-top:6px}
   .date{font-size:10px;color:var(--muted);text-align:center;margin-bottom:4px}
   .total{display:flex;justify-content:space-between;font-size:11px;font-weight:700;padding:4px 2px}
@@ -340,53 +344,53 @@
 
 <!-- 6 -->
 <div class="card">
-  <div class="top"><div class="num">6</div><h1>Notification actions</h1></div>
-  <div class="sub">The person asks HOPA to press a notification's own button, without opening the app.</div>
+  <div class="top"><div class="num">6</div><h1>One place for notifications</h1></div>
+  <div class="sub">HOPA keeps today's notifications from chosen apps in one list; each action is the app's own.</div>
   <div class="story">
     <div class="stepwrap"><div class="phone"><div class="screen">
-      <div class="status"><span>16:03</span><span>&#9646;&#9646;&#9646;</span></div>
-      <div class="appbar"><span class="dot"></span> HOPA &#183; Notifications</div>
-      <div class="msg"><b>Allow HOPA to use Delivery notifications?</b><div class="tag">one app only</div></div>
-      <div class="row good"><div class="icon g">D</div><div><b>Delivery</b><div class="tag">read and act</div></div><div class="toggle"></div></div>
-      <div class="row bad"><div class="icon r">&#10005;</div><div><b>All other apps</b><div class="tag">not read</div></div></div>
-      <div class="note-in">System access is all-or-nothing; the filter is in HOPA.</div>
-      <div class="btn ghost bottom">Open system settings</div>
-    </div></div><div class="step">1. Allow</div></div><div class="arrow">&#8594;</div>
+      <div class="status"><span>16:10</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Today</div>
+      <div class="msg"><b>Today</b><div class="tag">4 apps &#183; 12 notifications</div></div>
+      <div class="row"><div class="icon g">D</div><div><b>Package arriving</b><div class="tag">16:00 &#183; Delivery</div></div><span class="chip">Confirm</span></div>
+      <div class="row"><div class="icon n">B</div><div><b>Card payment &#8362;89</b><div class="tag">14:20 &#183; Bank</div></div><span class="chip">Open</span></div>
+      <div class="row"><div class="icon b">C</div><div><b>Meeting moved 15:30</b><div class="tag">13:05 &#183; Calendar</div></div><span class="chip">Open</span></div>
+      <div class="row"><div class="icon g">M</div><div><b>Liat: running late</b><div class="tag">11:40 &#183; Messages</div></div><span class="chip">Reply</span></div>
+      <div class="note-in">Kept on this phone for today only.</div>
+    </div></div><div class="step">1. Open HOPA</div></div><div class="arrow">&#8594;</div>
     <div class="stepwrap"><div class="phone"><div class="screen">
-      <div class="status"><span>16:04</span><span>&#9646;&#9646;&#9646;</span></div>
-      <div class="appbar"><span class="dot"></span> Lock screen</div>
-      <div class="clock">16:04</div>
-      <div class="date">Mon 30 Nov</div>
-      <div class="notify"><b>Package arriving</b><div class="tag">Today, 16:00&#8211;18:00</div>
-        <div class="actions"><span class="btn">Confirm</span><span class="btn ghost">Snooze</span></div>
-      </div>
-      <div class="note-in">The buttons belong to Delivery, not to HOPA.</div>
-    </div></div><div class="step">2. Notify</div><div class="cap">The person is driving; asking is safer than tapping.</div></div><div class="arrow">&#8594;</div>
+      <div class="status"><span>16:10</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Confirm</div>
+      <div class="msg"><b>Confirm the delivery?</b><div class="tag">Delivery &#183; 16:00&#8211;18:00</div></div>
+      <div class="msg">HOPA will press the notification's own Confirm.</div>
+      <div class="note-in">The original notification stays in Delivery.</div>
+      <div class="actions bottom"><span class="btn">Confirm</span><span class="btn ghost">Cancel</span></div>
+    </div></div><div class="step">2. Tap the action</div></div><div class="arrow">&#8594;</div>
     <div class="stepwrap"><div class="phone"><div class="screen">
-      <div class="status"><span>16:04</span><span>&#9646;&#9646;&#9646;</span></div>
-      <div class="appbar"><span class="dot"></span> HOPA &#183; Delivery</div>
-      <div class="msg you">Confirm the delivery.</div>
-      <div class="msg"><b>Delivery notification found</b><div class="tag">Confirm &#183; 16:00&#8211;18:00</div></div>
-      <div class="note-in">HOPA presses the notification's own Confirm.</div>
-      <div class="btn bottom">Use Confirm</div>
-    </div></div><div class="step">3. Ask</div></div><div class="arrow">&#8594;</div>
-    <div class="stepwrap"><div class="phone"><div class="screen">
-      <div class="status"><span>16:05</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="status"><span>16:11</span><span>&#9646;&#9646;&#9646;</span></div>
       <div class="appbar"><span class="dot"></span> Delivery</div>
       <div class="msg"><b>Delivery confirmed</b><div class="tag">Today, 16:00&#8211;18:00</div></div>
       <div class="row good"><div class="icon g">&#10003;</div><div><b>Confirmed by the app</b></div><span class="check">&#10003;</span></div>
-      <div class="note-in">No message body was stored and no model read it.</div>
-    </div></div><div class="step">4. Done</div></div>
+      <div class="note-in">The app updated its own notification.</div>
+    </div></div><div class="step">3. App acts</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>16:11</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Today</div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>Delivery &#183; confirmed</b><div class="tag">16:11</div></div><span class="check">&#10003;</span></div>
+      <div class="row"><div class="icon n">B</div><div><b>Card payment &#8362;89</b><div class="tag">14:20 &#183; Bank</div></div><span class="chip">Open</span></div>
+      <div class="row"><div class="icon b">C</div><div><b>Meeting moved 15:30</b><div class="tag">13:05 &#183; Calendar</div></div><span class="chip">Open</span></div>
+      <div class="row"><div class="icon g">M</div><div><b>Liat: running late</b><div class="tag">11:40 &#183; Messages</div></div><span class="chip">Reply</span></div>
+      <div class="btn ghost bottom">Clear today</div>
+    </div></div><div class="step">4. Back</div></div>
   </div>
   <div class="hood"><h2>Under the hood</h2>
     <div class="hrow"><b>Access</b><span><b>NotificationListenerService</b>; the system grant is all-or-nothing.</span></div>
-    <div class="hrow"><b>Filter</b><span>Per-app opt-in inside HOPA; only the listed apps are read.</span></div>
-    <div class="hrow"><b>Action</b><span>Invoke the notification's own <b>Notification.Action</b> / <b>RemoteInput</b>.</span></div>
-    <div class="hrow"><b>Safety</b><span>No synthetic pay/confirm; the payment gate still applies.</span></div>
-    <div class="hrow"><b>Privacy</b><span>No body retention or model call by default.</span></div>
-    <div class="hrow"><b>Proof</b><span>The app cancels or updates the notification; otherwise HOPA says it could not confirm.</span></div>
+    <div class="hrow"><b>Digest</b><span>Per-app opt-in; app, time, title and actions stay <b>on this phone for today</b>.</span></div>
+    <div class="hrow"><b>Action</b><span>HOPA fires the notification's <b>PendingIntent</b>; the app acts as itself.</span></div>
+    <div class="hrow"><b>Original</b><span>The app keeps its notification; HOPA never hides or reposts it.</span></div>
+    <div class="hrow"><b>Clear</b><span>One row or the whole day; no model call with the body unless the person asks.</span></div>
+    <div class="hrow"><b>Limit</b><span>An app without actions is read-only; payments from a notification still ask.</span></div>
   </div>
-  <div class="note">HOPA presses the app's button; the app gives the result.</div>
+  <div class="note">One list for the day; the apps still own their notifications.</div>
 </div>
 
 <!-- 7 -->

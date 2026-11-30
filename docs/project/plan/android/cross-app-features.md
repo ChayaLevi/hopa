@@ -70,7 +70,7 @@ particular, do not merge OCR or call deep links "safe".
 | Share / clipboard | Hand a selection or file to another app through the share sheet; no background clipboard. | partial |
 | Scenarios and macros | A saved or worked-out scenario runs several steps; a step may be a versioned per-app macro. | partial |
 | App state / resume | Return to the cart, form or screen where the person stopped. | partial |
-| Notification actions | Invoke a notification's own allowlisted actions with consent. | not started |
+| Notifications | Today's notifications from chosen apps in one list; act with the app's own buttons. | not started |
 | Capability registry | One schema of app actions, parameters, versions and auth. | partial |
 | Cross-app auth | Scoped, revocable grants to act for the person in an app. | not started |
 | Comparison | Collect options from several sources into one table and choose. | partial |
@@ -169,7 +169,7 @@ settle step for JavaScript-heavy pages, and the structured comparison table.
 | 3 | Share / clipboard bridge | partial | Inbound `ACTION_SEND` and `ACTION_PROCESS_TEXT` into the composer; outbound `system.share` chooser, copy buttons; `system.sendMessage` for SMS | No generic "send selection to another app" action, no clipboard read action (on purpose) | Add outbound share of the current answer/selection with an explicit tap |
 | 4 | Scenarios and macros | partial | Recipes (`RecipeStore`), known-app graphs, `ModelPlanSource` | No scenario record with steps and per-step results; no per-app macro package | Add a scenario object; bundle each step as a versioned macro |
 | 5 | App state and resume | partial | Per-step hashes and action metadata; recipes replay steps | No screen snapshot, no cart/form state, no return-to-screen contract | Needs a callback/deep link and a small state store |
-| 6 | Notification actions | not started | Nothing; no `NotificationListenerService` in the manifest | Permission, per-app opt-in, reply/confirm/pay actions, privacy model | After registry and auth; needs a privacy review |
+| 6 | Notifications and digest | not started | Nothing; no `NotificationListenerService` in the manifest | Permission, per-app opt-in, a today-only digest, reply/confirm actions, privacy model | After registry and auth; needs a privacy review |
 | 7 | App capability registry | partial | App catalogue, AppFunctions listing through the helper, model catalogue | No unified action/parameter/version/auth schema per app | Define one registry, share it with the prompt and the router |
 | 8 | Cross-app auth and consent | not started | HOPA account, pairing keys, approval signing | No OAuth, scoped third-party permissions, account linking, revoke | Required before any "act as me" scenario |
 | 9 | Comparison and aggregation | partial | The Android `BrowserPort` is wired (`AndroidBrowser`, off-screen WebView) | No structured comparison table or choose card | Build the table on top of `BrowserPort` |
@@ -219,13 +219,14 @@ selected flight". Today only the final screen is recorded; there is no state
 snapshot or a contract that returns the person to the exact screen. This is a
 deep-link/callback feature before it is an AI feature.
 
-### Notification actions
+### Notifications and the daily digest
 
-Reply, confirm a delivery, pay, snooze. Requires
-`NotificationListenerService`, per-app opt-in, and a strict rule that
-notification content is not stored or sent to a model. Payments from a
-notification still ask. This is the most privacy-sensitive feature on the list;
-it comes after registry and auth, not first.
+Reply, confirm a delivery, pay, snooze. HOPA keeps today's notifications from
+chosen apps in one on-device list, so the person sees what they missed and can
+act with the app's own buttons. The content stays in that visible digest for the
+day, is cleared on demand, and is not sent to a model unless the person asks.
+Payments from a notification still ask. This is the most privacy-sensitive
+feature on the list; it comes after registry and auth, not first.
 
 ### App capability registry
 
@@ -297,8 +298,8 @@ to act for the person.
   parameters and the result; a denial is a result, not a failure to hide.
 - **Screen context**: consent per capture session; `FLAG_SECURE` means "cannot
   see"; redact text and, when added, pixels; do not store screenshots.
-- **Notifications**: per-app opt-in; no content retention; no model call with
-  the notification body unless the person asked.
+- **Notifications**: per-app opt-in; a today-only on-device digest; clear on
+  demand; no model call with the body unless the person asked.
 - **Auth**: scoped tokens in the phone keystore; revoke per app; an audit line
   per action in the run record.
 - **Clipboard**: write only with an explicit tap; no background reads.
@@ -491,12 +492,13 @@ replay happens only when its preconditions hold.
 **Definition of done:** leave an app mid-task, return later, and HOPA offers the
 exact screen with the previous state; a stale snapshot is discarded.
 
-### 8.9 Notification actions (not started)
+### 8.9 Notifications and the daily digest (not started)
 
 - [ ] `NotificationListenerService` and manifest permission.
 - [ ] Per-app opt-in screen; no global silent listen.
+- [ ] Today-only digest: app, time, title and actions in one list.
 - [ ] Action allowlist (reply, confirm, snooze; pay only with approval).
-- [ ] No notification content retention or model call by default.
+- [ ] Clear one row or the whole day; no model call with the body unless asked.
 - [ ] Reply/confirm execution with the same approval gate.
 - [ ] Privacy review and threat model.
 - [ ] Device test: delivery confirm, message reply, payment refusal.
@@ -582,7 +584,7 @@ person can see and clear it.
 | Share/clipboard | 4 | target picker, files, audit, device test |
 | Scenarios and macros | 2 | scenario record, per-step results, per-app check |
 | State/resume | 1 | snapshot, return contract, expiry |
-| Notifications | 0 | permission, opt-in, actions, privacy |
+| Notifications | 0 | permission, digest, actions, privacy |
 | Capability registry | 1 | schema, version check, shared reads |
 | Auth/consent | 0 | OAuth, scopes, revoke, audit |
 | Comparison | 1 | structured table, choose, device test |
@@ -628,7 +630,7 @@ fail a store review.
 - No plain relay through HOPA where Android's share sheet already does the job.
 - No silent install of an app; the store link is a choice, never automatic.
 - No background clipboard reads and no clipboard history.
-- No notification content retention or model call by default.
+- No notification archive beyond today's visible digest, and no model call by default.
 - No background screen capture outside a consented, visible session.
 - No "act as the person" without a scoped, revocable grant and an audit line.
 - No claim of success without an app result, a checkpoint or a person's

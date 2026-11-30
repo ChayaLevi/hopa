@@ -19,7 +19,7 @@ exports for slides.
 | 3 | [Sending content between apps](03-sending-content-between-apps.png) | A shared selection is classified; HOPA offers a real action, not a plain relay. |
 | 4 | [A task that starts outside HOPA](04-a-task-that-starts-outside-hopa.png) | A lease arrives in Files; HOPA lists the providers and updates their apps one by one. |
 | 5 | [Saving and resuming a task](05-saving-and-resuming-a-task.png) | Save the basket or form and return, or discard it if stale. |
-| 6 | [Notification actions](06-notification-actions.png) | The person asks HOPA to press a notification's own button; the app gives the result. |
+| 6 | [One place for notifications](06-notification-actions.png) | Today's notifications from chosen apps in one list; act with the app's own buttons. |
 | 7 | [App capability information](07-app-capability-information.png) | Show declared actions and version; refuse the rest. |
 | 8 | [Permission to act in an app](08-permission-to-act-in-an-app.png) | Scoped, revocable grant; payment is excluded. |
 | 9 | [Comparing options from several apps](09-comparing-options-from-several-apps.png) | Read Booking, Hotels and Airbnb screens into one table; no purchase. |
