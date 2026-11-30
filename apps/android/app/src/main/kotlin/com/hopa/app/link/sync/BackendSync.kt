@@ -49,9 +49,10 @@ import kotlinx.serialization.json.put
  *
  * Two local rules matter here:
  * - The titles the last finished pass established are persisted, with the
- *   household they belong to. A thread whose local title differs from that
- *   record is an unsent edit, so a peer's older op cannot silently undo a
- *   rename this phone has not pushed yet.
+ *   household they belong to, so a title is pushed only when it differs from
+ *   that record. A pulled title is authoritative (server seq decides): it
+ *   overwrites a local rename this phone has not pushed yet, and the record
+ *   then keeps that rename from being pushed back.
  * - An op this device wrote is inert when it comes back on a later pull (the
  *   engine's `ignore` predicate); the cursor still moves past it.
  */
