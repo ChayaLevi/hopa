@@ -13,7 +13,7 @@ import javax.crypto.spec.SecretKeySpec
  * ciphertext to its place, so it cannot be replayed under another op, scope, epoch or household, nor
  * read as a task body under the same household key (whose AAD is empty).
  *
- * The AAD byte layout, pinned here and by `spec/fixtures/family/cipher/board-cipher.v1.json`:
+ * The AAD byte layout, pinned here and by `spec/fixtures/board/cipher/board-cipher.v1.json`:
  *
  * ```
  * "hopa.board.v1"                       13 bytes, ASCII, no length

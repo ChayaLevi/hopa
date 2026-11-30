@@ -28,7 +28,7 @@ merge it. It also needs two things ADR-0026 does not give:
   because the household key opens every household ciphertext.
 
 The family logic is a port of an existing TypeScript reducer, and phase S of
-the work proved the Kotlin port deterministic (`core/family`,
+the work proved the Kotlin port deterministic (`core/board`,
 `BoardDeterminismTest`): two devices that replay the same ops in the same
 order reach the same state hash, and a teen device that replays only the
 `family` ops reaches the same `family` state as a parent device.
@@ -40,7 +40,7 @@ order reach the same state hash, and a teen device that replays only the
    next number in one per-household sequence (`seq`), stores it, and fans out
    `{scope, seq}` to the other devices allowed to read it. Every device replays
    the ops it can read in `seq` order through the same pure reducer
-   (`core/family`, no Android, HTTP or crypto inside it). The server never
+   (`core/board`, no Android, HTTP or crypto inside it). The server never
    merges, parses or logs an op body.
 
 2. **Two scopes, two keys.** Scope `family` is encrypted under the existing

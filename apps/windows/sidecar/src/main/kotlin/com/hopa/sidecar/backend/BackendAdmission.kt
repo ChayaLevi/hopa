@@ -6,6 +6,8 @@ import com.hopa.backend.pairing.BackendCredentials
 import com.hopa.backend.pairing.BackendPairingFailure
 import com.hopa.backend.pairing.BackendPairing as CorePairing
 import com.hopa.backend.pairing.X25519Keys
+import com.hopa.sidecar.board.BoardTrust
+import com.hopa.sidecar.board.TrustedKey
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
@@ -123,6 +125,11 @@ class BackendAdmission(
                     privateKeyBase64 = Base64.getEncoder().encodeToString(privateKey),
                 ),
             )
+            // The vouching phone's key unwrapped the household key: it is a key this PC verified
+            // itself, so the board accepts the private-scope key wrapped by it (D16).
+            runCatching {
+                BoardTrust(dataDir.resolve(BoardTrust.FILE)).add(TrustedKey.of(null, voucherPublicKey, TrustedKey.ADMISSION))
+            }
             out("admitted as ${claimed.credentials.deviceId} to household ${claimed.credentials.householdId}")
             return AdmissionResult(
                 claimed.credentials.copy(gatewayUrl = admission.gatewayUrl),

@@ -14,10 +14,10 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import javax.crypto.AEADBadTagException
 
-/** `spec/fixtures/family/cipher/board-cipher.v1.json`, made with another AES-GCM implementation. */
+/** `spec/fixtures/board/cipher/board-cipher.v1.json`, made with another AES-GCM implementation. */
 class BoardCipherTest {
     private val vectors: JsonObject = HopaJson.element.parseToJsonElement(
-        File(requireNotNull(javaClass.getResource("/fixtures/family/cipher/board-cipher.v1.json")).toURI()).readText(),
+        File(requireNotNull(javaClass.getResource("/fixtures/board/cipher/board-cipher.v1.json")).toURI()).readText(),
     ).jsonObject
 
     private val cases = vectors.getValue("cases").jsonArray.map { it.jsonObject }
