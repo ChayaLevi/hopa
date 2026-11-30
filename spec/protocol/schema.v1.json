@@ -34,6 +34,7 @@
     { "$ref": "#/$defs/backendPairResult" },
     { "$ref": "#/$defs/backendPairCancel" },
     { "$ref": "#/$defs/backendStatus" },
+    { "$ref": "#/$defs/chatChanged" },
     { "$ref": "#/$defs/gatewayApprovalAsk" },
     { "$ref": "#/$defs/deviceRequest" },
     { "$ref": "#/$defs/browserRequest" }
@@ -379,6 +380,20 @@
         "online": { "type": "boolean" },
         "phoneOnline": { "type": "boolean" },
         "phoneDeviceId": { "type": "string" }
+      }
+    },
+    "chatChanged": {
+      "type": "object",
+      "required": ["type", "body"],
+      "properties": {
+        "type": { "const": "chat.changed" },
+        "body": {
+          "type": "object",
+          "required": ["conversationId"],
+          "properties": {
+            "conversationId": { "type": "string" }
+          }
+        }
       }
     },
     "gatewayApprovalAsk": {

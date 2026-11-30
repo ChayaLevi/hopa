@@ -483,6 +483,16 @@ object Protocol {
         if (phone != null) put("phone", phone)
     }
 
+    /**
+     * A sync pass changed one thread (a pulled turn, title or tombstone). An
+     * unsolicited event: the host reloads the row it is showing. The id is the
+     * only payload; message text never travels here.
+     */
+    fun chatChanged(conversationId: String): JsonObject = buildJsonObject {
+        put("type", "chat.changed")
+        put("body", buildJsonObject { put("conversationId", conversationId) })
+    }
+
     fun deviceRequest(id: String, op: String, fields: JsonObjectBuilder.() -> Unit): JsonObject =
         buildJsonObject {
             put("type", "device.request")
