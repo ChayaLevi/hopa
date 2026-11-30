@@ -97,6 +97,61 @@ public sealed class ChatControllerTests
     }
 
     [Fact]
+    public async Task ReloadYieldsToASelectionMadeWhileItWasInFlight()
+    {
+        var engine = new FakeEngine
+        {
+            Open = id => new JsonObject
+            {
+                ["title"] = id.ToUpperInvariant(),
+                ["messages"] = new JsonArray(),
+            },
+        };
+        var chat = new ChatViewModel();
+        var controller = new ChatController(engine, chat, new ConversationsViewModel());
+        Assert.Equal("A", await controller.SelectAsync("a"));
+
+        var gate = new TaskCompletionSource<JsonObject?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        engine.OpenGates["a"] = gate;
+        var reload = controller.ReloadAsync("a");
+
+        // The person selects b while the reload of a still waits for its reply.
+        Assert.Equal("B", await controller.SelectAsync("b"));
+        gate.SetResult(new JsonObject { ["title"] = "STALE", ["messages"] = new JsonArray() });
+
+        Assert.Null(await reload);
+        Assert.Equal("b", controller.CurrentId);
+    }
+
+    [Fact]
+    public async Task ReloadYieldsToATurnThatStartedWhileItWasInFlight()
+    {
+        var engine = new FakeEngine
+        {
+            Open = id => new JsonObject { ["title"] = "A", ["messages"] = new JsonArray() },
+        };
+        var chat = new ChatViewModel();
+        var controller = new ChatController(engine, chat, new ConversationsViewModel());
+        Assert.Equal("A", await controller.SelectAsync("a"));
+
+        var turnGate = new TaskCompletionSource<TurnResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        engine.TurnGate = turnGate;
+        var turn = controller.SendAsync("hello", null);
+        Assert.True(controller.Running);
+
+        var openGate = new TaskCompletionSource<JsonObject?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        engine.OpenGates["a"] = openGate;
+        var reload = controller.ReloadAsync("a");
+        openGate.SetResult(new JsonObject { ["title"] = "STALE", ["messages"] = new JsonArray() });
+
+        Assert.Null(await reload);
+        Assert.Contains(chat.Messages, message => message.Text == "hello");
+
+        turnGate.SetResult(new TurnResult("answer", "a", "A", null, true));
+        Assert.Equal("answer", (await turn).Answer);
+    }
+
+    [Fact]
     public async Task CreateAddsTheRowTheEngineReturned()
     {
         var engine = new FakeEngine
@@ -171,6 +226,12 @@ public sealed class ChatControllerTests
 
         public Func<string, JsonObject?> Open { get; set; } = _ => new JsonObject();
 
+        /// <summary>An open for this id waits until the test completes its gate.</summary>
+        public Dictionary<string, TaskCompletionSource<JsonObject?>> OpenGates { get; } = new();
+
+        /// <summary>A turn waits until the test completes its gate.</summary>
+        public TaskCompletionSource<TurnResult>? TurnGate { get; set; }
+
         public Task<TurnResult> StartTurnAsync(
             string goal,
             string? conversationId,
@@ -180,10 +241,10 @@ public sealed class ChatControllerTests
             bool paused = false) =>
             Failure != null
                 ? Task.FromException<TurnResult>(Failure)
-                : Task.FromResult(Turn);
+                : TurnGate?.Task ?? Task.FromResult(Turn);
 
         public Task<JsonObject?> OpenConversationAsync(string id) =>
-            Task.FromResult(Open(id));
+            OpenGates.TryGetValue(id, out var gate) ? gate.Task : Task.FromResult(Open(id));
 
         public Task<JsonObject?> CreateConversationAsync() =>
             Task.FromResult(Created);
