@@ -18,6 +18,7 @@ import com.hopa.contracts.chat.ChatMessage
 import com.hopa.contracts.chat.Conversation
 import com.hopa.sidecar.store.ChatStore
 import java.nio.file.Path
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -63,6 +64,8 @@ class BackendSyncHost(
     @Volatile
     private var running = false
     private var pending: Job? = null
+    private var inPass = false
+    private var again = false
 
     private val titlesFile: Path = cursorFile.resolveSibling(TITLES_FILE)
 
@@ -90,8 +93,11 @@ class BackendSyncHost(
     fun stop() {
         running = false
         synchronized(triggers) {
-            pending?.cancel()
-            pending = null
+            again = false
+            if (!inPass) {
+                pending?.cancel()
+                pending = null
+            }
         }
     }
 
@@ -102,25 +108,49 @@ class BackendSyncHost(
     fun onLocalChange(@Suppress("UNUSED_PARAMETER") conversationId: String) = schedule()
 
     /**
-     * Coalesces triggers into one pass: a trigger inside the window replaces the
-     * pending one, so a burst of writes costs one pull.
+     * Coalesces triggers into passes. A trigger inside the debounce window or
+     * during a pass never aborts that pass: it marks exactly one more pass to run
+     * when the current one finishes, so a stream of `sync.changed` frames cannot
+     * starve the pull it interrupted.
      */
     private fun schedule() {
-        if (!running) {
-            return
-        }
         synchronized(triggers) {
-            pending?.cancel()
-            pending = scope.launch {
-                delay(DEBOUNCE_MS)
-                try {
-                    syncNow()
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    // A pass reports nothing; a trigger never crashes the scope.
+            if (!running) {
+                return
+            }
+            if (pending?.isActive == true) {
+                again = true
+                return
+            }
+            pending = scope.launch { runScheduled() }
+        }
+    }
+
+    private suspend fun runScheduled() {
+        val self = coroutineContext[Job]
+        try {
+            delay(DEBOUNCE_MS)
+            do {
+                synchronized(triggers) { again = false }
+                runOnce()
+            } while (synchronized(triggers) { again && running })
+        } finally {
+            synchronized(triggers) {
+                inPass = false
+                if (pending === self) {
+                    pending = null
                 }
             }
+        }
+    }
+
+    /** One scheduled pass; a failure is reported by [syncNow], never by a trigger. */
+    private suspend fun runOnce() {
+        synchronized(triggers) { inPass = true }
+        try {
+            syncNow()
+        } finally {
+            synchronized(triggers) { inPass = false }
         }
     }
 

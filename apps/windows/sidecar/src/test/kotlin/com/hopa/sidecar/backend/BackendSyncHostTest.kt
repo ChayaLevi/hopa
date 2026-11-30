@@ -14,10 +14,13 @@ import com.hopa.sidecar.store.ChatStore
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Base64
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -236,6 +239,37 @@ class BackendSyncHostTest {
         }
     }
 
+    @Test
+    fun `triggers during a slow pass add one follow-up pass and cancel nothing`() = runBlocking {
+        Harness().use { harness ->
+            val gate = CompletableDeferred<Unit>()
+            harness.server.pullGate = gate
+            val host = harness.host(scope = this)
+            host.start()
+
+            // The first pass is suspended inside its pull.
+            harness.server.firstPullStarted.await()
+            repeat(3) { host.onRemoteChanged() }
+            gate.complete(Unit)
+
+            awaitUntil(timeoutMs = 3_000) { harness.server.completedPulls == 2 }
+            delay(500)
+            assertEquals(2, harness.server.pulls)
+            assertEquals(2, harness.server.completedPulls)
+            assertEquals(0, harness.server.cancelledPulls)
+            host.stop()
+        }
+    }
+
+    private suspend fun awaitUntil(timeoutMs: Long, condition: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            if (condition()) return
+            delay(10)
+        }
+        throw AssertionError("condition not met within ${timeoutMs}ms")
+    }
+
     private class Harness(signedIn: Boolean = true) : AutoCloseable {
         val dataDir: Path = Files.createTempDirectory("hopa-sync")
         val chats = ChatStore(dataDir.resolve("conversations.json"))
@@ -250,7 +284,10 @@ class BackendSyncHostTest {
             }
         }
 
-        fun host(sessionSource: (() -> BackendSession?)? = null): BackendSyncHost = BackendSyncHost(
+        fun host(
+            sessionSource: (() -> BackendSession?)? = null,
+            scope: CoroutineScope = this.scope,
+        ): BackendSyncHost = BackendSyncHost(
             sessions = sessionSource ?: sessions::load,
             chats = chats,
             cursorFile = dataDir.resolve(CURSOR_FILE),
@@ -274,6 +311,11 @@ class BackendSyncHostTest {
         val pullTokens = mutableListOf<String>()
         val pushBatches = mutableListOf<List<SealedOp>>()
         var pulls = 0
+        var completedPulls = 0
+        var cancelledPulls = 0
+        var pullGate: CompletableDeferred<Unit>? = null
+        val firstPullStarted = CompletableDeferred<Unit>()
+        private var heldOnce = false
 
         private val head: Long get() = log.maxOfOrNull { it.seq } ?: 0L
 
@@ -281,7 +323,19 @@ class BackendSyncHostTest {
             pulls += 1
             pullAfters += after
             pullTokens += token
+            firstPullStarted.complete(Unit)
+            val gate = pullGate
+            if (gate != null && !heldOnce) {
+                heldOnce = true
+                try {
+                    gate.await()
+                } catch (cancelled: CancellationException) {
+                    cancelledPulls += 1
+                    throw cancelled
+                }
+            }
             val page = log.filter { it.seq > after }.sortedBy { it.seq }.take(limit)
+            completedPulls += 1
             return PullAnswer(
                 ops = page,
                 hasMore = page.isNotEmpty() && log.any { it.seq > page.last().seq },
