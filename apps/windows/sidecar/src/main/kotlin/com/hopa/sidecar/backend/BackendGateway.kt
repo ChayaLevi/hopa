@@ -2,6 +2,7 @@ package com.hopa.sidecar.backend
 
 import com.hopa.backend.crypto.PayloadCipher
 import com.hopa.backend.link.BackendLink
+import com.hopa.backend.link.TaskDraft
 import com.hopa.backend.wire.BackendEnvelope
 import java.util.Base64
 import java.util.UUID
@@ -29,6 +30,18 @@ data class ApprovalAnswer(
     val approval: JsonObject,
     val allow: Boolean,
 )
+
+/**
+ * The outcome of one task this PC sent: the server accepted it (with the task
+ * id it routes under), refused it, or never answered.
+ */
+sealed interface TaskSendOutcome {
+    data class Accepted(val taskId: String) : TaskSendOutcome
+
+    data class Refused(val code: String) : TaskSendOutcome
+
+    data object TimedOut : TaskSendOutcome
+}
 
 /**
  * The sidecar's side of the gateway: encrypted `task.create` in, the engine's
@@ -64,10 +77,15 @@ class BackendGateway(
      * engine turn gate and `ApprovalRouter` asks one at a time, so a single slot
      * is enough. [serverTask] is the id the server reassigns — learned from its
      * acceptance `task.ack` body, never from the envelope we sent.
+     *
+     * [trace] is the traceparent this ask sent. Both the acceptance ack and its
+     * refusal echo it, so a `task.send` ack for a different trace can never be
+     * mistaken for this ask's ack.
      */
     private class Waiting(
         val clientTask: String,
         val phone: String,
+        val trace: String,
         val answer: CompletableDeferred<ApprovalAnswer>,
     ) {
         @Volatile var serverTask: String? = null
@@ -75,6 +93,15 @@ class BackendGateway(
 
     @Volatile
     private var waiting: Waiting? = null
+
+    /** The one task this PC sent, awaiting its acceptance ack or refusal, by trace. */
+    private class Sending(
+        val trace: String,
+        val answer: CompletableDeferred<TaskSendOutcome>,
+    )
+
+    @Volatile
+    private var sending: Sending? = null
 
     /** Points the link's delivery seams at this gateway. */
     fun attach() {
@@ -85,6 +112,13 @@ class BackendGateway(
         // The phone's answer to an approval we asked arrives as a relayed
         // `task.result`; route it to the waiter, never to the task handler.
         link.onReply = { frame -> onReply(frame) }
+        // A top-level `error` is the gateway refusing a message we sent; the
+        // link already routes it with the board frames.
+        link.onBoard = { frame ->
+            if (frame.type == "error") {
+                onGatewayError(frame)
+            }
+        }
     }
 
     /**
@@ -103,7 +137,10 @@ class BackendGateway(
     suspend fun askApproval(body: JsonObject, timeoutMs: Long): ApprovalAnswer? {
         val to = phoneId() ?: return null
         val clientTask = newId()
-        val request = Waiting(clientTask = clientTask, phone = to, answer = CompletableDeferred())
+        // A traceparent joins the ask to its acceptance ack (and to its refusal):
+        // both echo it, and a send's ack carries a different one.
+        val trace = TaskDraft.newTraceparent()
+        val request = Waiting(clientTask = clientTask, phone = to, trace = trace, answer = CompletableDeferred())
         waiting = request
         try {
             try {
@@ -112,6 +149,7 @@ class BackendGateway(
                         id = newId(),
                         type = "task.needs_approval",
                         ts = clock(),
+                        trace = trace,
                         from = deviceId(),
                         to = to,
                         task = clientTask,
@@ -135,6 +173,35 @@ class BackendGateway(
     }
 
     /**
+     * Seals nothing and runs nothing: it sends one already-sealed `task.create`
+     * and waits for the server's answer, matched by the frame's traceparent.
+     *
+     * A create is only a success once the acceptance `task.ack` names the
+     * server-assigned id; a top-level `error` is the refusal's stable code, and
+     * silence is [TaskSendOutcome.TimedOut] — never a fabricated success.
+     */
+    suspend fun sendTask(frame: BackendEnvelope, timeoutMs: Long = SEND_TIMEOUT_MS): TaskSendOutcome {
+        val trace = frame.trace?.takeIf { it.isNotBlank() } ?: return TaskSendOutcome.Refused("E_SCHEMA")
+        val request = Sending(trace = trace, answer = CompletableDeferred())
+        sending = request
+        try {
+            try {
+                link.send(frame)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failed: Exception) {
+                warn("task.send failed (${failed.javaClass.simpleName})")
+                return TaskSendOutcome.Refused("E_DEVICE")
+            }
+            return withTimeoutOrNull(timeoutMs) { request.answer.await() } ?: TaskSendOutcome.TimedOut
+        } finally {
+            if (sending === request) {
+                sending = null
+            }
+        }
+    }
+
+    /**
      * A relayed reply. An acceptance `task.ack` teaches us the server-assigned
      * task id; a `task.result` from the phone we asked completes the ask with
      * its boolean `body.approval.allow`. A malformed body never completes as
@@ -150,13 +217,39 @@ class BackendGateway(
 
     /** The server's acceptance ack carries the reassigned task id in its body. */
     private fun onAck(frame: BackendEnvelope) {
+        // A send's acceptance is claimed by its own trace first, so it can never
+        // be written into the approval slot (and vice versa).
+        val send = sending
+        if (send != null && frame.trace == send.trace) {
+            val serverTask = serverTaskOf(frame) ?: return
+            send.answer.complete(TaskSendOutcome.Accepted(serverTask))
+            return
+        }
         val request = waiting ?: return
-        val serverTask = (frame.body["task"] as? JsonPrimitive)
+        // Only the ask's own ack names its server id; a frame from another
+        // trace (a task.send, or an older ask) must not touch this slot.
+        if (frame.trace != request.trace) return
+        val serverTask = serverTaskOf(frame) ?: return
+        request.serverTask = serverTask
+    }
+
+    /** `body.task` as a non-blank string, or null. */
+    private fun serverTaskOf(frame: BackendEnvelope): String? =
+        (frame.body["task"] as? JsonPrimitive)
             ?.takeIf { it.isString }
             ?.contentOrNull
             ?.takeIf { it.isNotBlank() }
-            ?: return
-        request.serverTask = serverTask
+
+    /** A refused frame: only the send whose trace it echoes is answered. */
+    private fun onGatewayError(frame: BackendEnvelope) {
+        val send = sending ?: return
+        if (frame.trace != send.trace) return
+        val code = (frame.body["code"] as? JsonPrimitive)
+            ?.takeIf { it.isString }
+            ?.contentOrNull
+            ?.takeIf { it.isNotBlank() }
+            ?: "E_AGENT"
+        send.answer.complete(TaskSendOutcome.Refused(code))
     }
 
     private fun onResult(frame: BackendEnvelope) {
@@ -362,6 +455,10 @@ class BackendGateway(
 
     private companion object {
         const val CONTENT_KEY_BYTES = 32
+
+        /** How long a `task.send` waits for the server's acceptance or refusal. */
+        const val SEND_TIMEOUT_MS = 10_000L
+
         val DIAG_TYPES = setOf("diag.ping", "diag.state", "diag.reset")
     }
 }

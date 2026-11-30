@@ -445,7 +445,8 @@
         "toDeviceId": { "type": "string" },
         "goal": { "type": "string", "minLength": 1, "maxLength": 2000 },
         "ok": { "type": "boolean" },
-        "taskId": { "type": "string" }
+        "taskId": { "type": "string" },
+        "code": { "type": "string" }
       }
     },
     "devicesList": {

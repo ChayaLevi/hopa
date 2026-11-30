@@ -158,7 +158,7 @@ public sealed class EngineHostClientBackendTests
         {
             sent = line;
             var id = JsonNode.Parse(line)!["id"]!.GetValue<string>();
-            reader.Push($"{{\"type\":\"task.send\",\"id\":\"{id}\",\"ok\":true,\"taskId\":\"t-1\"}}");
+            reader.Push($"{{\"type\":\"task.send\",\"id\":\"{id}\",\"ok\":true,\"taskId\":\"srv-1\"}}");
         };
 
         var reply = await client.SendTaskAsync("phone-1", "open the settings app");
@@ -167,7 +167,27 @@ public sealed class EngineHostClientBackendTests
         Assert.Equal("task.send", message["type"]!.GetValue<string>());
         Assert.Equal("phone-1", message["toDeviceId"]!.GetValue<string>());
         Assert.Equal("open the settings app", message["goal"]!.GetValue<string>());
-        Assert.Equal("t-1", reply?["taskId"]?.GetValue<string>());
+        Assert.Equal("srv-1", reply?["taskId"]?.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task SendTaskAsyncCarriesTheRefusalCodeToTheWindow()
+    {
+        var reader = new QueueReader();
+        var writer = new LineWriter();
+        var client = new EngineHostClient(new EngineTransport(writer, reader));
+        writer.OnLine = line =>
+        {
+            var id = JsonNode.Parse(line)!["id"]!.GetValue<string>();
+            reader.Push($"{{\"type\":\"task.send\",\"id\":\"{id}\",\"ok\":false,\"code\":\"E_TENANT\"}}");
+        };
+
+        var refused = await client.SendTaskAsync("phone-1", "open the settings app");
+
+        Assert.False(refused["ok"]!.GetValue<bool>());
+        Assert.Equal("E_TENANT", Hopa.Windows.Ui.Dialogs.SendTaskWindow.RefusalCode(refused));
+        Assert.Null(Hopa.Windows.Ui.Dialogs.SendTaskWindow.RefusalCode(
+            new JsonObject { ["ok"] = true, ["taskId"] = "srv-1" }));
     }
 
     [Fact]

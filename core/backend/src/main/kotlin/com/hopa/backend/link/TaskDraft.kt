@@ -86,15 +86,18 @@ object TaskDraft {
         null
     }
 
+    /**
+     * A fresh W3C traceparent, `00-<32 hex>-<16 hex>-01`, the same shape the
+     * server accepts and echoes. The server-owned `TraceIds` lives in the
+     * service module, which this client module cannot depend on.
+     *
+     * A reply echoes it, so a sender can correlate its acceptance ack or its
+     * refusal with the frame it sent.
+     */
+    fun newTraceparent(): String = "00-${hex(16)}-${hex(8)}-01"
+
     private fun base64Url(bytes: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
 }
-
-/**
- * A fresh W3C traceparent, `00-<32 hex>-<16 hex>-01`, the same shape the server
- * accepts and echoes. The server-owned `TraceIds` lives in the service module,
- * which this client module cannot depend on.
- */
-private fun newTraceparent(): String = "00-${hex(16)}-${hex(8)}-01"
 
 private val traceRandom = SecureRandom()
 

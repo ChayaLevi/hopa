@@ -3,6 +3,7 @@ package com.hopa.sidecar.protocol.handler
 import com.hopa.backend.devices.HouseholdDevice
 import com.hopa.backend.link.TaskDraft
 import com.hopa.sidecar.backend.DeviceLister
+import com.hopa.sidecar.backend.TaskSendException
 import com.hopa.sidecar.backend.TaskSender
 import com.hopa.sidecar.protocol.Protocol.text
 import com.hopa.sidecar.protocol.Protocol.type
@@ -35,7 +36,7 @@ import org.junit.jupiter.api.Test
  */
 class TaskHandlerTest {
     @Test
-    fun `task send replies with the client task id and keeps the goal sealed`() = runBlocking {
+    fun `task send replies with the server task id and keeps the goal sealed`() = runBlocking {
         Harness().use { harness ->
             harness.handler.handle(
                 "task.send",
@@ -50,7 +51,7 @@ class TaskHandlerTest {
             val reply = harness.messages.first { it.type() == "task.send" }
             assertEquals("r-1", reply.text("id"))
             assertEquals("true", reply.text("ok"))
-            assertEquals("client-1", reply.text("taskId"))
+            assertEquals("srv-1", reply.text("taskId"))
             assertEquals(listOf("phone-1" to "open the settings app"), harness.sent)
             assertTrue(!harness.logText.contains("open the settings app"))
         }
@@ -68,9 +69,9 @@ class TaskHandlerTest {
                 },
             )
 
-            val reply = harness.messages.single { it.type() == "task.error" }
+            val reply = harness.messages.single { it.type() == "task.send" }
             assertEquals("r-2", reply.text("id"))
-            assertEquals("task.send", reply.text("request"))
+            assertEquals("false", reply.text("ok"))
             assertEquals("E_SCHEMA", reply.text("code"))
             assertTrue(harness.sent.isEmpty())
         }
@@ -88,29 +89,53 @@ class TaskHandlerTest {
                 },
             )
 
-            assertEquals("E_SCHEMA", harness.messages.single { it.type() == "task.error" }.text("code"))
+            val reply = harness.messages.single { it.type() == "task.send" }
+            assertEquals("false", reply.text("ok"))
+            assertEquals("E_SCHEMA", reply.text("code"))
             assertTrue(harness.sent.isEmpty())
         }
     }
 
     @Test
-    fun `a failed send is its stable code and no goal`() = runBlocking {
-        Harness(sendFailure = TaskSender { _, _ -> throw IllegalStateException("the link is down") }).use { harness ->
-            harness.handler.handle(
-                "task.send",
-                buildJsonObject {
-                    put("id", "r-4")
-                    put("toDeviceId", "phone-1")
-                    put("goal", "open the settings app")
-                },
-            )
+    fun `a refused send is the server's code and no goal`() = runBlocking {
+        Harness(sendFailure = TaskSender { _, _ -> throw TaskSendException("E_TENANT", "not your task") })
+            .use { harness ->
+                harness.handler.handle(
+                    "task.send",
+                    buildJsonObject {
+                        put("id", "r-4")
+                        put("toDeviceId", "phone-1")
+                        put("goal", "open the settings app")
+                    },
+                )
 
-            awaitUntil { harness.messages.any { it.type() == "task.error" } }
-            val reply = harness.messages.first { it.type() == "task.error" }
-            assertEquals("E_DEVICE", reply.text("code"))
-            assertTrue(!reply.text("error").contains("open the settings app"))
-            assertTrue(!harness.logText.contains("open the settings app"))
-        }
+                awaitUntil { harness.messages.any { it.type() == "task.send" } }
+                val reply = harness.messages.first { it.type() == "task.send" }
+                assertEquals("false", reply.text("ok"))
+                assertEquals("E_TENANT", reply.text("code"))
+                assertTrue(!reply.text("code").contains("open the settings app"))
+                assertTrue(!harness.logText.contains("open the settings app"))
+            }
+    }
+
+    @Test
+    fun `a send with no acceptance ack is E_TIMEOUT`() = runBlocking {
+        Harness(sendFailure = TaskSender { _, _ -> throw TaskSendException("E_TIMEOUT", "no acceptance") })
+            .use { harness ->
+                harness.handler.handle(
+                    "task.send",
+                    buildJsonObject {
+                        put("id", "r-5")
+                        put("toDeviceId", "phone-1")
+                        put("goal", "open settings")
+                    },
+                )
+
+                awaitUntil { harness.messages.any { it.type() == "task.send" } }
+                val reply = harness.messages.first { it.type() == "task.send" }
+                assertEquals("false", reply.text("ok"))
+                assertEquals("E_TIMEOUT", reply.text("code"))
+            }
     }
 
     @Test
@@ -166,7 +191,7 @@ class TaskHandlerTest {
 
         private val sender: TaskSender = sendFailure ?: TaskSender { to, goal ->
             sent += to to goal
-            "client-1"
+            "srv-1"
         }
 
         val handler = TaskHandler(

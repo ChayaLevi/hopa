@@ -13,7 +13,6 @@ import com.hopa.sidecar.protocol.Stdio
 import com.hopa.sidecar.store.ChatStore
 import com.hopa.sidecar.store.RecordStore
 import com.hopa.sidecar.turn.RuntimeConfig
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -251,13 +250,15 @@ internal class GatewayHost(
     }
 
     /**
-     * Seals one goal and sends it to [toDeviceId]. The returned id is this
-     * client's frame id: the server routes under a new task id, and the phone's
-     * answer arrives on the socket, not on this call. Nothing logs or returns
-     * the goal.
+     * Seals one goal and sends it to [toDeviceId], returning the server's task
+     * id once the acceptance ack names it. The goal never leaves the sealed
+     * body, and nothing logs it.
+     *
+     * A refusal is the server's own code; silence is `E_TIMEOUT`. A create is
+     * never reported as accepted before the server says so.
      */
     override suspend fun send(toDeviceId: String, goal: String): String {
-        val link = activeLink ?: throw TaskSendException("E_AUTH", "this PC is not paired")
+        val gateway = activeGateway ?: throw TaskSendException("E_AUTH", "this PC is not paired")
         val session = activeSession ?: throw TaskSendException("E_AUTH", "this PC is not paired")
         val contentKey = activeContentKey ?: throw TaskSendException("E_AUTH", "this PC has no household key")
         val frame = try {
@@ -265,15 +266,12 @@ internal class GatewayHost(
         } catch (invalid: IllegalArgumentException) {
             throw TaskSendException("E_SCHEMA", "the goal must be 1..${TaskDraft.MAX_GOAL_CHARS} characters")
         }
-        try {
-            link.send(frame)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failed: Exception) {
-            io.log("task.send failed (${failed.javaClass.simpleName})")
-            throw TaskSendException("E_DEVICE", "the task could not be sent")
+        return when (val outcome = gateway.sendTask(frame)) {
+            is TaskSendOutcome.Accepted -> outcome.taskId
+            is TaskSendOutcome.Refused -> throw TaskSendException(outcome.code, "the task was not accepted")
+            TaskSendOutcome.TimedOut ->
+                throw TaskSendException("E_TIMEOUT", "the server did not accept the task")
         }
-        return frame.id
     }
 
     /** The household's devices, with the stored bearer; a refusal keeps its code. */

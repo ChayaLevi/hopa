@@ -47,6 +47,13 @@ public partial class SendTaskWindow : Window
     /// <summary>The device name the last send went to, for the window's status line.</summary>
     public string SentTo { get; private set; } = "";
 
+    /// <summary>
+    /// Null when the sidecar accepted the task; otherwise the stable code to
+    /// show, so a refused send never reads as success.
+    /// </summary>
+    internal static string? RefusalCode(JsonObject reply) =>
+        reply["ok"]?.GetValue<bool>() == true ? null : reply["code"]?.GetValue<string>() ?? "E_AGENT";
+
     private async void Send_Click(object sender, RoutedEventArgs e)
     {
         if (Devices.SelectedItem is not DeviceChoice choice)
@@ -67,14 +74,14 @@ public partial class SendTaskWindow : Window
         try
         {
             var reply = await client.SendTaskAsync(choice.Id, goal);
-            if (reply["ok"]?.GetValue<bool>() == true)
+            if (RefusalCode(reply) is { } code)
             {
-                SentTo = choice.Name;
-                DialogResult = true;
+                Status.Text = code;
                 return;
             }
 
-            Status.Text = reply["code"]?.GetValue<string>() ?? "E_AGENT";
+            SentTo = choice.Name;
+            DialogResult = true;
         }
         catch (Exception error)
         {

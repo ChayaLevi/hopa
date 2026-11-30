@@ -125,20 +125,13 @@ internal class TaskHandler(
         return true
     }
 
-    /** Seals and sends one goal; the reply names the client task id. */
+    /** Seals and sends one goal; the reply names the server's task id. */
     private fun handleSend(message: JsonObject): Boolean {
         val id = message.text("id")
         val toDeviceId = message.text("toDeviceId").trim()
         val goal = message.text("goal").trim()
         if (toDeviceId.isBlank() || goal.isBlank() || goal.length > TaskDraft.MAX_GOAL_CHARS) {
-            io.send(
-                Protocol.taskError(
-                    id,
-                    "task.send",
-                    "E_SCHEMA",
-                    "task.send needs a target and a 1..${TaskDraft.MAX_GOAL_CHARS} character goal",
-                ),
-            )
+            io.send(Protocol.taskSendFailed(id, "E_SCHEMA"))
             return true
         }
         scope.launch {
@@ -147,9 +140,9 @@ internal class TaskHandler(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failed: TaskSendException) {
-                io.send(Protocol.taskError(id, "task.send", failed.code, failed.message ?: failed.code))
+                io.send(Protocol.taskSendFailed(id, failed.code))
             } catch (failed: Exception) {
-                io.send(Protocol.taskError(id, "task.send", "E_DEVICE", "the task could not be sent"))
+                io.send(Protocol.taskSendFailed(id, "E_DEVICE"))
             }
         }
         return true

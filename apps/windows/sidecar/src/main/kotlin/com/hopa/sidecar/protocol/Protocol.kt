@@ -299,12 +299,20 @@ object Protocol {
         })
     }
 
-    /** A `task.create` the window asked for; the id is the client's, not the server's. */
+    /** A `task.create` the server accepted; [taskId] is the id it routes under. */
     fun taskSent(id: String, taskId: String): JsonObject = buildJsonObject {
         put("type", "task.send")
         put("id", id)
         put("ok", true)
         put("taskId", taskId)
+    }
+
+    /** A `task.create` the server refused, or that never reached it; [code] only. */
+    fun taskSendFailed(id: String, code: String): JsonObject = buildJsonObject {
+        put("type", "task.send")
+        put("id", id)
+        put("ok", false)
+        put("code", code)
     }
 
     /**
