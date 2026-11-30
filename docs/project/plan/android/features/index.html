@@ -113,13 +113,16 @@
   .doc .total{border-top:1px solid var(--line);margin-top:4px;padding-top:4px;font-weight:700}
   .doc.mini{background:#F4F7FD;font-size:8.5px;line-height:1.4;padding:6px 8px}
   .doc.mini b{font-size:9px}
-  .shot{width:150px;margin:2px auto;background:#fff;border:2px solid #C9D6EA;border-radius:10px;
-        padding:5px 7px;box-shadow:0 1px 0 #E7E0D2}
+  .shot{width:160px;margin:2px auto;background:#fff;border:2px solid #C9D6EA;border-radius:10px;
+        padding:5px 7px;box-shadow:0 1px 0 #E7E0D2;position:relative}
   .shot .top2{display:flex;justify-content:space-between;font-size:6.5px;color:#94A3B9;font-weight:700}
   .shot .app2{font-size:8px;font-weight:700;color:#5B6B85;margin:2px 0 3px}
   .shot .l2{display:flex;justify-content:space-between;align-items:center;font-size:7.5px;
             color:#33456B;line-height:1.6}
-  .shot .mask2{width:32px;height:5px;border-radius:2px;background:#B9C7DE}
+  .shot .mask2{width:34px;height:6px;border-radius:2px;background:#1B2A4A}
+  .shot .lock2{position:absolute;top:-7px;right:-7px;background:var(--red2);color:#fff;
+               font-size:6.5px;font-weight:800;border-radius:999px;padding:2px 5px;
+               letter-spacing:.4px}
   .ports{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
   .trace{margin-top:14px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 14px}
   .trace-title{font-size:10.5px;letter-spacing:1.1px;text-transform:uppercase;color:#3F5375;font-weight:700}
@@ -974,6 +977,7 @@
       <div class="appbar"><span class="dot"></span> HOPA</div>
       <div class="msg you">What are these deductions?</div>
       <div class="shot">
+        <div class="lock2">HIDDEN</div>
         <div class="top2"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
         <div class="app2">Payslip &#183; Nov</div>
         <div class="l2"><span>Gross</span><span class="mask2"></span></div>
@@ -981,7 +985,7 @@
         <div class="l2"><span>Pension</span><span class="mask2"></span></div>
         <div class="l2"><span>Net</span><span class="mask2"></span></div>
       </div>
-      <div class="hint" style="text-align:center">Screenshot &#183; amounts masked</div>
+      <div class="hint" style="text-align:center">&#128274; Screenshot &#183; sensitive values hidden</div>
       <div class="msg"><b>Each line, in plain words</b><div class="tag">read from this payslip</div></div>
       <div class="row"><div class="icon n">T</div><div><b>Income tax</b><div class="tag">monthly tax on the salary</div></div></div>
       <div class="row"><div class="icon n">B</div><div><b>Bituach Leumi</b><div class="tag">national insurance</div></div></div>
