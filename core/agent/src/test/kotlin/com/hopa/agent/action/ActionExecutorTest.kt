@@ -1,6 +1,7 @@
 package com.hopa.agent.action
 
 import com.hopa.contracts.error.ErrorCodes
+import com.hopa.contracts.ports.SystemPort
 import com.hopa.contracts.testing.FakeApproval
 import com.hopa.contracts.testing.FakeClock
 import com.hopa.contracts.testing.FakeDevice
@@ -80,6 +81,40 @@ class ActionExecutorTest {
         assertEquals(0, harness.device.taps)
     }
 
+    @Test
+    fun a_link_is_recorded_as_opened_not_confirmed() = runBlocking {
+        val harness = Harness(allow = false)
+        val result = harness.execute(
+            Action(kind = "system.openLink", url = "https://wa.me/972501234567"),
+        )
+
+        assertTrue(result.record.executed)
+        assertEquals("opened, not confirmed", result.text)
+        assertEquals("https://wa.me/972501234567", harness.system.opened)
+    }
+
+    private class FakeSystem : SystemPort {
+        var opened: String? = null
+
+        override suspend fun setAlarm(hour: Int, minute: Int, label: String) = Unit
+
+        override suspend fun addEvent(title: String, startMillis: Long, endMillis: Long) = Unit
+
+        override suspend fun openLink(url: String) {
+            opened = url
+        }
+
+        override suspend fun share(text: String) = Unit
+
+        override suspend fun sendMessage(target: String, text: String) = Unit
+
+        override suspend fun call(number: String) = Unit
+
+        override suspend fun delete(query: String) = Unit
+
+        override suspend fun uninstall(packageName: String) = Unit
+    }
+
     private class Harness(
         allow: Boolean,
         changingTap: Boolean = false,
@@ -94,10 +129,11 @@ class ActionExecutorTest {
                 }
             },
         )
+        val system = FakeSystem()
         private val executor = ActionExecutor(
             device = device,
             browser = null,
-            system = null,
+            system = system,
             sandbox = null,
             policy = { ApprovalPolicy() },
             approval = approval,

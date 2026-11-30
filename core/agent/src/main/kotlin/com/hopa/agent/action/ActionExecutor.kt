@@ -245,6 +245,7 @@ class ActionExecutor(
             "system.openLink" -> {
                 val port = system ?: throw UnsupportedOperationException("no system port")
                 port.openLink(action.url ?: action.text.orEmpty())
+                return "opened, not confirmed"
             }
 
             "system.share" -> {
