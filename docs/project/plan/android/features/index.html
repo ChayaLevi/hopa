@@ -236,23 +236,21 @@
 <!-- 4 -->
 <div class="card">
   <div class="top"><div class="num">4</div><h1>Working out the steps of a task</h1></div>
-  <div class="sub">The person does not know what to do; HOPA writes the steps down and does them with approval.</div>
+  <div class="sub">The machine is broken and the person does not know the warranty rules; HOPA checks them and writes the steps down.</div>
   <div class="story five">
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
-      <div class="appbar"><span class="dot"></span> Mail &#183; Receipt</div>
-      <div class="msg"><b>Washing machine</b><div class="tag">bought 14 Mar 2025</div></div>
-      <div class="msg"><b>Receipt 8841</b><div class="tag">&#8362;2,190 &#183; 2-year warranty</div></div>
-      <div class="notify" style="margin-top:auto"><b>Share to</b>
-        <div class="row hot" style="margin-top:6px"><div class="icon g">H</div><div><b>HOPA</b><div class="tag">read the receipt</div></div><span class="check">&#10003;</span></div>
-        <div class="row" style="margin-top:5px"><div class="icon g">W</div><div><b>WhatsApp</b></div></div>
-      </div>
-    </div></div><div class="step">1. Receipt</div></div><div class="arrow">&#8594;</div>
+      <div class="appbar"><span class="dot"></span> HOPA</div>
+      <div class="msg you">My washing machine is broken. Error E4.</div>
+      <div class="row"><div class="icon b">P</div><div><b>Receipt 8841.pdf</b><div class="tag">attached</div></div></div>
+      <div class="msg">Checking the receipt and the warranty&#8230;</div>
+      <div class="composer"><div class="input">Message&#8230;</div><div class="send">&#8593;</div></div>
+    </div></div><div class="step">1. Problem</div></div><div class="arrow">&#8594;</div>
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
       <div class="appbar"><span class="dot"></span> HOPA &#183; What to do</div>
-      <div class="msg"><b>Under warranty</b><div class="tag">covered until 14 Mar 2027</div></div>
-      <div class="msg"><b>3 steps</b><div class="tag">1. Book an authorized service</div><div class="tag">2. Bring the receipt and serial</div><div class="tag">3. Keep the repair report</div></div>
+      <div class="msg"><b>Covered until 14 Mar 2027</b><div class="tag">receipt 8841 &#183; 2-year warranty</div></div>
+      <div class="msg"><b>What needs to happen</b><div class="tag">1. Book an authorized service</div><div class="tag">2. Bring the receipt and serial</div><div class="tag">3. Keep the repair report</div></div>
       <div class="btn bottom">Find a service slot</div>
     </div></div><div class="step">2. Steps</div></div><div class="arrow">&#8594;</div>
     <div class="stepwrap"><div class="phone"><div class="screen">
@@ -283,14 +281,14 @@
     </div></div><div class="step">5. Done</div></div>
   </div>
   <div class="hood"><h2>Under the hood</h2>
-    <div class="hrow"><b>Inbound</b><span>The receipt email is shared with <b>ACTION_SEND</b>; HOPA reads that text, not the mailbox.</span></div>
-    <div class="hrow"><b>Check</b><span>Purchase date and warranty term are read from the receipt; the end date is computed.</span></div>
+    <div class="hrow"><b>Inbound</b><span>The person attaches the receipt in the chat; HOPA reads that file, not the mailbox.</span></div>
+    <div class="hrow"><b>Check</b><span>Purchase date and warranty term come from the receipt; the error code is not treated as a diagnosis.</span></div>
     <div class="hrow"><b>Plan</b><span>Three steps, each with the reason the person needs it; the list is shown before anything runs.</span></div>
     <div class="hrow"><b>Run</b><span>A saved macro when one exists; otherwise the model plans the step. The person approves the booking.</span></div>
     <div class="hrow"><b>Proof</b><span>The booking confirmation and the document list are the results, not the model's claim.</span></div>
     <div class="hrow"><b>Failure</b><span>Expired warranty or no slot &#8594; stop and say so; no invented appointment.</span></div>
   </div>
-  <div class="note">The person did not know the steps; HOPA wrote them down and did them.</div>
+  <div class="note">The person did not know the warranty rules; HOPA checked them and wrote the steps down.</div>
 </div>
 
 <!-- 5 -->
