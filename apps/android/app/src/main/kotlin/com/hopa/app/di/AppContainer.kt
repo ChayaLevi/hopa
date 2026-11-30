@@ -197,6 +197,11 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     override val backendNotice = MutableStateFlow<String?>(null)
     val intake = com.hopa.share.AttachmentIntake(context)
     override val packages = AndroidPackageCatalog(context)
+
+    /** Typed actions on this phone: the system catalogue first, the helper second. */
+    override val appFunctions: com.hopa.capabilities.apps.AppFunctionCatalog by lazy {
+        com.hopa.capabilities.apps.SystemAppFunctionCatalog(context, shell)
+    }
     override val recorder = DbRunRecorder(database.runRecordDao())
     override val runHistory = com.hopa.data.store.DbRunHistory(database.runHistoryDao())
     val pendingApprovals = com.hopa.data.store.DbPendingApprovalStore(

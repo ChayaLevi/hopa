@@ -31,4 +31,30 @@ class AppFunctionsTest {
     fun `a helper error has no names`() {
         assertTrue(AppFunctions.names("err app functions are not supported").isEmpty())
     }
+
+    @Test
+    fun `a function keeps its callable id and schema version`() {
+        val json = """
+            {
+              "com.example.app": [
+                {
+                  "AppFunctionStaticMetadata-com.example.app": {
+                    "schemaName": ["getEvents"],
+                    "schemaCategory": ["calendar"],
+                    "schemaVersion": [3],
+                    "functionId": ["com.example.app#getEvents"],
+                    "packageName": ["com.example.app"]
+                  }
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val function = AppFunctions.functions(json).single()
+        assertEquals("com.example.app", function.packageName)
+        assertEquals("getEvents", function.name)
+        assertEquals("com.example.app#getEvents", function.functionId)
+        assertEquals("calendar", function.category)
+        assertEquals(3L, function.version)
+    }
 }

@@ -54,4 +54,18 @@ class AppLinksTest {
         assertEquals(null, AppLinks.targetPackage("geo:32.08,34.78"))
         assertEquals(null, AppLinks.targetPackage(""))
     }
+
+    @Test
+    fun an_app_lists_the_links_it_is_known_to_answer() {
+        val whatsapp = AppLinks.linksFor("com.whatsapp")
+        assertTrue(whatsapp.contains("whatsapp://\u2026"))
+        assertTrue(whatsapp.contains("https://wa.me/\u2026"))
+        assertTrue(whatsapp.contains("https://api.whatsapp.com/\u2026"))
+
+        val telegram = AppLinks.linksFor("org.telegram.messenger")
+        assertTrue(telegram.contains("tg://\u2026"))
+        assertTrue(telegram.contains("https://t.me/\u2026"))
+
+        assertTrue(AppLinks.linksFor("com.example.plain").isEmpty())
+    }
 }

@@ -51,6 +51,7 @@ fun CapabilitiesScreen(
     onOpenRuns: () -> Unit,
     onOpenMemory: () -> Unit,
     onOpenSkills: () -> Unit,
+    onOpenAppCapabilities: () -> Unit = {},
     accountTitle: String = "Sign in",
     accountHint: String = "Connect this phone with your computer",
     onOpenAccount: () -> Unit = {},
@@ -156,6 +157,12 @@ fun CapabilitiesScreen(
                     modifier = Modifier.weight(1f),
                 )
             }
+            Tile(
+                title = "Apps",
+                subtitle = "Installed apps: typed actions, links and versions",
+                onClick = onOpenAppCapabilities,
+                modifier = Modifier.fillMaxWidth(),
+            )
 
             SectionLabel("HOPA")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

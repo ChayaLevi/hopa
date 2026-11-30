@@ -1,6 +1,8 @@
 package com.hopa.feature.capabilities
 
 import android.content.Context
+import com.hopa.capabilities.apps.AppFunctionCatalog
+import com.hopa.contracts.ports.PackageCatalog
 import com.hopa.runlog.store.RunRecorder
 import com.hopa.stores.MemoryStore
 import com.hopa.stores.SettingsRepository
@@ -13,4 +15,6 @@ interface CapabilitiesDependencies {
     val memory: MemoryStore
     val skills: SkillStore
     val settings: SettingsRepository
+    val packages: PackageCatalog
+    val appFunctions: AppFunctionCatalog
 }

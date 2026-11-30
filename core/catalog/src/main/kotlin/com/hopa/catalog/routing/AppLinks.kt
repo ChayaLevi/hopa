@@ -66,4 +66,17 @@ object AppLinks {
             ?: return null
         return PACKAGES[host] ?: PACKAGES[host.removePrefix("www.")]
     }
+
+    /**
+     * The link forms this app is known to answer, for the capability screen.
+     * A scheme is shown as `whatsapp://…`, a host as `https://wa.me/…`; nothing
+     * here claims that an app can do more than open that link.
+     */
+    fun linksFor(packageName: String): List<String> =
+        PACKAGES.entries
+            .filter { it.value == packageName }
+            .map { (key, _) ->
+                if (key.contains('.')) "https://$key/\u2026" else "$key://\u2026"
+            }
+            .distinct()
 }

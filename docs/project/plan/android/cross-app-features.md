@@ -592,6 +592,13 @@ and can revoke access; no content is stored.
 ### 8.10 App capability registry (partial)
 
 - [x] App catalogue entries and AppFunctions names via the helper.
+- [x] A screen in Capabilities lists every installed app with its typed actions,
+      the sixteen hand-off intents it answers, known links, version and system
+      flag. See [evidence/app-capabilities.md](evidence/app-capabilities.md).
+- [x] Hand-offs and links are read from the phone (`PackageManager` and the link
+      catalogue); typed actions come from the system API, then the helper.
+- [x] A missing typed-action catalogue states why (hidden screen not running);
+      nothing is invented.
 - [ ] Unify the model catalogue and app capabilities in one registry contract.
 - [ ] One schema: app id, action, parameters, version, auth, availability.
 - [ ] Version/capability check at call time.

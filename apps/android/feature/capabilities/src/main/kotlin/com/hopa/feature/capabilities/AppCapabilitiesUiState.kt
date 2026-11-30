@@ -1,0 +1,23 @@
+package com.hopa.feature.capabilities
+
+import com.hopa.capabilities.apps.AppFunctionSource
+import com.hopa.capabilities.apps.HandoffCapability
+import com.hopa.capabilities.display.client.DeclaredFunction
+
+/** One installed app and what HOPA can actually do with it on this phone. */
+data class AppCapability(
+    val packageName: String,
+    val label: String,
+    val version: String,
+    val system: Boolean,
+    val functions: List<DeclaredFunction>,
+    val handoffs: List<HandoffCapability>,
+    val links: List<String>,
+)
+
+data class AppCapabilitiesUiState(
+    val apps: List<AppCapability> = emptyList(),
+    val loading: Boolean = true,
+    val functionsSource: AppFunctionSource = AppFunctionSource.NONE,
+    val functionsReason: String = "",
+)
