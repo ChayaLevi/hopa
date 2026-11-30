@@ -37,7 +37,10 @@
     { "$ref": "#/$defs/chatChanged" },
     { "$ref": "#/$defs/gatewayApprovalAsk" },
     { "$ref": "#/$defs/deviceRequest" },
-    { "$ref": "#/$defs/browserRequest" }
+    { "$ref": "#/$defs/browserRequest" },
+    { "$ref": "#/$defs/taskSend" },
+    { "$ref": "#/$defs/devicesList" },
+    { "$ref": "#/$defs/devicesError" }
   ],
   "$defs": {
     "ready": {
@@ -430,6 +433,40 @@
         "type": { "const": "browser.request" },
         "id": { "type": "string" },
         "op": { "type": "string" }
+      }
+    },
+    "taskSend": {
+      "description": "Request to seal and send a task (toDeviceId, goal), or its reply (ok, taskId).",
+      "type": "object",
+      "required": ["type", "id"],
+      "properties": {
+        "type": { "const": "task.send" },
+        "id": { "type": "string" },
+        "toDeviceId": { "type": "string" },
+        "goal": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "ok": { "type": "boolean" },
+        "taskId": { "type": "string" }
+      }
+    },
+    "devicesList": {
+      "type": "object",
+      "required": ["type", "id", "ok", "items"],
+      "properties": {
+        "type": { "const": "devices.list" },
+        "id": { "type": "string" },
+        "ok": { "const": true },
+        "items": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "devicesError": {
+      "type": "object",
+      "required": ["type", "id", "ok", "code", "error"],
+      "properties": {
+        "type": { "const": "devices.error" },
+        "id": { "type": "string" },
+        "ok": { "const": false },
+        "code": { "type": "string" },
+        "error": { "type": "string" }
       }
     }
   }

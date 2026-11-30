@@ -8,3 +8,6 @@
 {"type":"backend.pair","id":"pair-1","accepted":true}
 {"type":"turn.end","id":"r-1","conversationId":"c-1","title":"T","answer":"A","chainOk":true,"plan":[],"steps":[]}
 {"type":"chat.changed","body":{"conversationId":"c-1"}}
+{"type":"task.send","id":"r-1","ok":true,"taskId":"t-1"}
+{"type":"devices.list","id":"d-1","ok":true,"items":[]}
+{"type":"devices.error","id":"d-2","ok":false,"code":"E_AUTH","error":"E_AUTH"}

@@ -86,6 +86,9 @@ class ProtocolFamilyTest {
             ),
             "device.request" to Protocol.deviceRequest("d-1", "observe") {},
             "browser.request" to Protocol.browserRequest("b-1", "read") {},
+            "task.send" to Protocol.taskSent("r-1", "t-1"),
+            "devices.list" to Protocol.devicesList("d-1", emptyList()),
+            "devices.error" to Protocol.dataError("d-2", "devices", "E_AUTH", "E_AUTH"),
         )
 
         val withoutId = setOf("ready", "log", "session", "chat.changed")

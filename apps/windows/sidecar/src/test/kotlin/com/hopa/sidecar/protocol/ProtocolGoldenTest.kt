@@ -33,6 +33,9 @@ class ProtocolGoldenTest {
             Protocol.backendPair("pair-1", accepted = true),
             Protocol.turnEnd("r-1", "c-1", "T", "A", emptyList(), chainOk = true),
             Protocol.chatChanged("c-1"),
+            Protocol.taskSent("r-1", "t-1"),
+            Protocol.devicesList("d-1", emptyList()),
+            Protocol.dataError("d-2", "devices", "E_AUTH", "E_AUTH"),
         )
 
         assertEquals(golden.size, built.size, "the golden file has a different frame count")
