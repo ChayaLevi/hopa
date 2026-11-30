@@ -23,8 +23,7 @@ object SyncBacklog {
      * recorded as synced must not be sent again just because a message bumped
      * `updatedAt`.
      */
-    fun titleOpId(threadId: String, updatedAt: Long, deviceId: String): String =
-        "$threadId:$updatedAt:$deviceId"
+    fun titleOpId(threadId: String, updatedAt: Long, deviceId: String): String = "$threadId:$updatedAt:$deviceId"
 
     /**
      * Deterministic id for a tombstone: `"<threadId>:deleted:<deletedAt>:<deviceId>"`.
