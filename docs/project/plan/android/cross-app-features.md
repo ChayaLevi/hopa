@@ -95,16 +95,16 @@ rest either drive the UI or hand off to the OS.
 | `system.call` | `ACTION_DIAL` with `tel:<number>`; opens the dialer, does not place the call. | Dialer | shipped |
 | `system.setAlarm` | `ACTION_SET_ALARM` with hour and minute. | Target clock app | shipped |
 | `system.uninstall` | `ACTION_DELETE` with `package:<id>`; the system asks the person. | Package installer | shipped |
-| `system.insert` | `ACTION_INSERT` with `CalendarContract.Events` or the contacts URI; fields are prefilled by HOPA. | Target calendar or contacts app | shipped |
-| `system.openDocument` | `ACTION_OPEN_DOCUMENT`; the person picks a document and HOPA gets a temporary read grant. | A document provider | shipped |
-| `system.createDocument` | `ACTION_CREATE_DOCUMENT`; the person picks where to save, HOPA writes one file. | A document provider | shipped |
-| `system.capturePhoto` | `ACTION_IMAGE_CAPTURE`; the camera app returns the photo through a `content://` URI. | Target camera app | shipped |
-| `system.pick` | `ACTION_PICK` / `ACTION_GET_CONTENT`; the person picks one photo or contact, HOPA gets it back. | Target gallery or contacts | shipped |
-| `system.shareMultiple` | `ACTION_SEND_MULTIPLE` with several `content://` URIs and one temporary grant each. | A share target | shipped |
-| `system.setTimer` | `ACTION_SET_TIMER` with the duration and a label. | Target clock app | shipped |
-| `system.mediaPlay` | `ACTION_MEDIA_PLAY_FROM_SEARCH` with a query; the media app chooses the track. | Target media app | shipped |
-| `system.insertOrEdit` | `ACTION_INSERT_OR_EDIT` for a contact, prefilled by HOPA. | Target contacts app | shipped |
-| `system.settings` | `ACTION_APPLICATION_DETAILS_SETTINGS` or `ACTION_APP_NOTIFICATION_SETTINGS`; opens the exact settings screen. | Settings | shipped |
+| `system.insert` | `ACTION_INSERT` with `CalendarContract.Events` or the contacts URI; fields are prefilled by HOPA. | Target calendar or contacts app | planned |
+| `system.openDocument` | `ACTION_OPEN_DOCUMENT`; the person picks a document and HOPA gets a temporary read grant. | A document provider | planned |
+| `system.createDocument` | `ACTION_CREATE_DOCUMENT`; the person picks where to save, HOPA writes one file. | A document provider | planned |
+| `system.capturePhoto` | `ACTION_IMAGE_CAPTURE`; the camera app returns the photo through a `content://` URI. | Target camera app | planned |
+| `system.pick` | `ACTION_PICK` / `ACTION_GET_CONTENT`; the person picks one photo or contact, HOPA gets it back. | Target gallery or contacts | planned |
+| `system.shareMultiple` | `ACTION_SEND_MULTIPLE` with several `content://` URIs and one temporary grant each. | A share target | planned |
+| `system.setTimer` | `ACTION_SET_TIMER` with the duration and a label. | Target clock app | planned |
+| `system.mediaPlay` | `ACTION_MEDIA_PLAY_FROM_SEARCH` with a query; the media app chooses the track. | Target media app | planned |
+| `system.insertOrEdit` | `ACTION_INSERT_OR_EDIT` for a contact, prefilled by HOPA. | Target contacts app | planned |
+| `system.settings` | `ACTION_APPLICATION_DETAILS_SETTINGS` or `ACTION_APP_NOTIFICATION_SETTINGS`; opens the exact settings screen. | Settings | planned |
 | **App-declared function** (`app.function`) | Calls an action the target app itself declares (AppFunctions) with JSON parameters and returns a structured result; no taps. | The hidden helper today; a stock phone gets "not available" | helper only |
 | **Notification action** | Invokes the notification's own `Notification.Action` / `RemoteInput` through its `PendingIntent`; the target app acts as itself. | `NotificationListenerService` and per-app opt-in | planned |
 | **OAuth-scoped API** (service) | Acts through the provider's official API with a token and a scope, e.g. Google Calendar `calendar.events` to create or cancel an event. The app only shows the result. | The provider's OAuth consent | planned |
@@ -416,7 +416,8 @@ evidence is on a real phone.
       packages and `VIEW https`.
 - [x] `hopa://callback?requestId=...&status=...` receiver and an in-memory
       pending-request store; persisting a callback is a later step.
-- [ ] Receipt line that distinguishes `opened` from `returned a result`.
+- [x] Receipt line that distinguishes `opened` from `returned a result`: the
+      result text is `opened, not confirmed`; a callback is shown separately.
 - [ ] UI copy for "opened, finish there" versus "confirmed".
 - [ ] Device test: Maps route, WhatsApp chat, Telegram user, Chrome fallback.
 
@@ -632,7 +633,7 @@ person can see and clear it.
 
 | Area | Done | Remaining focus |
 |---|---:|---|
-| Deep links | 6 | resolveActivity, catalogue, receipt, device test |
+| Deep links | 7 | resolveActivity, catalogue, device test |
 | Screen OCR | 8 | canvas test, FLAG_SECURE, entry, languages, VLM |
 | Typed actions | 2 | contract, validation, result card, partners |
 | Cross-app orchestration | 4 | app-scoped plan, checkpoints, handoff, UI |
