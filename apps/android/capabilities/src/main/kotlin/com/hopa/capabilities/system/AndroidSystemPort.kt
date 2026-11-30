@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.AlarmClock
 import android.provider.CalendarContract
+import com.hopa.catalog.routing.AppLinks
 import com.hopa.contracts.ports.SystemPort
 
 class AndroidSystemPort(
@@ -30,7 +31,14 @@ class AndroidSystemPort(
     }
 
     override suspend fun openLink(url: String) {
-        start(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        val view = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        val target = AppLinks.targetPackage(url)
+        if (target != null && isInstalled(target)) {
+            if (launch(Intent(view).setPackage(target))) return
+        }
+        if (!launch(view)) {
+            throw UnsupportedOperationException("no app handles this link")
+        }
     }
 
     override suspend fun share(text: String) {
@@ -66,6 +74,21 @@ class AndroidSystemPort(
             // The executor maps this to UNSUPPORTED, so the person sees "no app
             // handles this link" instead of a generic device failure.
             throw UnsupportedOperationException("no app handles this action", missing)
+        }
+    }
+
+    /** True when the target package is installed and visible to this app. */
+    private fun isInstalled(packageName: String): Boolean =
+        runCatching { context.packageManager.getPackageInfo(packageName, 0) }.isSuccess
+
+    /** Launch without throwing; the caller decides whether to fall back. */
+    private fun launch(intent: Intent): Boolean {
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return try {
+            context.startActivity(intent)
+            true
+        } catch (missing: android.content.ActivityNotFoundException) {
+            false
         }
     }
 }

@@ -29,6 +29,7 @@ dependencies {
     api(project(":bridge"))
     api(project(":observation"))
     api(project(":contracts"))
+    implementation(project(":catalog"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)

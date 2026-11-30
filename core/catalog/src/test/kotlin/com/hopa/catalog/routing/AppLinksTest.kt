@@ -1,5 +1,6 @@
 package com.hopa.catalog.routing
 
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -33,5 +34,24 @@ class AppLinksTest {
         assertFalse(AppLinks.isSafe("https://exa mple.com"))
         assertFalse(AppLinks.isSafe(""))
         assertFalse(AppLinks.isSafe("custom://unknown"))
+    }
+
+    @Test
+    fun known_hosts_and_schemes_map_to_their_packages() {
+        assertEquals("com.whatsapp", AppLinks.targetPackage("https://wa.me/972501234567"))
+        assertEquals("com.whatsapp", AppLinks.targetPackage("whatsapp://send?text=hi"))
+        assertEquals("org.telegram.messenger", AppLinks.targetPackage("https://t.me/liat"))
+        assertEquals("com.waze", AppLinks.targetPackage("waze://?ll=32.08,34.78"))
+        assertEquals("com.ubercab", AppLinks.targetPackage("https://m.uber.com/looking"))
+        assertEquals("me.lyft.android", AppLinks.targetPackage("lyft://ridetype"))
+        assertEquals("com.android.vending", AppLinks.targetPackage("market://details?id=x"))
+    }
+
+    @Test
+    fun unknown_links_use_the_system_chooser() {
+        assertEquals(null, AppLinks.targetPackage("https://example.com/booking"))
+        assertEquals(null, AppLinks.targetPackage("tel:+972501234567"))
+        assertEquals(null, AppLinks.targetPackage("geo:32.08,34.78"))
+        assertEquals(null, AppLinks.targetPackage(""))
     }
 }

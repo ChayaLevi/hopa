@@ -19,6 +19,28 @@ object AppLinks {
         "whatsapp", "tg", "waze", "uber", "lyft", "bit", "paybox",
     )
 
+    /**
+     * The package a known link belongs to. The executor opens it explicitly
+     * when the package is installed, so a browser does not steal a chat link;
+     * a missing app falls back to the normal implicit handler.
+     */
+    private val PACKAGES = mapOf(
+        "whatsapp" to "com.whatsapp",
+        "wa.me" to "com.whatsapp",
+        "api.whatsapp.com" to "com.whatsapp",
+        "tg" to "org.telegram.messenger",
+        "t.me" to "org.telegram.messenger",
+        "telegram.me" to "org.telegram.messenger",
+        "waze" to "com.waze",
+        "waze.com" to "com.waze",
+        "uber" to "com.ubercab",
+        "uber.com" to "com.ubercab",
+        "m.uber.com" to "com.ubercab",
+        "lyft" to "me.lyft.android",
+        "lyft.com" to "me.lyft.android",
+        "market" to "com.android.vending",
+    )
+
     /** True when [url] has an allowed scheme and no whitespace tricks. */
     fun isSafe(url: String): Boolean {
         val trimmed = url.trim()
@@ -27,5 +49,21 @@ object AppLinks {
         }
         val scheme = trimmed.substringBefore(':', "").lowercase()
         return scheme in ALLOWED
+    }
+
+    /**
+     * The known package for [url], or null when the link should go to the
+     * system chooser (telephone, mail, maps, an arbitrary website).
+     */
+    fun targetPackage(url: String): String? {
+        val trimmed = url.trim()
+        if (trimmed.isEmpty()) return null
+        val scheme = trimmed.substringBefore(':', "").lowercase()
+        PACKAGES[scheme]?.let { return it }
+        if (scheme != "http" && scheme != "https") return null
+        val host = runCatching { java.net.URI(trimmed).host }.getOrNull()
+            ?.lowercase()
+            ?: return null
+        return PACKAGES[host] ?: PACKAGES[host.removePrefix("www.")]
     }
 }

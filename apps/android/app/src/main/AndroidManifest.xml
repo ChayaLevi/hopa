@@ -13,6 +13,16 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <package android:name="com.whatsapp" />
+        <package android:name="org.telegram.messenger" />
+        <package android:name="com.waze" />
+        <package android:name="com.ubercab" />
+        <package android:name="me.lyft.android" />
+        <package android:name="com.android.vending" />
     </queries>
 
     <application

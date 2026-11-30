@@ -409,7 +409,11 @@ evidence is on a real phone.
 - [x] Unit tests for allowed and refused schemes.
 - [ ] Per-app link catalogue with typed parameter builders (Maps, WhatsApp,
       Telegram, Uber, OpenTable web).
-- [ ] Target package resolution and `resolveActivity` check before opening.
+- [x] Target package resolution: known hosts/schemes (`wa.me`, `t.me`, `waze`,
+      `uber`, `lyft`, `market`) set the package when it is installed, with a
+      fallback to the implicit handler.
+- [ ] `resolveActivity` check for arbitrary links; `<queries>` covers the known
+      packages and `VIEW https`.
 - [ ] `hopa://callback?requestId=...&status=...` receiver and pending-request
       store.
 - [ ] Receipt line that distinguishes `opened` from `returned a result`.
@@ -628,7 +632,7 @@ person can see and clear it.
 
 | Area | Done | Remaining focus |
 |---|---:|---|
-| Deep links | 4 | catalogue, callback, receipt, device test |
+| Deep links | 5 | resolveActivity, catalogue, callback, receipt, device test |
 | Screen OCR | 8 | canvas test, FLAG_SECURE, entry, languages, VLM |
 | Typed actions | 2 | contract, validation, result card, partners |
 | Cross-app orchestration | 4 | app-scoped plan, checkpoints, handoff, UI |
