@@ -187,6 +187,8 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     /** A file shared into the app, waiting in the composer. */
     override val pendingAttachment = MutableStateFlow<com.hopa.contracts.chat.Attachment?>(null)
     override val pendingNotice = MutableStateFlow<String?>(null)
+    /** The last answer an app sent to `hopa://callback`; shown, not acted on. */
+    val linkCallbacks = com.hopa.app.link.callback.LinkCallbackStore()
     /** Work that must outlive an Activity, such as a one-shot launch pairing. */
     val appScope = kotlinx.coroutines.CoroutineScope(
         kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO,

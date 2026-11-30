@@ -414,8 +414,8 @@ evidence is on a real phone.
       fallback to the implicit handler.
 - [ ] `resolveActivity` check for arbitrary links; `<queries>` covers the known
       packages and `VIEW https`.
-- [ ] `hopa://callback?requestId=...&status=...` receiver and pending-request
-      store.
+- [x] `hopa://callback?requestId=...&status=...` receiver and an in-memory
+      pending-request store; persisting a callback is a later step.
 - [ ] Receipt line that distinguishes `opened` from `returned a result`.
 - [ ] UI copy for "opened, finish there" versus "confirmed".
 - [ ] Device test: Maps route, WhatsApp chat, Telegram user, Chrome fallback.
@@ -632,7 +632,7 @@ person can see and clear it.
 
 | Area | Done | Remaining focus |
 |---|---:|---|
-| Deep links | 5 | resolveActivity, catalogue, callback, receipt, device test |
+| Deep links | 6 | resolveActivity, catalogue, receipt, device test |
 | Screen OCR | 8 | canvas test, FLAG_SECURE, entry, languages, VLM |
 | Typed actions | 2 | contract, validation, result card, partners |
 | Cross-app orchestration | 4 | app-scoped plan, checkpoints, handoff, UI |

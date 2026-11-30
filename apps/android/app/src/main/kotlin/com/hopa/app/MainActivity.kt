@@ -17,6 +17,7 @@ import com.hopa.app.di.AppContainer
 import com.hopa.app.service.ScreenCaptureRequester
 import com.hopa.app.service.ScreenCaptureService
 import com.hopa.bridge.session.BridgeClient
+import com.hopa.catalog.routing.LinkCallback
 import kotlinx.coroutines.launch
 import com.hopa.app.link.session.BackendLaunchName
 import com.hopa.app.navigation.LaunchPairing
@@ -75,6 +76,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             intakeFrom(intent, container)
         }
+        callbackFrom(intent, container)
         val goal = goalFrom(intent)
         setContent {
             HopaApp(container = container, initialGoal = goal)
@@ -138,6 +140,19 @@ class MainActivity : ComponentActivity() {
             }
         }
         intakeFrom(intent, container)
+        callbackFrom(intent, container)
+    }
+
+    /** A callback is stored and shown; it never starts a turn by itself. */
+    private fun callbackFrom(intent: Intent?, container: AppContainer) {
+        val callback = LinkCallback.parse(intent?.dataString) ?: return
+        container.linkCallbacks.record(callback)
+        container.pendingNotice.value =
+            if (callback.status == "ok") {
+                "The app returned a result."
+            } else {
+                "The app returned: ${callback.status}."
+            }
     }
 
     /**
