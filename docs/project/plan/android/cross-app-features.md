@@ -17,8 +17,9 @@ The rule for every feature: HOPA never reports success it did not observe. A
 deep link is navigation; a typed action returns a result; screen context is
 read-only; a payment always asks.
 
-A user-facing picture set for all eleven features is in
-[`features/`](features/): one scrollable page and one PNG per feature, with the
+A user-facing picture set for all fourteen items is in
+[`features/`](features/): the eleven cross-app features plus deep links, screen
+reading and typed actions, one scrollable page and one PNG per item, with the
 same plain wording.
 
 ## 0. Review findings (P0) - do not merge as-is
