@@ -101,7 +101,7 @@ class V10SchemaTest {
         val turn = indexes.single { it.startsWith("sync_ops_turn_idx ") }
         val pull = indexes.single { it.startsWith("sync_ops_pull_idx ") }
         assertTrue(turn.contains("UNIQUE"), turn)
-        assertTrue(turn.contains("(household_id, thread_id, turn_id)"), turn)
+        assertTrue(turn.contains("(household_id, member_id, thread_id, turn_id)"), turn)
         assertTrue(turn.contains("WHERE ((kind = 'turn.append'::text) AND (turn_id IS NOT NULL))"), turn)
         assertTrue(pull.contains("(household_id, member_id, seq)"), pull)
         assertTrue(indexes.any { it.contains("(household_id, op_id)") && it.contains("UNIQUE") })

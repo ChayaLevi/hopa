@@ -85,11 +85,11 @@ class SyncServiceTest {
     }
 
     @Test
-    fun `a replay is a duplicate ack and another body with the same op id is a conflict`() {
-        val sent = op()
+    fun `a replay is a duplicate ack and another turn under the same op id is a conflict`() {
+        val sent = op(turnId = "m-1")
         val first = ok(service.push(home, listOf(sent))).single()
         val replay = ok(service.push(home, listOf(sent))).single()
-        val conflict = service.push(home, listOf(op(opId = sent.opId, body = ByteArray(41) { 4 })))
+        val conflict = service.push(home, listOf(op(opId = sent.opId, turnId = "m-2", body = ByteArray(41) { 4 })))
 
         assertEquals(SyncAck(sent.opId, 1, duplicate = false), first)
         assertEquals(SyncAck(sent.opId, 1, duplicate = true), replay)

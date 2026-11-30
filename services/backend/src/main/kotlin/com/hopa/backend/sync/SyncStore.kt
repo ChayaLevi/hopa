@@ -9,7 +9,7 @@ import java.security.MessageDigest
  * member reads has gaps where other members wrote.
  */
 interface SyncStore {
-    /** Appends at the household's next seq. Same opId returns the stored seq as duplicate. */
+    /** Appends at the household's next seq. A stored opId naming the same op returns its seq as duplicate. */
     fun append(householdId: String, memberId: String, deviceId: String, op: NewSyncOp): SyncAck
 
     /** Ops of [memberId] with seq > after, ascending, at most limit. */
@@ -27,14 +27,11 @@ interface SyncStore {
 }
 
 /**
- * The op id is already stored with another body, or the turn is already in its
- * thread. Thrown by a [SyncStore] so a rejected batch rolls back whole; the
- * service turns it into `E_CONFLICT`.
+ * The op id is already stored naming another kind, thread or turn, or the turn
+ * is already in its thread. Thrown by a [SyncStore] so a rejected batch rolls
+ * back whole; the service turns it into `E_CONFLICT`.
  */
 class SyncConflict(message: String) : RuntimeException(message)
 
-/** SHA-256 of an op body: what a replay compares, and what `body_hash` stores. */
+/** SHA-256 of an op body: `body_hash`'s integrity and diagnostic value, never the duplicate test. */
 internal fun bodyHash(body: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(body)
-
-/** Lower-case hex, in the form Postgres `encode(body_hash, 'hex')` returns. */
-internal fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it) }

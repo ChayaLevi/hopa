@@ -9,9 +9,9 @@ package com.hopa.backend.sync
 class InMemorySyncStore(
     private val clock: () -> Long = System::currentTimeMillis,
 ) : SyncStore {
-    private class Stored(val op: SyncOp, val bodyHashHex: String)
+    private class Stored(val op: SyncOp)
 
-    private class Pending(val op: NewSyncOp, val seq: Long, val bodyHashHex: String, val turnKey: String?)
+    private class Pending(val op: NewSyncOp, val seq: Long, val turnKey: String?)
 
     private val lock = Any()
     private val heads = mutableMapOf<String, Long>()
@@ -57,19 +57,18 @@ class InMemorySyncStore(
         val pendingTurns = mutableSetOf<String>()
         val acks = ops.map { op ->
             val key = "$householdId/${op.opId}"
-            val hash = hex(bodyHash(op.body))
             val stored = byOpId[key]
             val waiting = pendingByOpId[key]
             when {
-                stored != null -> duplicate(stored.op.seq, stored.bodyHashHex, hash, op.opId)
-                waiting != null -> duplicate(waiting.seq, waiting.bodyHashHex, hash, op.opId)
+                stored != null -> duplicate(stored.op, op)
+                waiting != null -> duplicate(waiting.op, waiting.seq, op)
                 else -> {
-                    val turnKey = turnKey(householdId, op)
+                    val turnKey = turnKey(householdId, memberId, op)
                     if (turnKey != null && (turnKey in turns || !pendingTurns.add(turnKey))) {
                         throw SyncConflict("the turn is already stored in its thread")
                     }
                     head += 1
-                    val next = Pending(op, head, hash, turnKey)
+                    val next = Pending(op, head, turnKey)
                     pending += next
                     pendingByOpId[key] = next
                     SyncAck(op.opId, head, duplicate = false)
@@ -92,7 +91,6 @@ class InMemorySyncStore(
                     clientAt = next.op.clientAt,
                     createdAt = createdAt,
                 ),
-                next.bodyHashHex,
             )
             log.getOrPut(householdId) { mutableListOf() } += stored
             byOpId["$householdId/${next.op.opId}"] = stored
@@ -102,13 +100,37 @@ class InMemorySyncStore(
         return acks
     }
 
-    private fun duplicate(seq: Long, storedHash: String, sentHash: String, opId: String): SyncAck {
-        if (storedHash != sentHash) throw SyncConflict("the op id is already stored with another body")
+    /**
+     * The op id is already stored: a duplicate only when it still names the same
+     * op. The ciphertext is resealed on every pass, so it is not the identity.
+     */
+    private fun duplicate(stored: SyncOp, sent: NewSyncOp): SyncAck =
+        duplicate(stored.opId, stored.seq, stored.kind, stored.threadId, stored.turnId, sent)
+
+    private fun duplicate(stored: NewSyncOp, seq: Long, sent: NewSyncOp): SyncAck =
+        duplicate(stored.opId, seq, stored.kind, stored.threadId, stored.turnId, sent)
+
+    private fun duplicate(
+        opId: String,
+        seq: Long,
+        kind: String,
+        threadId: String,
+        turnId: String?,
+        sent: NewSyncOp,
+    ): SyncAck {
+        if (kind != sent.kind || threadId != sent.threadId || turnId != sent.turnId) {
+            throw SyncConflict("the op id is already stored with another kind, thread or turn")
+        }
         return SyncAck(opId, seq, duplicate = true)
     }
 
-    private fun turnKey(householdId: String, op: NewSyncOp): String? =
-        if (op.kind == SyncService.KIND_TURN_APPEND) "$householdId/${op.threadId}/${op.turnId}" else null
+    /** A turn is unique per member: v0's log is per member, so members never share one. */
+    private fun turnKey(householdId: String, memberId: String, op: NewSyncOp): String? =
+        if (op.kind == SyncService.KIND_TURN_APPEND) {
+            "$householdId/$memberId/${op.threadId}/${op.turnId}"
+        } else {
+            null
+        }
 
     private fun checkBatch(ops: List<NewSyncOp>) {
         require(ops.size <= SyncService.MAX_OPS_PER_PUSH) {

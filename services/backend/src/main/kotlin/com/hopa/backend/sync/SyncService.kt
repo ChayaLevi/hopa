@@ -23,7 +23,7 @@ class SyncService(private val store: SyncStore) {
             SyncResult.Ok(store.appendBatch(identity.householdId, identity.memberId, identity.deviceId, ops))
         } catch (_: SyncConflict) {
             SyncResult.Failed(
-                GatewayError("E_CONFLICT", "op id already stored with another body, or the turn is already stored"),
+                GatewayError("E_CONFLICT", "op id already stored naming another op, or the turn is already stored"),
             )
         }
     }

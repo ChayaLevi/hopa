@@ -28,14 +28,21 @@ have no gap and no duplicate.
 | `turn_id` | text null | client turn id (`m-…`), only on `turn.append` |
 | `from_device`, `member_id` | uuid | server-attested actor |
 | `body` | bytea | AES-GCM ciphertext the server never reads |
-| `body_hash` | bytea | SHA-256 of `body`, for replay checks |
+| `body_hash` | bytea | SHA-256 of `body`; integrity and diagnostics, never identity |
 | `size`, `client_at` | int, bigint | ciphertext length and the author's clock |
 | `created_at` | timestamptz | the server's clock, the merge's authority |
 
 `op_id`, `thread_id` and `turn_id` are `text` on purpose: they are client ids
-(`c-…`, `m-…`), not UUIDs. A partial unique index on
-`(household_id, thread_id, turn_id) where kind = 'turn.append'` stores a turn
-once per thread; a violation is answered `E_CONFLICT`, never a 500.
+(`c-…`, `m-…`), not UUIDs. `op_id` is the idempotency key: every client reseals
+its whole history with a fresh random IV on each pass, so a retry is never
+byte-identical and `body_hash` cannot tell a duplicate from a collision. A retry
+is a duplicate when the stored row under the same `op_id` names the same `kind`,
+`thread_id` and `turn_id`; anything else under that `op_id` is a conflict. A
+partial unique index on
+`(household_id, member_id, thread_id, turn_id) where kind = 'turn.append'`
+stores a turn once per thread per member — v0's log is per member, so one member
+cannot pre-empt another member's turn — and a violation is answered
+`E_CONFLICT`, never a 500.
 `(household_id, member_id, seq)` serves the pull. Both tables enable and **force**
 row level security with the board's household policy, and the log is append-only:
 the app role gets `select, insert` on `sync_ops` and no `update` or `delete`.
@@ -44,7 +51,8 @@ the app role gets `select, insert` on `sync_ops` and no `update` or `delete`.
 
 `ct` is AES-256-GCM over canonical JSON under the household key (ADR-0026):
 `IV(12) || ciphertext || tag(16)`, so the minimum is 28 bytes. The server treats
-it as opaque; it stores the hash and size only to dedupe and bound.
+it as opaque; it stores the hash and size only to bound and diagnose it, never
+to decide a duplicate.
 
 | kind | `turn_id` | plaintext (canonical JSON) |
 |---|---|---|
@@ -89,7 +97,7 @@ clients drop them locally and stop appending to the thread.
 - 100 ops per push, whole batch refused (`E_SCHEMA`) before any write if one op is bad
 - 64 KiB ciphertext per op, 28 bytes minimum (IV + tag)
 - 256 KiB request body
-- pull page 1..200 ops, default and cap 200
+- pull page 1..200 ops, default and cap 200 (`limit=0` means the 200 default)
 
 ## Out of scope in v0
 

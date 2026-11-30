@@ -7,7 +7,6 @@ import com.hopa.backend.sync.SyncOp
 import com.hopa.backend.sync.SyncService
 import com.hopa.backend.sync.SyncStore
 import com.hopa.backend.sync.bodyHash
-import com.hopa.backend.sync.hex
 import java.sql.Connection
 import java.sql.SQLException
 import java.sql.Timestamp
@@ -20,8 +19,14 @@ import java.time.Instant
  * An append first locks `sync_heads`, inserting the row at 0 when it is missing.
  * The lock serializes appends of one household, so the op-id check that follows
  * sees every op committed before it and seqs are handed out one at a time. A
- * duplicated op id writes nothing and burns no seq; another body under the same
- * op id, or a turn already in its thread, is a [SyncConflict].
+ * duplicated op id writes nothing and burns no seq; another kind, thread or turn
+ * under the same op id, or a turn already in its thread, is a [SyncConflict].
+ *
+ * `op_id` is the idempotency key and the ciphertext is intentionally
+ * non-deterministic: a client reseals its whole history with a fresh IV on every
+ * pass, so a retry is never byte-identical. A duplicate is therefore decided by
+ * what the op names (`kind`, `thread_id`, `turn_id`), never by `body_hash`;
+ * the hash stays as an integrity and diagnostic column.
  */
 class PgSyncStore(
     private val db: Database,
@@ -109,8 +114,8 @@ class PgSyncStore(
         val acks = ops.map { op ->
             val existing = findByOpId(connection, householdId, op.opId)
             if (existing != null) {
-                if (existing.bodyHashHex != hex(bodyHash(op.body))) {
-                    throw SyncConflict("the op id is already stored with another body")
+                if (existing.namesAnotherOp(op)) {
+                    throw SyncConflict("the op id is already stored with another kind, thread or turn")
                 }
                 SyncAck(op.opId, existing.seq, duplicate = true)
             } else {
@@ -155,16 +160,25 @@ class PgSyncStore(
             it.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) else null }
         }
 
-    private class Existing(val seq: Long, val bodyHashHex: String)
+    private class Existing(
+        val seq: Long,
+        val kind: String,
+        val threadId: String,
+        val turnId: String?,
+    ) {
+        /** The op id was reused for something that is not the op stored under it. */
+        fun namesAnotherOp(op: NewSyncOp): Boolean =
+            kind != op.kind || threadId != op.threadId || turnId != op.turnId
+    }
 
     private fun findByOpId(connection: Connection, householdId: String, opId: String): Existing? =
         connection.prepareStatement(
-            "select seq, encode(body_hash, 'hex') from sync_ops where household_id = ?::uuid and op_id = ?",
+            "select seq, kind, thread_id, turn_id from sync_ops where household_id = ?::uuid and op_id = ?",
         ).use {
             it.setString(1, householdId)
             it.setString(2, opId)
             it.executeQuery().use { rows ->
-                if (rows.next()) Existing(rows.getLong(1), rows.getString(2)) else null
+                if (rows.next()) Existing(rows.getLong(1), rows.getString(2), rows.getString(3), rows.getString(4)) else null
             }
         }
 

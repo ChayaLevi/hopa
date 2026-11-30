@@ -76,13 +76,48 @@ abstract class SyncStoreContract {
     }
 
     @Test
-    fun `the same op id with another body is a conflict and burns no seq`() {
+    fun `the same op id naming the same op is a duplicate even with a resealed body`() {
         val device = household(1).single()
-        val sent = op()
+        val sent = op(opId = "op-reseal", threadId = "c-1", turnId = "m-1", body = ByteArray(40) { 5 })
+        append(device, sent)
+
+        // The client reseals every op with a fresh IV on each pass, so the
+        // bytes differ while the op it names does not.
+        val resealed = op(opId = "op-reseal", threadId = "c-1", turnId = "m-1", body = ByteArray(40) { 6 })
+        val again = reopened().append(device.householdId, device.memberId, device.deviceId, resealed)
+
+        assertEquals(SyncAck("op-reseal", 1, duplicate = true), again)
+        assertEquals(1L, store.head(device.householdId))
+        val stored = store.opsAfter(device.householdId, device.memberId, 0, 500)
+        assertEquals(1, stored.size, "the stored op is kept once")
+        assertTrue(sent.body.contentEquals(stored.single().body), "the first body is the stored one")
+        assertEquals(2L, append(device).seq)
+    }
+
+    @Test
+    fun `the same op id with another turn is a conflict and burns no seq`() {
+        val device = household(1).single()
+        val sent = op(opId = "op-turn", threadId = "c-1", turnId = "m-1")
         append(device, sent)
 
         assertThrows<SyncConflict> {
-            append(device, op(opId = sent.opId, body = ByteArray(41) { 6 }))
+            append(device, op(opId = "op-turn", threadId = "c-1", turnId = "m-2"))
+        }
+        assertEquals(1L, store.head(device.householdId))
+        assertEquals(2L, append(device).seq)
+    }
+
+    @Test
+    fun `the same op id with another kind is a conflict and burns no seq`() {
+        val device = household(1).single()
+        val sent = op(opId = "op-kind", threadId = "c-1", turnId = "m-1")
+        append(device, sent)
+
+        assertThrows<SyncConflict> {
+            append(
+                device,
+                op(opId = "op-kind", kind = SyncService.KIND_THREAD_UPSERT, threadId = "c-1", turnId = null),
+            )
         }
         assertEquals(1L, store.head(device.householdId))
         assertEquals(2L, append(device).seq)
@@ -102,6 +137,15 @@ abstract class SyncStoreContract {
         assertEquals(2L, append(device, upsert).seq)
         assertEquals(3L, append(device, op(threadId = "c-2", turnId = "m-1")).seq)
         assertEquals(4L, append(device, op(threadId = "c-1", turnId = "m-2")).seq)
+    }
+
+    @Test
+    fun `two members of one household may each store the same turn`() {
+        val (ana, ben) = household(2)
+
+        assertEquals(1L, append(ana, op(threadId = "c-1", turnId = "m-1")).seq)
+        assertEquals(2L, append(ben, op(threadId = "c-1", turnId = "m-1")).seq)
+        assertEquals(2L, store.head(ana.householdId), "the household seq is shared")
     }
 
     @Test

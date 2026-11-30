@@ -76,6 +76,18 @@ class SyncHttpTest {
     private fun batch(vararg ops: JsonObject): String =
         buildJsonObject { put("ops", JsonArray(ops.toList())) }.toString()
 
+    /** The same op with a fresh ciphertext, as a client's next pass reseals it. */
+    private fun reseal(op: JsonObject): JsonObject = buildJsonObject {
+        for ((field, value) in op) {
+            if (field == "ct") {
+                val body = Base64.getDecoder().decode(value.jsonPrimitive.content)
+                put(field, Base64.getEncoder().encodeToString(body + byteArrayOf(0x5a)))
+            } else {
+                put(field, value)
+            }
+        }
+    }
+
     private suspend fun HttpClient.push(device: DeviceIdentity?, body: String): HttpResponse =
         post("/v1/sync/ops") {
             if (device != null) header("Authorization", "Bearer tok-${device.deviceId}")
@@ -122,6 +134,24 @@ class SyncHttpTest {
         assertEquals(listOf(1L, 2L), replay.seqs())
         assertTrue(replay.json()["accepted"]!!.jsonArray.all { it.jsonObject["duplicate"]!!.jsonPrimitive.boolean })
         assertEquals(2L, replay.json()["head"]!!.jsonPrimitive.long)
+        assertEquals(2, client.pull(group[0]).json()["ops"]!!.jsonArray.size)
+    }
+
+    @Test
+    fun `a retried batch with freshly sealed bodies is all duplicates and the head does not move`() = testApplication {
+        val group = household()
+        application { module(config(group)) }
+        val sent = listOf(op(), op())
+        client.push(group[0], batch(*sent.toTypedArray()))
+
+        // Every pass reseals the whole history: the same ops, new IVs.
+        val resealed = sent.map(::reseal)
+        val retry = client.push(group[0], batch(*resealed.toTypedArray()))
+
+        assertEquals(HttpStatusCode.OK, retry.status)
+        assertEquals(listOf(1L, 2L), retry.seqs())
+        assertTrue(retry.json()["accepted"]!!.jsonArray.all { it.jsonObject["duplicate"]!!.jsonPrimitive.boolean })
+        assertEquals(2L, retry.json()["head"]!!.jsonPrimitive.long)
         assertEquals(2, client.pull(group[0]).json()["ops"]!!.jsonArray.size)
     }
 
