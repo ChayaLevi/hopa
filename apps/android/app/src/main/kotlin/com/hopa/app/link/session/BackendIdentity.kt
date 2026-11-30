@@ -124,7 +124,13 @@ internal class BackendIdentity(
             }
         }
         // The tokens landed before the identity, so the tuple is only whole now.
-        // Any pass that started before this bump must not use what it read.
+        // The bump closes the common tear: a pass that read the old tokens and
+        // checks after this line aborts. It does not close two windows — a pass
+        // whose whole read falls between the identity write and this line, and a
+        // process kill in that same gap, which leaves the tear on disk with an
+        // unchanged epoch. Both are a few store writes wide and need a
+        // coincident trigger; the cost if hit is a pass sealed under the old
+        // household key, which peers cannot open and which wedges that log.
         settings.bumpBackendCredentialEpoch()
     }
 }

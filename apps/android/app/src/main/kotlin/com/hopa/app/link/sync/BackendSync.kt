@@ -152,7 +152,9 @@ internal class BackendSync(
         // pieces (tokens, key, identity, in different orders per flow), so two
         // identity reads can agree while the token and key come from different
         // pairings. The epoch is bumped when any part of the tuple lands: if it
-        // moved, the three reads below may belong to two households.
+        // moved, the three reads below may belong to two households. The check
+        // cannot see a pass whose whole read falls inside that write sequence,
+        // so a tear is still possible in a window a few store writes wide.
         val current = settings.settings.first()
         val epoch = current.backendCredentialEpoch
         val token = settings.backendAccessToken()
