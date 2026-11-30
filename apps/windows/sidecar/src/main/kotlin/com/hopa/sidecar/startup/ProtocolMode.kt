@@ -5,6 +5,7 @@ import com.hopa.sidecar.backend.BackendAdmission
 import com.hopa.sidecar.browser.HostBrowser
 import com.hopa.sidecar.backend.BackendSession
 import com.hopa.sidecar.backend.BackendSessionStore
+import com.hopa.sidecar.backend.BackendSyncHost
 import com.hopa.sidecar.backend.EngineTaskRunner
 import com.hopa.sidecar.backend.GatewayHost
 import com.hopa.sidecar.backend.PhoneDirectory
@@ -87,11 +88,22 @@ internal fun runProtocol(options: CliOptions) {
     val backendScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val sessionPath = dataDir.resolve("backend-session.json")
     val sessionStore = BackendSessionStore(sessionPath)
+    val sync = BackendSyncHost(
+        sessions = sessionStore,
+        // Read per pass, like the token: a re-pair with a new household key
+        // takes effect on the next pass without a restart.
+        contentKey = { sessionStore.load()?.let(::backendContentKey) },
+        chats = store,
+        cursorFile = dataDir.resolve("sync-cursor.json"),
+        notify = { conversationId -> io.send(Protocol.chatChanged(conversationId)) },
+        scope = backendScope,
+    )
     val runner = EngineTaskRunner(
         startTurn = { id, goal -> engine.startTurn(id, goal, conversationId = null) },
         cancelTurn = engine::cancel,
     )
     engine.onTurnEnd = runner::complete
+    engine.onLocalChange = sync::onLocalChange
     val phones = PhoneDirectory()
     val gateways = GatewayHost(
         io = io,
@@ -102,6 +114,7 @@ internal fun runProtocol(options: CliOptions) {
         scope = backendScope,
         config = config,
         phones = phones,
+        sync = sync,
         onStatus = io::send,
     )
 
@@ -157,7 +170,7 @@ internal fun runProtocol(options: CliOptions) {
     val dispatcher = Dispatcher(
         io = io,
         handlers = listOf(
-            ConversationHandler(io, store),
+            ConversationHandler(io, store, sync::onLocalChange),
             TurnHandler(io, engine),
             FileHandler(io, attachments),
             MemoryHandler(io, memory),

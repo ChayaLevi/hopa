@@ -101,6 +101,14 @@ class TurnEngine(
     @Volatile
     var onTurnEnd: ((id: String, answer: String) -> Unit)? = null
 
+    /**
+     * Invoked after the turn appends a local message (and the title its first
+     * message sets), so the sync pass can send it. One turn at a time is this
+     * engine's contract; the hook must not block.
+     */
+    @Volatile
+    var onLocalChange: ((conversationId: String) -> Unit)? = null
+
     /** Shutdown/no-id cancel: stops whatever turn is running. */
     @Synchronized
     fun cancel() {
@@ -278,6 +286,7 @@ class TurnEngine(
         val conversation = existing ?: store.create()
         val history = conversation.messages.map { ModelMessage(it.role, it.text) }
         store.append(conversation.id, "user", goal, attachment)
+        onLocalChange?.invoke(conversation.id)
         // The goal may be private; it is persisted in the chat store, never logged.
         io.log("turn $id in ${conversation.id}")
         io.log("turn $id vision=${config.vision}")
@@ -397,6 +406,7 @@ class TurnEngine(
         recordStore.append(conversation.id, "run-$id", records)
         val chainOk = records.isEmpty() || RunChain.verify(records)
         store.append(conversation.id, "assistant", answer)
+        onLocalChange?.invoke(conversation.id)
         val updated = store.get(conversation.id)
         TurnOutcome(
             conversationId = conversation.id,

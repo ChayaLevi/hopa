@@ -64,6 +64,9 @@ internal fun interface GatewayStarter {
  * also owns the gateway flags: a collector on the link's [BackendLink.state]
  * resolves the phone and writes [RuntimeConfig.setGatewayState] on every change,
  * so the engine — not the window — reports pairing and phone presence.
+ *
+ * It also owns the sync triggers: the first `Live` starts one pull-then-push
+ * pass, and every `sync.changed` frame from a peer asks for another.
  */
 internal class GatewayHost(
     private val io: Stdio,
@@ -74,9 +77,14 @@ internal class GatewayHost(
     private val scope: CoroutineScope,
     private val config: RuntimeConfig,
     private val phones: PhoneDirectory,
+    private val sync: BackendSyncHost? = null,
     private val onStatus: (JsonObject) -> Unit = {},
 ) : GatewayStarter {
     private var current: CoroutineScope? = null
+
+    /** True once this start's link reached `Live` and the sync host was started. */
+    @Volatile
+    private var syncStarted = false
 
     /** The session [start] was given; null until then, so `paired` stays false. */
     @Volatile
@@ -102,6 +110,8 @@ internal class GatewayHost(
     override fun start(session: BackendSession, contentKey: ByteArray) {
         require(contentKey.size == CONTENT_KEY_BYTES) { "content key must be $CONTENT_KEY_BYTES bytes" }
         current?.cancel()
+        sync?.stop()
+        syncStarted = false
         activeSession = session
         activePhoneId = null
         var credentials = BackendCredentials(
@@ -149,6 +159,7 @@ internal class GatewayHost(
             appVersion = Protocol.VERSION.toString(),
         )
         activeLink = link
+        link.onSyncChanged = { sync?.onRemoteChanged() }
         val gateway = BackendGateway(
             link = link,
             contentKey = contentKey,
@@ -181,6 +192,15 @@ internal class GatewayHost(
                 },
                 config = config,
                 onStatus = onStatus,
+                onState = { state ->
+                    // One pass per connection: the pull reconciles everything a
+                    // peer wrote while this PC was away. Later frames arrive as
+                    // `sync.changed` and ask for their own pass.
+                    if (state is BackendState.Live && !syncStarted) {
+                        syncStarted = true
+                        sync?.start()
+                    }
+                },
             )
         }
         live.launch { gateway.runForever(live) }
@@ -256,8 +276,10 @@ internal suspend fun collectGatewayState(
     resolvePhone: suspend (peers: List<String>) -> String?,
     config: RuntimeConfig,
     onStatus: (JsonObject) -> Unit,
+    onState: (BackendState) -> Unit = {},
 ) {
     states.collect { state ->
+        onState(state)
         val phoneId = if (state is BackendState.Live) resolvePhone(state.peers) else null
         config.setGatewayState(paired = true, phoneOnline = phoneId != null)
         onStatus(Protocol.backendStatus(status = gatewayStatus(session, state, phoneId)))

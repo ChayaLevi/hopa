@@ -75,4 +75,32 @@ class GatewayStateTest {
         job.cancel()
         runCurrent()
     }
+
+    @Test
+    fun `the collector reports the live state to the sync trigger`() = runTest {
+        val states = MutableStateFlow<BackendState>(BackendState.Disconnected)
+        val config = RuntimeConfig()
+        val seen = mutableListOf<BackendState>()
+
+        val job = launch {
+            collectGatewayState(
+                states = states,
+                session = session,
+                resolvePhone = { null },
+                config = config,
+                onStatus = {},
+                onState = { state -> seen += state },
+            )
+        }
+        runCurrent()
+        assertEquals(BackendState.Disconnected, seen.single())
+
+        states.value = BackendState.Live("pc-1", 0, emptyList())
+        runCurrent()
+        assertEquals(2, seen.size)
+        assertEquals(true, seen.last() is BackendState.Live)
+
+        job.cancel()
+        runCurrent()
+    }
 }
