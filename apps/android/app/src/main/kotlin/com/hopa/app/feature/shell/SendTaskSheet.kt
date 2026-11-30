@@ -63,6 +63,7 @@ fun SendTaskSheet(onDismiss: () -> Unit) {
     val target = devices.firstOrNull { it.id == selectedId }
     val status = when (val state = sendState) {
         TaskSendState.Idle -> ""
+        is TaskSendState.Sending -> "Sending to ${state.toName}…"
         is TaskSendState.Sent -> "Sent to ${state.toName}"
         is TaskSendState.Replied -> "${state.toName}: ${state.text}"
         is TaskSendState.Failed -> state.code
@@ -118,7 +119,10 @@ fun SendTaskSheet(onDismiss: () -> Unit) {
         confirmButton = {
             TextButton(
                 onClick = { target?.let { viewModel.send(it.id, it.name, goal.trim()) } },
-                enabled = target != null && goal.isNotBlank() && !loading,
+                enabled = target != null &&
+                    goal.isNotBlank() &&
+                    !loading &&
+                    sendState !is TaskSendState.Sending,
             ) {
                 Text("Send")
             }

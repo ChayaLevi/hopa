@@ -473,6 +473,8 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         backend.onSyncChanged = { sync.onRemoteChanged() }
         // The answer to a task this phone sent; a composer shows it, nothing runs.
         backend.onReply = { frame -> sentTasks.onReply(frame) }
+        // A refused create: the composer matches it by the send's trace.
+        backend.onError = { frame -> sentTasks.onError(frame) }
         // Local writes are only pushed while a household identity is stored;
         // signed out, a debounced trigger would only read settings and stop.
         appScope.launch {

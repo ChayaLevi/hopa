@@ -78,6 +78,14 @@ class BackendSession(
     @Volatile
     var onReply: (suspend (BackendEnvelope) -> Unit)? = null
 
+    /**
+     * A gateway `error` frame: the server refused a message this phone sent. The
+     * link already routes `error` with the board frames; the session narrows it
+     * to refusals so a composer can match one by its trace.
+     */
+    @Volatile
+    var onError: (suspend (BackendEnvelope) -> Unit)? = null
+
     /** The live socket, for the runner that answers a delivery on it. */
     fun currentLink(): BackendLink? = link
 
@@ -292,6 +300,13 @@ class BackendSession(
         created.onApproval = { envelope -> onApproval?.invoke(envelope) }
         // A task reply addressed here is a composer's answer, never a goal.
         created.onReply = { envelope -> onReply?.invoke(envelope) }
+        // A top-level `error` is a refusal; the link routes it with board frames,
+        // so the session narrows it before a composer sees it.
+        created.onBoard = { envelope ->
+            if (envelope.type == "error") {
+                onError?.invoke(envelope)
+            }
+        }
         // A sync notification is a seq only. The link delivers it off the reader,
         // so a slow pull cannot stall the socket.
         created.onSyncChanged = { seq -> onSyncChanged?.invoke(seq) }

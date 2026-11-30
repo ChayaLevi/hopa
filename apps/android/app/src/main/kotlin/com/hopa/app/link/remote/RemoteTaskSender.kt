@@ -6,9 +6,11 @@ import com.hopa.backend.link.TaskDraft
 import com.hopa.backend.wire.BackendEnvelope
 import java.util.Base64
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -18,7 +20,10 @@ import kotlinx.serialization.json.jsonObject
 sealed interface TaskSendState {
     data object Idle : TaskSendState
 
-    /** The frame left this phone; the peer has not answered yet. */
+    /** The frame left this phone; the server has not accepted or refused it yet. */
+    data class Sending(val toName: String) : TaskSendState
+
+    /** The server accepted the create; [taskId] is the id it routes under. */
     data class Sent(val toName: String, val taskId: String) : TaskSendState
 
     /** The peer ran the task and its answer came back sealed. */
@@ -30,13 +35,18 @@ sealed interface TaskSendState {
 
 /**
  * One direction of a composer: seal a goal with the household key, send the
- * `task.create`, and follow the peer's answer on the same socket.
+ * `task.create`, and wait for the server to accept or refuse it.
  *
- * The server reassigns the task id when it accepts a create, so correlation
- * mirrors [com.hopa.sidecar.backend.BackendGateway]'s approval slot: the first
- * `task.ack` after a send teaches the server-assigned id, and only a reply from
- * the peer we addressed, naming exactly that id, completes the send. A result
- * that arrives before the ack, or from another device, is never shown.
+ * A `task.create` is not a success when it leaves the socket. The server answers
+ * a rejected create with a top-level `error` and an accepted one with a
+ * `task.ack` whose body names the task id it routes under; both echo the
+ * client's traceparent, so the send's `trace` is the correlation key. A send
+ * reports [TaskSendState.Sent] only for its own acceptance, the server's code
+ * for a refusal, and `E_TIMEOUT` when neither arrives — never a fabricated
+ * success.
+ *
+ * The peer's answer arrives later as a `task.result` for the server-assigned
+ * id. Only a reply from the peer we addressed, naming exactly that id, is shown.
  *
  * Only one send is in flight: the composer is one dialog, and a second send
  * replaces the pending one instead of interleaving two conversations.
@@ -45,11 +55,18 @@ class RemoteTaskSender(
     private val deviceId: () -> String,
     private val link: () -> BackendLink?,
     private val contentKey: suspend () -> ByteArray?,
+    private val ackTimeoutMs: Long = DEFAULT_ACK_TIMEOUT_MS,
 ) {
     private val _state = MutableStateFlow<TaskSendState>(TaskSendState.Idle)
     val state: StateFlow<TaskSendState> = _state.asStateFlow()
 
-    private class Pending(val toDeviceId: String, val toName: String) {
+    private class Pending(
+        val trace: String,
+        val toDeviceId: String,
+        val toName: String,
+    ) {
+        val answer = CompletableDeferred<TaskSendState>()
+
         @Volatile
         var serverTask: String? = null
     }
@@ -72,8 +89,11 @@ class RemoteTaskSender(
         } catch (invalid: IllegalArgumentException) {
             return fail("E_SCHEMA")
         }
-        val request = Pending(toDeviceId, toName)
+        val trace = frame.trace.orEmpty()
+        if (trace.isBlank()) return fail("E_SCHEMA")
+        val request = Pending(trace, toDeviceId, toName)
         pending = request
+        _state.value = TaskSendState.Sending(toName)
         try {
             live.send(frame)
         } catch (cancelled: CancellationException) {
@@ -81,28 +101,35 @@ class RemoteTaskSender(
         } catch (failed: Exception) {
             return fail("E_DEVICE")
         }
-        return publish(TaskSendState.Sent(toName, frame.id))
+        // The acceptance ack and the refusal race the same deadline. A late
+        // frame after this point belongs to a send nobody is showing.
+        val outcome = withTimeoutOrNull(ackTimeoutMs) { request.answer.await() }
+            ?: return fail("E_TIMEOUT")
+        return outcome
     }
 
     /**
-     * A relayed reply on this device's socket. Frames that are not a reply to
-     * the pending send are ignored, so a late answer cannot overwrite a newer
-     * one.
+     * A relayed `task.ack`/`task.result`/`task.error` on this device's socket.
+     * An ack is accepted only for the pending send's trace; a result only from
+     * the addressed peer for the server-assigned id.
      */
     suspend fun onReply(frame: BackendEnvelope) {
         val request = pending ?: return
         when (frame.type) {
             "task.ack" -> {
+                if (frame.trace != request.trace) return
                 val serverTask = (frame.body["task"] as? JsonPrimitive)
                     ?.takeIf { it.isString }
                     ?.contentOrNull
                     ?.takeIf { it.isNotBlank() }
-                if (serverTask != null) request.serverTask = serverTask
+                    ?: return
+                request.serverTask = serverTask
+                val accepted = TaskSendState.Sent(request.toName, serverTask)
+                _state.value = accepted
+                request.answer.complete(accepted)
             }
 
             "task.result", "task.error" -> {
-                // A decision is only accepted after the acceptance ack named
-                // the id, from the peer we addressed, and for exactly that id.
                 val serverTask = request.serverTask ?: return
                 if (frame.from != request.toDeviceId) return
                 if (frame.task != serverTask) return
@@ -118,8 +145,25 @@ class RemoteTaskSender(
                 }
                 pending = null
                 _state.value = next
+                request.answer.complete(next)
             }
         }
+    }
+
+    /** A gateway `error` frame: the server refused the create. Matched by trace. */
+    suspend fun onError(frame: BackendEnvelope) {
+        val request = pending ?: return
+        if (frame.type != "error") return
+        if (frame.trace != request.trace) return
+        val code = (frame.body["code"] as? JsonPrimitive)
+            ?.takeIf { it.isString }
+            ?.contentOrNull
+            ?.takeIf { it.isNotBlank() }
+            ?: "E_AGENT"
+        pending = null
+        val refused = TaskSendState.Failed(code)
+        _state.value = refused
+        request.answer.complete(refused)
     }
 
     /** The peer's `{"sealed": base64url({"text": …})}` answer, or null. */
@@ -141,11 +185,13 @@ class RemoteTaskSender(
 
     private fun fail(code: String): TaskSendState {
         pending = null
-        return publish(TaskSendState.Failed(code))
+        val failed = TaskSendState.Failed(code)
+        _state.value = failed
+        return failed
     }
 
-    private fun publish(next: TaskSendState): TaskSendState {
-        _state.value = next
-        return next
+    companion object {
+        /** How long a create may wait for the server's acceptance or refusal. */
+        const val DEFAULT_ACK_TIMEOUT_MS = 10_000L
     }
 }
