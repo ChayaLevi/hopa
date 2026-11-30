@@ -111,6 +111,15 @@
   .doc .line{display:flex;justify-content:space-between;gap:8px}
   .doc b{font-size:10.5px}
   .doc .total{border-top:1px solid var(--line);margin-top:4px;padding-top:4px;font-weight:700}
+  .doc.mini{background:#F4F7FD;font-size:8.5px;line-height:1.4;padding:6px 8px}
+  .doc.mini b{font-size:9px}
+  .shot{width:150px;margin:2px auto;background:#fff;border:2px solid #C9D6EA;border-radius:10px;
+        padding:5px 7px;box-shadow:0 1px 0 #E7E0D2}
+  .shot .top2{display:flex;justify-content:space-between;font-size:6.5px;color:#94A3B9;font-weight:700}
+  .shot .app2{font-size:8px;font-weight:700;color:#5B6B85;margin:2px 0 3px}
+  .shot .l2{display:flex;justify-content:space-between;align-items:center;font-size:7.5px;
+            color:#33456B;line-height:1.6}
+  .shot .mask2{width:32px;height:5px;border-radius:2px;background:#B9C7DE}
   .ports{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
   .trace{margin-top:14px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 14px}
   .trace-title{font-size:10.5px;letter-spacing:1.1px;text-transform:uppercase;color:#3F5375;font-weight:700}
@@ -964,6 +973,15 @@
       <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
       <div class="appbar"><span class="dot"></span> HOPA</div>
       <div class="msg you">What are these deductions?</div>
+      <div class="shot">
+        <div class="top2"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+        <div class="app2">Payslip &#183; Nov</div>
+        <div class="l2"><span>Gross</span><span class="mask2"></span></div>
+        <div class="l2"><span>Income tax</span><span class="mask2"></span></div>
+        <div class="l2"><span>Pension</span><span class="mask2"></span></div>
+        <div class="l2"><span>Net</span><span class="mask2"></span></div>
+      </div>
+      <div class="hint" style="text-align:center">Screenshot &#183; amounts masked</div>
       <div class="msg"><b>Each line, in plain words</b><div class="tag">read from this payslip</div></div>
       <div class="row"><div class="icon n">T</div><div><b>Income tax</b><div class="tag">monthly tax on the salary</div></div></div>
       <div class="row"><div class="icon n">B</div><div><b>Bituach Leumi</b><div class="tag">national insurance</div></div></div>
@@ -985,7 +1003,7 @@
     <div class="hrow"><b>Explain</b><span>Each line is mapped to a plain term; the amounts are quoted from the screen, not recomputed.</span></div>
     <div class="hrow"><b>Limits</b><span>No tax or legal advice; a line HOPA cannot identify is marked unknown, not guessed.</span></div>
     <div class="hrow"><b>Action</b><span>None: the answer does not change the document or any app.</span></div>
-    <div class="hrow"><b>Privacy</b><span>Salary is sensitive; read on this phone, redacted in logs, not stored.</span></div>
+    <div class="hrow"><b>Privacy</b><span>Salary is sensitive; the source preview masks amounts, logs are redacted, nothing is stored.</span></div>
     <div class="hrow"><b>Proof</b><span>Every amount in the answer is one visible on the screen.</span></div>
   </div>
   <div class="note">This is understanding, not doing: the screen is read, the lines are explained, nothing is changed.</div>
