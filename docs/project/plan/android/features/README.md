@@ -13,7 +13,7 @@ exports for slides.
 |---|---|---|
 | 1 | [One task across several apps](01-one-task-across-several-apps.png) | Use several apps in order for one request, with one result. |
 | 2 | [Choosing an app for a task](02-choosing-an-app-for-a-task.png) | Pick the installed app that fits and is used before; open it, do not book. |
-| 3 | [Sending content between apps](03-sending-content-between-apps.png) | Move a selection or file to a chosen app; no background clipboard. |
+| 3 | [Sending content between apps](03-sending-content-between-apps.png) | A shared selection is classified; HOPA offers a real action, not a plain relay. |
 | 4 | [Saved steps for an app](04-saved-steps-for-an-app.png) | Reuse a version-checked sequence; payment still asks. |
 | 5 | [Saving and resuming a task](05-saving-and-resuming-a-task.png) | Save the basket or form and return, or discard it if stale. |
 | 6 | [Notification actions](06-notification-actions.png) | Use the app's own notification buttons, with permission. |

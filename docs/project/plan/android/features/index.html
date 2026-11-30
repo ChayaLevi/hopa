@@ -181,8 +181,8 @@
 <!-- 3 -->
 <div class="card">
   <div class="top"><div class="num">3</div><h1>Sending content between apps</h1></div>
-  <div class="sub">A selection or a file goes to the app the person picks; the clipboard is not read.</div>
-  <div class="story three">
+  <div class="sub">A selection comes into HOPA because HOPA can act on it, not just pass it on.</div>
+  <div class="story">
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
       <div class="appbar"><span class="dot"></span> Browser</div>
@@ -194,29 +194,38 @@
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
       <div class="appbar"><span class="dot"></span> Share to</div>
-      <div class="row good"><div class="icon g">W</div><div><b>WhatsApp</b><div class="tag">Liat</div></div><span class="check">&#10003;</span></div>
-      <div class="row"><div class="icon b">T</div><div><b>Telegram</b><div class="tag">Saved messages</div></div></div>
-      <div class="row"><div class="icon n">M</div><div><b>Messages</b><div class="tag">SMS</div></div></div>
+      <div class="row good"><div class="icon g">H</div><div><b>HOPA</b><div class="tag">recognize and act</div></div><span class="check">&#10003;</span></div>
+      <div class="row"><div class="icon g">W</div><div><b>WhatsApp</b><div class="tag">plain relay</div></div></div>
+      <div class="row"><div class="icon b">T</div><div><b>Telegram</b><div class="tag">plain relay</div></div></div>
       <div class="row bad"><div class="icon r">C</div><div><b>Clipboard</b><div class="tag">not used</div></div><span class="x">&#10005;</span></div>
       <div class="btn ghost bottom">More apps</div>
-    </div></div><div class="step">2. Pick</div></div><div class="arrow">&#8594;</div>
+    </div></div><div class="step">2. Share to HOPA</div></div><div class="arrow">&#8594;</div>
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
-      <div class="appbar"><span class="dot"></span> WhatsApp &#183; Liat</div>
-      <div class="msg">See you there!</div>
-      <div class="msg you">12 Herzl St, Tel Aviv</div>
-      <div class="row good"><div class="icon g">&#10003;</div><div><b>Sent</b></div><span class="check">&#10003;</span></div>
-      <div class="note-in">Delivered by WhatsApp. HOPA did not read the chat.</div>
-    </div></div><div class="step">3. Send</div></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Shared text</div>
+      <div class="msg"><b>Address found</b><div class="tag">12 Herzl St, Tel Aviv</div></div>
+      <div class="row hot"><div class="icon b">M</div><div><b>Open in Maps</b><div class="tag">route to the address</div></div><span class="check">&#10003;</span></div>
+      <div class="row"><div class="icon g">W</div><div><b>Send to Liat</b><div class="tag">WhatsApp</div></div></div>
+      <div class="row"><div class="icon n">S</div><div><b>Save address</b><div class="tag">for later</div></div></div>
+      <div class="btn bottom">Open in Maps</div>
+    </div></div><div class="step">3. Act on it</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> Maps</div>
+      <div class="addr">12 Herzl St, Tel Aviv</div>
+      <div class="msg"><b>Blue Cafe</b><div class="tag">0.8 km &#183; 4 min drive</div></div>
+      <div class="msg">Route from your location<div class="tag">fastest &#183; 3.1 km</div></div>
+      <div class="btn bottom">Start</div>
+    </div></div><div class="step">4. Done</div></div>
   </div>
   <div class="hood"><h2>Under the hood</h2>
-    <div class="hrow"><b>Source</b><span><b>ACTION_PROCESS_TEXT</b> or <b>ACTION_SEND</b>; selected text or a content URI.</span></div>
-    <div class="hrow"><b>Target</b><span>The share-sheet chooser; no implicit default and no hidden target.</span></div>
-    <div class="hrow"><b>Transfer</b><span>Intent extras or a <b>content://</b> URI with a temporary read grant.</span></div>
-    <div class="hrow"><b>Clipboard</b><span>Never read in the background; written only by an explicit copy tap.</span></div>
-    <div class="hrow"><b>Limits</b><span>The target is visible before sending; nothing is shared silently.</span></div>
+    <div class="hrow"><b>Inbound</b><span><b>ACTION_PROCESS_TEXT</b> or <b>ACTION_SEND</b> opens HOPA with the selected text or the file.</span></div>
+    <div class="hrow"><b>Parse</b><span>The text is classified as an address, date, amount or link; the person sees what HOPA recognized.</span></div>
+    <div class="hrow"><b>Act</b><span>Each choice is a real action: <b>geo:</b> in Maps, <b>ACTION_SEND</b> to a chat, <b>CalendarContract</b> insert.</span></div>
+    <div class="hrow"><b>Relay</b><span>Plain "send to app" is Android's share sheet; HOPA does not insert itself when it adds nothing.</span></div>
+    <div class="hrow"><b>Audit</b><span>The record names the text, the action and the target.</span></div>
   </div>
-  <div class="note">One deliberate transfer to one chosen app.</div>
+  <div class="note">If HOPA cannot add an action, the system share sheet is the right path.</div>
 </div>
 
 <!-- 4 -->

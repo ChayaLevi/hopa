@@ -429,6 +429,8 @@ installed set or the preference changes, and the reason is visible.
 - [x] Copy buttons on answers and identity fields.
 - [x] SMS `ACTION_SENDTO` for `system.sendMessage`.
 - [ ] "Send selection to <app>" action with a target picker.
+- [ ] Classify the shared text (address, date, amount, link) and offer the
+      actions it enables; a plain relay stays in Android's share sheet.
 - [ ] Outbound image/file share (not only text).
 - [ ] Audit line: what was shared, to which app, when.
 - [ ] Clipboard writes only on an explicit tap; no background reads.
@@ -599,6 +601,7 @@ fail a store review.
 
 ## 11. Non-goals
 
+- No plain relay through HOPA where Android's share sheet already does the job.
 - No silent install of an app; the store link is a choice, never automatic.
 - No background clipboard reads and no clipboard history.
 - No notification content retention or model call by default.
