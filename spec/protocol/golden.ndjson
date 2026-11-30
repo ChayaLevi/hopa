@@ -10,4 +10,3 @@
 {"type":"chat.changed","body":{"conversationId":"c-1"}}
 {"type":"task.send","id":"r-1","ok":true,"taskId":"t-1"}
 {"type":"devices.list","id":"d-1","ok":true,"items":[]}
-{"type":"devices.error","id":"d-2","ok":false,"code":"E_AUTH","error":"E_AUTH"}

@@ -62,6 +62,8 @@ too.
 | `task.get` | `id`, `taskId` | read one task view (P4) |
 | `task.handoff` | `id`, `taskId`, `target` | record the gateway target; the host sends `task.create` to the backend (P4) |
 | `task.event` | `id`, `taskId`, `event`, `from`, `at?`, `platform?`, `error?` | apply a gateway task event; `event` is the gateway type (`task.ack` …), `from` is server-set and `platform` maps to the approver label |
+| `task.send` | `id`, `toDeviceId`, `goal` | seal the goal with the household key and send one `task.create` to that device; the reply is `task.send` carrying the server's task id or a stable code |
+| `devices.list` | `id` | the household's paired devices for a composer's picker; a refusal arrives as `data.error` with family `devices` |
 | `shutdown` | - | the host is closing; the sidecar exits |
 
 ### sidecar -> host
@@ -98,6 +100,9 @@ too.
 | `file.removed` | `id`, `ok` | the pending attachment was dropped |
 | `task.*` | echo `id` plus the task payload | replies to the task messages above |
 | `task.error` | `id`, `ok:false`, `code`, `error` | a task message was refused (a bad request in P4) |
+| `task.send` | `id`, `ok`, `taskId?`, `code?` | the server accepted the `task.create` (`taskId` is its id) or refused it (`code`); the goal is never echoed |
+| `devices.list` | `id`, `ok`, `items:[{id,memberId,platform,name,lastSeenAt?,revokedAt?,current}]` | the picker's devices; revoked ones stay in the list so the caller can show them as such |
+| `chat.changed` | `conversationId` | a backend sync pass changed this conversation; reload it. Never carries message text |
 
 ## Device operations in v1
 

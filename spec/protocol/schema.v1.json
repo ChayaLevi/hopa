@@ -39,8 +39,7 @@
     { "$ref": "#/$defs/deviceRequest" },
     { "$ref": "#/$defs/browserRequest" },
     { "$ref": "#/$defs/taskSend" },
-    { "$ref": "#/$defs/devicesList" },
-    { "$ref": "#/$defs/devicesError" }
+    { "$ref": "#/$defs/devicesList" }
   ],
   "$defs": {
     "ready": {
@@ -457,17 +456,6 @@
         "id": { "type": "string" },
         "ok": { "const": true },
         "items": { "type": "array", "items": { "type": "object" } }
-      }
-    },
-    "devicesError": {
-      "type": "object",
-      "required": ["type", "id", "ok", "code", "error"],
-      "properties": {
-        "type": { "const": "devices.error" },
-        "id": { "type": "string" },
-        "ok": { "const": false },
-        "code": { "type": "string" },
-        "error": { "type": "string" }
       }
     }
   }
