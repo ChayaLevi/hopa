@@ -13,15 +13,15 @@ unticked until the run is recorded.
 
 | # | Check | Target | Where it is proven |
 |---|---|---|---|
-| 1 | A turn typed on the phone appears on the PC, and back | ≤ 2 s (target, measure and record) | evidence file `B2-accounts.md` with timestamps |
-| 2 | A revoked device is cut off | in-flight socket closed ≤ 5 s; token refresh refused; wrap row gone | integration test + manual timing in the evidence file |
+| 1 | A turn typed on the phone appears on the PC, and back | ≤ 2 s (target, measure and record) | `SyncExitRunTest` (backend leg, measured below) + evidence file with timestamps for the on-device leg |
+| 2 | A revoked device is cut off | in-flight socket closed ≤ 5 s; token refresh refused; wrap row gone | `DeviceRevokeTest`, `KickTeardownTest` and `SyncExitRunTest` (sync route refused) + manual timing in the evidence file |
 | 3 | A PC admitted by a camera-scanned QR runs one task each way | 20/20 with encrypted bodies; the PC unwraps its key | evidence file; falls back to operator QR with the gap carried, never skipped |
 | 4 | Sign-up → sign-in round trip on the phone | new household of one; second sign-in gets a signed-in device | integration test |
 | 5 | SMS clash policy (flag on, fake `SmsPort`) | a verified login binds and stamps the unverified account | unit test |
 | 6 | Console lookup by phone, member-id, household-id | correct row; every read appears in the access log | integration test + log line |
 | 7 | `diag.ping` from the console to an offline phone | queued, FCM wake, arrives; audit row names the admin | integration test with FakeFcm |
 | 8 | Cross-tenant suite still green | 1,000 attempts, 0 rows (extended with accounts + wraps + pending pairings) | CI job |
-| 9 | No plaintext payload or phone number in logs | grep of the week's logs is clean | evidence file, command shown |
+| 9 | No plaintext payload or phone number in logs | grep of the week's logs is clean | evidence file, command shown; `SyncExitRunTest` scans the stored op bodies |
 
 ---
 
@@ -31,8 +31,8 @@ unticked until the run is recorded.
 |---|---|
 | Check | A turn typed on the phone appears on the PC, and back |
 | Target | ≤ 2 s (target, measure and record) |
-| Command / Where proven | Sync v0 round-trip; no automated harness yet — the sync v0 mini-design lands as `tasks/week2-sync.md`. Warm the service first (`/v1/health`), pair a phone and a PC into one household, type a turn on the phone, watch it land on the PC, then type a turn on the PC and watch it land on the phone. Record the trace id and the wall-clock delta for each direction. |
-| Evidence | `pending` — trace ids `____`, timestamps `____` |
+| Command / Where proven | Automated backend leg: `apps\android\gradlew.bat -p services/backend :test --tests "*SyncExitRunTest*"` — ten sealed turns each way between two devices of one member, over the real `POST/GET /v1/sync/ops` routes and the real Postgres schema, each round asserting the plan's 2 s bound. On-device render leg: warm the service (`/v1/health`), pair a phone and a PC into one household, type a turn on the phone, watch it land on the PC, then type a turn on the PC and watch it land on the phone. Record the trace id and the wall-clock delta for each direction. |
+| Evidence | `SyncExitRunTest` (`ten sealed rounds each way, ciphertext only, a revoked device refused and a second member isolated`), run 2026-11-30 in the full suite (`cleanTest :test`, 66 suites, 405 tests, 0 failures, 0 skipped): **10/10 rounds each way within 2000 ms** — `sync exit run summary: rounds=10 phone->PC p50=50ms max=93ms PC->phone p50=49ms max=63ms ciphertextOnly=true revokedRefused=true otherMemberIsolated=true`. On-device render leg **pending the physical exit run** — trace ids `____`, timestamps `____` |
 | Status | - [ ] |
 
 ## Check 2 — a revoked device is cut off
@@ -41,8 +41,8 @@ unticked until the run is recorded.
 |---|---|
 | Check | A revoked device is cut off |
 | Target | in-flight socket closed ≤ 5 s; token refresh refused; wrap row gone |
-| Command / Where proven | Automated: `apps\android\gradlew.bat -p services/backend :test --tests "*DeviceRevokeTest*"` (revoke cuts the token family and the wrap row and kicks the live socket) and `--tests "*KickTeardownTest*"` (the socket teardown path). Manual timing of the ≤ 5 s in-flight close is recorded below. |
-| Evidence | `DeviceRevokeTest` + `KickTeardownTest` (run `pending`); manual timing `pending` — timestamps `____` |
+| Command / Where proven | Automated: `apps\android\gradlew.bat -p services/backend :test --tests "*DeviceRevokeTest*"` (revoke cuts the token family and the wrap row and kicks the live socket) and `--tests "*KickTeardownTest*"` (the socket teardown path). Automated sync route: `--tests "*SyncExitRunTest*"` revokes a device through `DELETE /v1/devices/{id}` and retries the push with its token. Manual timing of the ≤ 5 s in-flight close is recorded below. |
+| Evidence | `DeviceRevokeTest` + `KickTeardownTest` (run `pending`); sync-route refusal proven 2026-11-30 by `SyncExitRunTest` — after the revoke the same `POST /v1/sync/ops` answered **401** and the household head did not move, so no row was written (`revokedRefused=true`); manual timing `pending` — timestamps `____` |
 | Status | - [ ] |
 
 ## Check 3 — a PC admitted by a camera-scanned QR runs one task each way
@@ -51,8 +51,8 @@ unticked until the run is recorded.
 |---|---|
 | Check | A PC admitted by a camera-scanned QR runs one task each way |
 | Target | 20/20 with encrypted bodies; the PC unwraps its key |
-| Command / Where proven | Automated admission/unwrap: `apps\android\gradlew.bat -p services/backend :test --tests "*AdmissionTest*"` (vouch, claim-with-wrap, the PC unwraps its key). The deployed camera-scan round-trip (one real phone + one real PC) is manual; if the camera path is unavailable the run falls back to the operator QR and the gap is carried, never skipped. |
-| Evidence | `AdmissionTest` (run `pending`); deployed 20/20 round-trip `pending` — trace ids `____` |
+| Command / Where proven | Automated admission/unwrap: `apps\android\gradlew.bat -p services/backend :test --tests "*AdmissionTest*"` (vouch, claim-with-wrap, the PC unwraps its key). The task-each-way half is built in Task 6: the phone's send sheet pushes a sealed `task.create` (`RemoteTaskSender`, `RemoteTaskRunner`, commit `3d590bd2`), the Windows send window composes and sends one through the sidecar (`TaskComposer`, `TaskHandler`, `BackendGateway`, commits `367ab942` and `e62b53a3`), and each side has its own tests (`RemoteTaskSenderTest`, `TaskHandlerTest`, `BackendGatewayTest` — not run in this evidence pass). The deployed camera-scan round-trip (one real phone + one real PC) is manual; if the camera path is unavailable the run falls back to the operator QR and the gap is carried, never skipped. |
+| Evidence | `AdmissionTest` (run `pending`); deployed 20/20 round-trip **pending the physical exit run** — trace ids `____`. The two composers above exist but no physical task has been sent each way yet |
 | Status | - [ ] |
 
 ## Check 4 — sign-up → sign-in round trip on the phone
@@ -111,8 +111,8 @@ unticked until the run is recorded.
 |---|---|
 | Check | No plaintext payload or phone number in logs |
 | Target | grep of the week's logs is clean |
-| Command / Where proven | Scan the captured backend logs for phone numbers and raw tokens; bodies/payloads are not logged at all, so a clean scan shows no `+<digits>` and no `Bearer ` token. |
-| Evidence | `pending` — command output `____` |
+| Command / Where proven | Scan the captured backend logs for phone numbers and raw tokens; bodies/payloads are not logged at all, so a clean scan shows no `+<digits>` and no `Bearer ` token. The stored-bytes half is automated: `apps\android\gradlew.bat -p services/backend :test --tests "*SyncExitRunTest*"` scans every `sync_ops.body` of the household for the plaintext that produced it. |
+| Evidence | Stored op bodies, 2026-11-30: **ciphertext only** — the 40 rows written by `SyncExitRunTest` (10 phone turns + 10 PC turns + one 20-op batch) hold no occurrence of the plaintext marker `exit run` (`ciphertextOnly=true` from the run, re-asserted against `sync_ops.body` directly). Log grep `pending` — command output `____` |
 
 ```powershell
 # Replace <logfile> with the captured backend log. A clean run prints nothing.
@@ -121,11 +121,53 @@ Select-String -Path <logfile> -Pattern 'Bearer ', '\+[0-9]{8,15}'
 
 ---
 
+## Sync v0 automated backend leg — 2026-11-30
+
+The machine-checkable part of the M7 exit run, on branch `feat/phase2-sync-v0`. It runs
+`SyncExitRunTest` (test-only code in `services/backend/src/test/kotlin/com/hopa/backend/tools/`)
+against the real routes on a loopback socket and the real Postgres schema from
+`PostgresHarness`: a phone and a PC of one member exchange a sealed turn each way for ten
+rounds, a second member's device of the same household pulls, then that device is revoked
+through `DELETE /v1/devices/{id}` and retries the push.
+
+Command: `apps\android\gradlew.bat -p services/backend cleanTest :test --no-daemon`
+(the Postgres-backed suites ran — 66 suites, 405 tests, 0 failures, 0 skipped; Docker was
+available).
+
+Measured lines, verbatim from the run's output:
+
+```
+sync exit run summary: rounds=10 phone->PC p50=50ms max=93ms PC->phone p50=49ms max=63ms ciphertextOnly=true revokedRefused=true otherMemberIsolated=true
+sync exit run batch: ops=20 accepted=20 page=20 hasMore=false ms=216
+```
+
+- Each round is measured from just before the sender's `POST` to just after the receiver's
+  `GET` returned the op; **all 20 round trips were ≤ 2000 ms** (the plan's clause), and the
+  test asserts that per round, not on the average.
+- `ciphertextOnly`: every pulled body was opened with the shared client's `SyncCodec`
+  (AES-256-GCM under a household content key) and held neither the plaintext text nor the
+  payload JSON; the test then read `select body from sync_ops where household_id = ?` and
+  found no plaintext marker in any of the 40 rows.
+- `revokedRefused`: after the `DELETE`, the revoked device's `POST /v1/sync/ops` answered
+  **401** and the household head was unchanged — no row, no burned seq.
+- `otherMemberIsolated`: the second member's device pulled an empty page (`head > 0` in the
+  household, 0 ops for the member).
+- `revokedRefused` covers the sync route only. The 5 s in-flight socket close and the
+  refresh-family teardown are still `DeviceRevokeTest` + manual timing (row 2).
+- **Not proven here:** the on-device render leg of rows 1 and 3 (a turn and a task each way
+  between a physical phone and a physical PC), the camera auto-detect path, and the log grep
+  of row 9. Those stay `pending` above.
+
+---
+
 ## Commands
 
 ```powershell
 # Whole backend suite (Docker Desktop must be running; Testcontainers)
 apps\android\gradlew.bat -p services/backend :test --rerun-tasks
+
+# Sync v0 exit check (backend leg of rows 1, 2 and 9)
+apps\android\gradlew.bat -p services/backend :test --tests "*SyncExitRunTest*"
 
 # One row at a time (rows 2–8)
 apps\android\gradlew.bat -p services/backend :test --tests "*DeviceRevokeTest*"
@@ -148,7 +190,9 @@ python tools/scripts/plan-status.py --plan docs/project/plan/backend
 
 - Rows 1, 3 and 9, and the manual timing half of row 2, need a deployed or
   physical-device run; their placeholders are marked `pending` above and are
-  ticked only when the trace id / timestamp is written in.
+  ticked only when the trace id / timestamp is written in. Row 1's and row 9's
+  backend halves (and row 2's sync-route refusal) are automated in
+  `SyncExitRunTest` and measured in the section above.
 - Rows 2, 4, 5, 6, 7 and 8 are provable by the repository's automated suite; the
   test class is named but the box stays unticked until the run is recorded.
 - This file is indexed from [`docs/README.md`](../../README.md); the week-2 plan
