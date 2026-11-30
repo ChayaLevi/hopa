@@ -576,6 +576,11 @@ class ChatViewModel @Inject constructor(
             ?.action?.app
             ?: result.records.firstOrNull { !it.action.app.isNullOrBlank() }?.action?.app
             ?: return
+        android.util.Log.i(
+            "HopaUsage",
+            "task=${task.label} used=$used " +
+                "records=" + result.records.joinToString { "${it.action.kind}:${it.action.app ?: it.action.url}" },
+        )
         runCatching { container.usage.record(task.label, used) }
     }
 

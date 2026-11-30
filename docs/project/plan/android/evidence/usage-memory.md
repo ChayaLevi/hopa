@@ -8,9 +8,12 @@ Device test pending: the phone was disconnected after the capability screen run.
   hotel, flight, calendar, message, music, navigation, notes, reminder, photo,
   files, shopping). Unknown goals get no class, so a one-off sentence never
   becomes a preference.
-- After a turn that used an app (`ui.launch` with a package, or the first record
-  with an app), the choice is stored: `task -> package`, with a count and the
-  last-use time. Picking a different app for the same task replaces the choice.
+- After a turn that used an app (`ui.launch` with a package), the choice is
+  stored: `task -> package`, with a count and the last-use time. Picking a
+  different app for the same task replaces the choice. A `web.navigate` to the
+  same site is **not** an app choice: the first probe opened `https://uber.com`
+  in the browser, and recording `com.ubercab` from the URL would have been
+  false.
 - `UsageMemoryStore.promptText()` gives the model a factual block:
   `App choices the person made before: taxi -> com.ubercab (2x); … Prefer those
   apps when they fit the task.`
