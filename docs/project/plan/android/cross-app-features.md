@@ -18,8 +18,8 @@ deep link is navigation; a typed action returns a result; screen context is
 read-only; a payment always asks. Every scenario runs through apps installed on
 the phone; a web page is a fallback when no app handles the task.
 
-A user-facing picture set for all fourteen plan items, plus two architecture
-cards and a second worked example (a repair under warranty), is in
+A user-facing picture set for all fourteen plan items, plus an architecture card
+and two worked examples (a payslip and a repair under warranty), is in
 [`features/`](features/): one scrollable page and one PNG per card, with the
 same plain wording. Every scenario runs through installed apps.
 
@@ -93,12 +93,24 @@ OS.
 | `system.share` | `ACTION_SEND` text or a `content://` file through the chooser, with a temporary read grant. | A share target | shipped |
 | `system.sendMessage` | `ACTION_SENDTO` with `smsto:<number>` and the message body. | SMS app | shipped |
 | `system.call` | `ACTION_DIAL` with `tel:<number>`; opens the dialer, does not place the call. | Dialer | shipped |
-| `system.setAlarm` | The alarm-clock intent with hour and minute. | Clock app | shipped |
+| `system.setAlarm` | `ACTION_SET_ALARM` with hour and minute. | Clock app | shipped |
 | `system.uninstall` | `ACTION_DELETE` with `package:<id>`; the system asks the person. | Package installer | shipped |
-| **App-declared function** (`app.function`) | Calls an action the app itself declares (AppFunctions/MCP) with JSON parameters and returns a structured result; no taps. | The hidden helper today; a stock phone gets "not available" | helper only |
+| `system.insert` | `ACTION_INSERT` with `CalendarContract.Events` or the contacts URI; fields are prefilled by HOPA. | Calendar or contacts app | shipped |
+| `system.openDocument` | `ACTION_OPEN_DOCUMENT`; the person picks a document and HOPA gets a temporary read grant. | A document provider | shipped |
+| `system.createDocument` | `ACTION_CREATE_DOCUMENT`; the person picks where to save, HOPA writes one file. | A document provider | shipped |
+| `system.capturePhoto` | `ACTION_IMAGE_CAPTURE`; the camera app returns the photo through a `content://` URI. | Camera app | shipped |
+| `system.pick` | `ACTION_PICK` / `ACTION_GET_CONTENT`; the person picks one photo or contact, HOPA gets it back. | Gallery or contacts | shipped |
+| `system.shareMultiple` | `ACTION_SEND_MULTIPLE` with several `content://` URIs and one temporary grant each. | A share target | shipped |
+| `system.setTimer` | `ACTION_SET_TIMER` with the duration and a label. | Clock app | shipped |
+| `system.mediaPlay` | `ACTION_MEDIA_PLAY_FROM_SEARCH` with a query; the media app chooses the track. | Media app | shipped |
+| `system.insertOrEdit` | `ACTION_INSERT_OR_EDIT` for a contact, prefilled by HOPA. | Contacts app | shipped |
+| `system.settings` | `ACTION_APPLICATION_DETAILS_SETTINGS` or `ACTION_APP_NOTIFICATION_SETTINGS`; opens the exact settings screen. | Settings | shipped |
+| **App-declared function** (`app.function`) | Calls an action the app itself declares (AppFunctions) with JSON parameters and returns a structured result; no taps. | The hidden helper today; a stock phone gets "not available" | helper only |
 | **Notification action** | Invokes the notification's own `Notification.Action` / `RemoteInput` through its `PendingIntent`; the app acts as itself. | `NotificationListenerService` and per-app opt-in | planned |
 | **OAuth-scoped API** | Acts through the app's official API with a token and a scope, e.g. Google Calendar `calendar.events` to create or cancel an event. | The provider's OAuth consent | planned |
 | **Web fallback** (`web.navigate/read/click/type`) | Drives a website in an off-screen WebView; not an installed app, used only when no app handles the task. | Internet; `https` only | shipped |
+
+**Not an installed-app channel:** MCP is a service endpoint (a tool server), not an app; it is not part of this table.
 
 **Not operation channels:**
 

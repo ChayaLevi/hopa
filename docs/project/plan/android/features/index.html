@@ -11,6 +11,7 @@
   body{width:1200px;font-family:"Segoe UI",Inter,Arial,sans-serif;color:var(--ink);}
   .card{width:1200px;height:900px;background:var(--card);border:1px solid #E7E0D2;
         border-radius:32px;padding:36px 54px 28px;position:relative;overflow:hidden;margin:0 0 40px}
+  .card.tall{height:1040px}
   .top{display:flex;align-items:flex-start;gap:14px}
   .num{width:48px;height:48px;border-radius:15px;background:var(--blue);color:var(--blue2);
        display:grid;place-items:center;font-size:21px;font-weight:700;flex:none}
@@ -140,6 +141,34 @@
   .envelope{margin-top:12px;background:#fff;border:2px solid var(--line);border-radius:12px;
             padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px}
   .returns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .ways{background:#F1F5FC;border:1px solid var(--line);border-radius:18px;padding:8px 18px 4px;margin-top:10px}
+  .way{display:grid;grid-template-columns:30px 250px 1fr 280px;gap:10px;align-items:center;
+       padding:11px 0;border-top:1px solid #DCE6F5}
+  .way.head{border-top:0;padding:6px 0;font-size:9.5px;letter-spacing:1px;text-transform:uppercase;
+            color:#3F5375;font-weight:700}
+  .way b{font-size:12.5px}
+  .way .ch{font-size:10px;color:#7A8AA5;font-weight:600}
+  .way span{font-size:12px;color:#425574;line-height:1.3}
+  .way .ex{font-size:11.5px;color:#33456B;background:#fff;border:1px solid #C9D6EA;
+           border-radius:7px;padding:4px 7px}
+  .way.sub{padding:8px 0}
+  .way.sub b{font-size:12px;font-weight:600}
+  .way.sub span{font-size:11.5px}
+  .way.sub .ex{font-size:11px}
+  .way.sub .wnum{background:#fff;border:1px solid #C9D6EA;color:#7A8AA5;font-size:8.5px}
+  .wnum{width:24px;height:24px;border-radius:7px;background:var(--blue);color:var(--blue2);
+        display:grid;place-items:center;font-size:10px;font-weight:800}
+  .safety{margin-top:8px;background:var(--gold);border:2px solid var(--gold2);border-radius:12px;
+          padding:7px 12px;font-size:12px;color:#5B4A1E}
+  .ways.roomy .way{padding:34px 0}
+  .ways.roomy .way b{font-size:14.5px}
+  .ways.roomy .way span{font-size:13.5px}
+  .ways.roomy .way .ex{font-size:13px;padding:6px 9px}
+  .ways.compact .way{padding:7px 0}
+  .ways.compact .way b{font-size:12px}
+  .ways.compact .way span{font-size:11.5px}
+  .ways.compact .way .ex{font-size:11px;padding:4px 7px}
+  .ways.compact .way.head{padding:5px 0}
   .prices{display:flex;flex-direction:column;gap:6px}
   .price{background:#fff;border:2px solid var(--line);border-radius:10px;padding:7px 9px;font-size:10.5px;line-height:1.3}
   .price.hot{border-color:var(--blue2);background:var(--blue)}
@@ -165,143 +194,51 @@
 <body>
 
 <!-- 0 -->
-<div class="card arch">
-  <div class="top"><div class="num">0</div><h1>How an action is chosen and performed</h1></div>
-  <div class="sub">A goal goes down a ladder of deciders; one checked action goes to one port.</div>
+<div class="card">
+  <div class="top"><div class="num">0</div><h1>Ways HOPA can act in another app</h1></div>
+  <div class="sub">Six families; HOPA uses the one the app supports.</div>
 
-  <div class="pipeline">
-  <div class="stage"><div class="stage-label">Goal</div><div class="stage-body">
-    <div class="dbox hot"><b>&#8220;Book a table for 2, tomorrow 19:00&#8221;</b><div class="tag">one message, one goal</div></div>
-  </div></div>
-  <div class="darrow">&#8595;</div>
-
-  <div class="stage"><div class="stage-label">Which app</div><div class="stage-body">
-    <div class="dbox"><b>AppRouter</b><div class="tag">installed apps &#183; aliases &#183; task hints</div></div>
-    <div class="chip2">Maps</div>
-    <div class="chip2">Booking</div>
-    <div class="chip2">Calendar</div>
-    <div class="chip2">a tie &#8594; <b>ask</b></div>
-  </div></div>
-  <div class="darrow">&#8595;</div>
-
-  <div class="stage"><div class="stage-label">Which action</div><div class="stage-body">
-    <div class="chip2"><b>1</b> instant command</div>
-    <div class="chip2"><b>2</b> saved recipe / graph</div>
-    <div class="chip2"><b>3</b> rules layer (read)</div>
-    <div class="chip2"><b>4</b> model step</div>
-    <div class="chip2"><b>5</b> tree ranker</div>
-    <div class="json">{"kind":"ui.tap","ref":"Book","timeoutMs":3000}</div>
-    <div class="hint">first that answers wins; one action per step</div>
-  </div></div>
-  <div class="darrow">&#8595;</div>
-
-  <div class="stage"><div class="stage-label">Check</div><div class="stage-body">
-    <div class="dbox"><b>ActionKindRules</b><div class="tag">kind, ref, allowed URL scheme</div></div>
-    <div class="dbox warn"><b>ApprovalPolicy</b><div class="tag">read &#183; change &#183; dangerous; payment always asks</div></div>
-    <div class="dbox"><b>Grant</b><div class="tag">planned: app + scope</div></div>
-  </div></div>
-  <div class="darrow">&#8595;</div>
-
-  <div class="stage"><div class="stage-label">Perform</div><div class="stage-body">
-    <div class="dbox good"><b>ActionExecutor</b><div class="tag">one action at a time</div></div>
-    <div class="ports">
-      <div class="dbox"><b>DevicePort</b><div class="tag">ui.tap / type / swipe</div></div>
-      <div class="dbox"><b>BrowserPort</b><div class="tag">web.navigate / read</div></div>
-      <div class="dbox"><b>SystemPort</b><div class="tag">system.openLink / share</div></div>
-      <div class="dbox"><b>app.function</b><div class="tag">typed action</div></div>
-    </div>
-  </div></div>
-  <div class="darrow">&#8595;</div>
-
-  <div class="stage"><div class="stage-label">Observe</div><div class="stage-body">
-    <div class="dbox"><b>Screen</b><div class="tag">accessibility tree + OCR</div></div>
-    <div class="dbox"><b>App result</b><div class="tag">status, id, receipt</div></div>
-    <div class="dbox"><b>Run record</b><div class="tag">what was done and seen</div></div>
-    <div class="chip2">result &#8594; <b>next step</b></div>
-  </div></div>
-  <div class="stage"><div class="stage-label">Stop</div><div class="stage-body">
-    <div class="dbox good"><b>Goal met</b><div class="tag">answer with the result</div></div>
-    <div class="dbox warn"><b>Check failed</b><div class="tag">stop and ask; no guessing</div></div>
-    <div class="dbox bad"><b>App refused</b><div class="tag">show the reason, not a success</div></div>
-  </div></div>
+  <div class="ways roomy">
+    <div class="way head"><div></div><div>Family</div><div>What happens</div><div>Real example</div></div>
+    <div class="way"><div class="wnum">1</div><b>Tap and type in the app <span class="ch">(accessibility)</span></b><span>HOPA sees the screen and taps or types like a person.</span><div class="ex">Tap &#8220;Book&#8221; in the restaurant app.</div></div>
+    <div class="way"><div class="wnum">2</div><b>Hand off to Android <span class="ch">(intents)</span></b><span>Android routes a request to the app that handles it; all 16 actions are on the next card.</span><div class="ex">Open a chat, share a photo, send an SMS.</div></div>
+    <div class="way"><div class="wnum">3</div><b>Ask the app to do it <span class="ch">(AppFunctions)</span></b><span>The app declares an action; HOPA lists it and gets the result.</span><div class="ex">Book a table, get reservation 88213.</div></div>
+    <div class="way"><div class="wnum">4</div><b>Press a notification button <span class="ch">(notification action)</span></b><span>HOPA presses the app&#8217;s own Confirm or Reply.</span><div class="ex">Confirm the delivery from its notification.</div></div>
+    <div class="way"><div class="wnum">5</div><b>Act with your permission <span class="ch">(OAuth)</span></b><span>A scoped permission lets HOPA act through the API.</span><div class="ex">Add the dinner to Google Calendar.</div></div>
+    <div class="way"><div class="wnum">6</div><b>Use the website <span class="ch">(WebView)</span></b><span>Only when no app handles the task.</span><div class="ex">Book on the cafe site when there is no app.</div></div>
   </div>
 
-  <div class="note">A ladder, not a tree: cheap deterministic deciders first, the model last; the router picks the app, the ladder picks the action, and the executor never sees a step the checks did not pass.</div>
+  <div class="safety">Payments always ask, whichever way HOPA uses.</div>
+  <div class="note">Reading the screen is not an operation: HOPA only looks. Macros repeat one of these ways; they are not a seventh channel.</div>
 </div>
 
 <!-- 0.1 -->
-<div class="card arch">
-  <div class="top"><div class="num" style="font-size:16px">0.1</div><h1>What ActionExecutor can perform</h1></div>
-  <div class="sub">One chosen action goes to one branch; each branch uses a different mechanism on the phone.</div>
+<div class="card" style="height:1100px">
+  <div class="top"><div class="num" style="font-size:16px">0.1</div><h1>Hand-off actions HOPA can use</h1></div>
+  <div class="sub">All sixteen actions of the Android intent family.</div>
 
-  <div class="pipeline">
-  <div style="display:flex;flex-direction:column;align-items:center;gap:5px;margin-top:4px">
-    <div class="json">{"kind":"ui.tap","ref":"Book","timeoutMs":3000}</div>
-    <div class="darrow">&#8595;</div>
-    <div class="dbox hot" style="min-width:230px;text-align:center"><b>ActionExecutor</b><div class="tag">one action, one branch</div></div>
-  </div>
-  <div class="fan">
-    <div>&#8595;</div><div>&#8595;</div><div>&#8595;</div><div>&#8595;</div><div>&#8595;</div>
-  </div>
-
-  <div class="branches">
-    <div class="branch">
-      <h3>Screen</h3>
-      <div class="kinds">ui.tap<br>ui.type<br>ui.swipe<br>ui.scroll<br>ui.back / home<br>ui.launch / stop</div>
-      <div class="mech"><b>DevicePort</b><br>accessibility tree; hidden display when set</div>
-      <div class="op">Example: tap &#8220;Book&#8221;.</div>
-    </div>
-    <div class="branch" style="border-top-color:var(--green2)">
-      <h3>Web</h3>
-      <div class="kinds">web.navigate<br>web.read<br>web.click<br>web.type</div>
-      <div class="mech"><b>BrowserPort</b><br>off-screen WebView</div>
-      <div class="op">Example: read a page.</div>
-    </div>
-    <div class="branch" style="border-top-color:var(--gold2)">
-      <h3>Intents</h3>
-      <div class="kinds">system.openLink<br>system.share<br>system.sendMessage<br>system.call<br>system.setAlarm<br>system.uninstall</div>
-      <div class="mech"><b>SystemPort</b><br>startActivity with ACTION_*</div>
-      <div class="op">Example: open wa.me.</div>
-    </div>
-    <div class="branch" style="border-top-color:#7A6BC4">
-      <h3>App function</h3>
-      <div class="kinds">app.function</div>
-      <div class="mech"><b>typed action</b><br>AppFunctions or MCP via the helper</div>
-      <div class="op">Example: book_table().</div>
-    </div>
-    <div class="branch" style="border-top-color:#8A97AB">
-      <h3>Time</h3>
-      <div class="kinds">ui.wait</div>
-      <div class="mech"><b>clock</b><br>delay, no screen change</div>
-      <div class="op">Example: wait 2 s.</div>
-    </div>
+  <div class="ways compact">
+    <div class="way head"><div></div><div>Action</div><div>What happens</div><div>Real example</div></div>
+    <div class="way sub"><div class="wnum">2.1</div><b>Open a screen <span class="ch">(ACTION_VIEW)</span></b><span>Opens a named screen with an allowlisted URI.</span><div class="ex">Open wa.me/&#8230; in WhatsApp.</div></div>
+    <div class="way sub"><div class="wnum">2.2</div><b>Send content <span class="ch">(ACTION_SEND)</span></b><span>Sends text or a file through the chooser.</span><div class="ex">Share a photo to Telegram.</div></div>
+    <div class="way sub"><div class="wnum">2.3</div><b>Send a message <span class="ch">(ACTION_SENDTO)</span></b><span>Hands the number and text to the messaging app.</span><div class="ex">Text Liat the address.</div></div>
+    <div class="way sub"><div class="wnum">2.4</div><b>Start a call <span class="ch">(ACTION_DIAL)</span></b><span>Hands the number to the dialer; the call is not placed.</span><div class="ex">Open the dialer for the cafe.</div></div>
+    <div class="way sub"><div class="wnum">2.5</div><b>Set a time <span class="ch">(ACTION_SET_ALARM)</span></b><span>Hands the hour and minute to the clock app.</span><div class="ex">Wake me at 06:30.</div></div>
+    <div class="way sub"><div class="wnum">2.6</div><b>Remove an app <span class="ch">(ACTION_DELETE)</span></b><span>Asks the system to remove it; the person confirms.</span><div class="ex">Remove the old game.</div></div>
+    <div class="way sub"><div class="wnum">2.7</div><b>Add to Calendar <span class="ch">(ACTION_INSERT)</span></b><span>Creates the event with fields prefilled.</span><div class="ex">Dinner, tomorrow 19:00.</div></div>
+    <div class="way sub"><div class="wnum">2.8</div><b>Open a file <span class="ch">(ACTION_OPEN_DOCUMENT)</span></b><span>Lets the person pick a document; HOPA gets read access.</span><div class="ex">Attach the receipt PDF.</div></div>
+    <div class="way sub"><div class="wnum">2.9</div><b>Save a file <span class="ch">(ACTION_CREATE_DOCUMENT)</span></b><span>Asks where to save; HOPA writes one file.</span><div class="ex">Save the receipt PDF.</div></div>
+    <div class="way sub"><div class="wnum">2.10</div><b>Take a photo <span class="ch">(ACTION_IMAGE_CAPTURE)</span></b><span>Opens the camera and returns the photo.</span><div class="ex">Photograph the damage.</div></div>
+    <div class="way sub"><div class="wnum">2.11</div><b>Pick a photo or contact <span class="ch">(ACTION_PICK / GET_CONTENT)</span></b><span>Opens the picker; one item comes back.</span><div class="ex">Choose a photo for the claim.</div></div>
+    <div class="way sub"><div class="wnum">2.12</div><b>Share several files <span class="ch">(ACTION_SEND_MULTIPLE)</span></b><span>Sends more than one file at once.</span><div class="ex">Share three damage photos.</div></div>
+    <div class="way sub"><div class="wnum">2.13</div><b>Set a timer <span class="ch">(ACTION_SET_TIMER)</span></b><span>Starts a countdown in the clock app.</span><div class="ex">Timer for 20 minutes.</div></div>
+    <div class="way sub"><div class="wnum">2.14</div><b>Play media <span class="ch">(ACTION_MEDIA_PLAY_FROM_SEARCH)</span></b><span>Asks the media app to play a query.</span><div class="ex">Play Liat&#8217;s playlist.</div></div>
+    <div class="way sub"><div class="wnum">2.15</div><b>Add or edit a contact <span class="ch">(ACTION_INSERT_OR_EDIT)</span></b><span>Opens the contact form prefilled.</span><div class="ex">Save the plumber&#8217;s number.</div></div>
+    <div class="way sub"><div class="wnum">2.16</div><b>Open app settings <span class="ch">(ACTION_APPLICATION_DETAILS_SETTINGS)</span></b><span>Takes the person to the screen that fixes a permission.</span><div class="ex">Turn on Delivery notifications.</div></div>
   </div>
 
-  <div class="envelope"><b>Shared for every branch</b>
-    <span>ActionKindRules &#8594; ApprovalPolicy (payment always asks) &#8594; grant (planned) &#8594; one call &#8594; RunRecord</span></div>
-
-  <div class="returns">
-    <div class="chip2">returns text</div>
-    <div class="chip2">DENIED</div>
-    <div class="chip2">UNSUPPORTED</div>
-    <div class="chip2">FAILED + reason</div>
-  </div>
-  </div>
-
-  <div class="trace" style="margin-top:12px">
-    <div class="trace-title">Example trace</div>
-    <div class="trace-row">
-      <div class="tbox"><b>ui.tap</b>ref &#8220;Book&#8221;</div>
-      <div class="tarrow">&#8594;</div>
-      <div class="tbox"><b>DevicePort.tap</b>accessibility node</div>
-      <div class="tarrow">&#8594;</div>
-      <div class="tbox"><b>&#8220;tapped&#8221;</b>no exception</div>
-      <div class="tarrow">&#8594;</div>
-      <div class="tbox"><b>Step</b>action, approval, hash</div>
-    </div>
-  </div>
-
-  <div class="note">It does not choose the action, plan, or retry: the model or a decision layer picks one step, and ActionExecutor makes that step happen.</div>
+  <div class="safety">These are still Android intents: the target app decides what to do with them.</div>
+  <div class="note">The six families are on card 0; this page lists every action of the hand-off family.</div>
 </div>
 
 <!-- 1 -->
@@ -643,7 +580,7 @@
     </div></div><div class="step">3. Use</div></div>
   </div>
   <div class="hood"><h2>Under the hood</h2>
-    <div class="hrow"><b>Source</b><span>App-declared <b>AppFunctions</b>, <b>MCP</b> or manifest metadata.</span></div>
+    <div class="hrow"><b>Source</b><span>App-declared <b>AppFunctions</b> or manifest metadata.</span></div>
     <div class="hrow"><b>Schema</b><span>Action id, parameters, result, version, auth, availability.</span></div>
     <div class="hrow"><b>Check</b><span><b>versionName/lastUpdateTime</b> before the call; a mismatch refuses.</span></div>
     <div class="hrow"><b>Readers</b><span>The model, the router and the UI read the same registry.</span></div>
