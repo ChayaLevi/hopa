@@ -341,8 +341,17 @@
 <!-- 6 -->
 <div class="card">
   <div class="top"><div class="num">6</div><h1>Notification actions</h1></div>
-  <div class="sub">HOPA uses the app's own notification buttons, after the person allows it.</div>
-  <div class="story three">
+  <div class="sub">The person asks HOPA to press a notification's own button, without opening the app.</div>
+  <div class="story">
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>16:03</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Notifications</div>
+      <div class="msg"><b>Allow HOPA to use Delivery notifications?</b><div class="tag">one app only</div></div>
+      <div class="row good"><div class="icon g">D</div><div><b>Delivery</b><div class="tag">read and act</div></div><div class="toggle"></div></div>
+      <div class="row bad"><div class="icon r">&#10005;</div><div><b>All other apps</b><div class="tag">not read</div></div></div>
+      <div class="note-in">System access is all-or-nothing; the filter is in HOPA.</div>
+      <div class="btn ghost bottom">Open system settings</div>
+    </div></div><div class="step">1. Allow</div></div><div class="arrow">&#8594;</div>
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>16:04</span><span>&#9646;&#9646;&#9646;</span></div>
       <div class="appbar"><span class="dot"></span> Lock screen</div>
@@ -352,32 +361,32 @@
         <div class="actions"><span class="btn">Confirm</span><span class="btn ghost">Snooze</span></div>
       </div>
       <div class="note-in">The buttons belong to Delivery, not to HOPA.</div>
-    </div></div><div class="step">1. Notify</div></div><div class="arrow">&#8594;</div>
+    </div></div><div class="step">2. Notify</div><div class="cap">The person is driving; asking is safer than tapping.</div></div><div class="arrow">&#8594;</div>
     <div class="stepwrap"><div class="phone"><div class="screen">
-      <div class="status"><span>16:05</span><span>&#9646;&#9646;&#9646;</span></div>
-      <div class="appbar"><span class="dot"></span> HOPA &#183; Notifications</div>
-      <div class="msg"><b>Allow notifications for Delivery?</b><div class="tag">one app only</div></div>
-      <div class="row good"><div class="icon g">D</div><div><b>Delivery</b><div class="tag">read notifications</div></div><div class="toggle"></div></div>
-      <div class="row bad"><div class="icon r">&#10005;</div><div><b>All other apps</b><div class="tag">not read</div></div></div>
-      <div class="note-in">System access is all-or-nothing; the app filter lives inside HOPA.</div>
-      <div class="btn ghost bottom">Open system settings</div>
-    </div></div><div class="step">2. Allow</div></div><div class="arrow">&#8594;</div>
+      <div class="status"><span>16:04</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Delivery</div>
+      <div class="msg you">Confirm the delivery.</div>
+      <div class="msg"><b>Delivery notification found</b><div class="tag">Confirm &#183; 16:00&#8211;18:00</div></div>
+      <div class="note-in">HOPA presses the notification's own Confirm.</div>
+      <div class="btn bottom">Use Confirm</div>
+    </div></div><div class="step">3. Ask</div></div><div class="arrow">&#8594;</div>
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>16:05</span><span>&#9646;&#9646;&#9646;</span></div>
       <div class="appbar"><span class="dot"></span> Delivery</div>
       <div class="msg"><b>Delivery confirmed</b><div class="tag">Today, 16:00&#8211;18:00</div></div>
       <div class="row good"><div class="icon g">&#10003;</div><div><b>Confirmed by the app</b></div><span class="check">&#10003;</span></div>
       <div class="note-in">No message body was stored and no model read it.</div>
-    </div></div><div class="step">3. Confirm</div></div>
+    </div></div><div class="step">4. Done</div></div>
   </div>
   <div class="hood"><h2>Under the hood</h2>
     <div class="hrow"><b>Access</b><span><b>NotificationListenerService</b>; the system grant is all-or-nothing.</span></div>
     <div class="hrow"><b>Filter</b><span>Per-app opt-in inside HOPA; only the listed apps are read.</span></div>
-    <div class="hrow"><b>Actions</b><span>Invoke the notification's own <b>Notification.Action</b> / <b>RemoteInput</b>.</span></div>
+    <div class="hrow"><b>Action</b><span>Invoke the notification's own <b>Notification.Action</b> / <b>RemoteInput</b>.</span></div>
     <div class="hrow"><b>Safety</b><span>No synthetic pay/confirm; the payment gate still applies.</span></div>
     <div class="hrow"><b>Privacy</b><span>No body retention or model call by default.</span></div>
+    <div class="hrow"><b>Proof</b><span>The app cancels or updates the notification; otherwise HOPA says it could not confirm.</span></div>
   </div>
-  <div class="note">The app's own buttons, the app's own result.</div>
+  <div class="note">HOPA presses the app's button; the app gives the result.</div>
 </div>
 
 <!-- 7 -->
