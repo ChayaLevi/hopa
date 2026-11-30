@@ -103,9 +103,30 @@ class BackendSession(
 
     init {
         scope.launch {
+            // The first emission is whatever disk held at launch; onForeground
+            // opens that one. A later change means a sign-in or sign-up stored an
+            // identity while the app was running, so open it now instead of
+            // waiting for the next launch. Reacting to the stored value, rather
+            // than to the sign-in call, cannot lose a race with the write.
+            var primed = false
+            var observed = ""
             settings.settings.collect { current ->
                 knownDeviceId = current.backendDeviceId
                 knownGatewayUrl = current.backendUrl
+                if (!primed) {
+                    primed = true
+                    observed = current.backendDeviceId
+                    return@collect
+                }
+                if (current.backendDeviceId != observed) {
+                    observed = current.backendDeviceId
+                    if (current.backendDeviceId.isNotBlank()) {
+                        disconnect()
+                        if (foreground) {
+                            connect()
+                        }
+                    }
+                }
             }
         }
     }
@@ -188,7 +209,7 @@ class BackendSession(
         window.cancel()
         if (!foreground) {
             waking = true
-            scope.launch { connect() }
+            scope.launch { connect(woken = true) }
             val live = link?.state?.value as? BackendState.Live
             if (live != null && live.queued == 0) {
                 armIdleStop()
@@ -224,7 +245,16 @@ class BackendSession(
         }
     }
 
-    private suspend fun connect() = gate.withLock {
+    /**
+     * Opens the link when the life cycle asks for it. [woken] marks a wake: the
+     * identity observer's [disconnect] may land between `wake` and this call
+     * (a sign-in stores the identity on the same scope) and clear `waking`, so
+     * the wake re-asserts its intent here instead of being dropped.
+     */
+    private suspend fun connect(woken: Boolean = false) = gate.withLock {
+        if (woken) {
+            waking = true
+        }
         if (!foreground && !waking) {
             return@withLock
         }

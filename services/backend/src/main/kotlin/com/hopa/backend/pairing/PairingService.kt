@@ -18,9 +18,17 @@ class PairingService(
     private val clock: () -> Long = System::currentTimeMillis,
     private val publicHost: String =
         System.getenv("HOPA_PUBLIC_HOST") ?: "hopa-backend.onrender.com",
+    /** `wss` in public deployments; `HOPA_PUBLIC_SCHEME=ws` for a plain-HTTP LAN run. */
+    private val publicScheme: String =
+        System.getenv("HOPA_PUBLIC_SCHEME") ?: "wss",
     private val tokens: TokenIssuer = TokenIssuer(db, clock),
     perMinute: Int = 5,
 ) : PairingApi {
+    init {
+        require(publicScheme == "ws" || publicScheme == "wss") {
+            "HOPA_PUBLIC_SCHEME must be ws or wss"
+        }
+    }
     private val mintLimiter = RateLimiter(perMinute, 60_000, clock)
     private val claimLimiter = RateLimiter(perMinute, 60_000, clock)
 
@@ -42,13 +50,19 @@ class PairingService(
 
         val household = householdId ?: UUID.randomUUID().toString()
         if (householdId != null) {
+            // Ask for this id explicitly: a role that bypasses RLS (the local
+            // superuser) sees every household from inside the tenant scope, so a
+            // bare count says "unknown" for a household that does exist.
             val exists = db.tenant(householdId) { connection ->
-                connection.createStatement().use { statement ->
-                    statement.executeQuery("select count(*) from households").use { rows ->
-                        rows.next()
-                        rows.getInt(1) == 1
+                connection
+                    .prepareStatement("select count(*) from households where id = ?::uuid")
+                    .use { statement ->
+                        statement.setString(1, householdId)
+                        statement.executeQuery().use { rows ->
+                            rows.next()
+                            rows.getInt(1) == 1
+                        }
                     }
-                }
             }
             if (!exists) {
                 return PairingOutcome.Refused("E_SCHEMA", "unknown household")
@@ -89,7 +103,7 @@ class PairingService(
             }
         }
 
-        val qr = "hopa://pair?v=1&h=$household&p=$session&u=wss://$publicHost/v1/gateway"
+        val qr = "hopa://pair?v=1&h=$household&p=$session&u=$publicScheme://$publicHost/v1/gateway"
         return PairingOutcome.Ok(Minted(session, qr, Instant.ofEpochMilli(expiresAt).toString()))
     }
 

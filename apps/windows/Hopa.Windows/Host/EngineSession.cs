@@ -1,14 +1,13 @@
 using System.Text.Json.Nodes;
 using Hopa.Windows.Integrations.Engine;
-using Hopa.Windows.Integrations.Gateway;
 using Hopa.Windows.Storage;
 
 namespace Hopa.Windows.Host;
 
 /// <summary>
-/// The two processes of one host session: the Kotlin engine host client and the
-/// gateway. It owns their construction, events and shutdown; the window owns the
-/// UI reactions.
+/// The engine host client of one host session. It owns construction, events and
+/// shutdown; the window owns the UI reactions. The gateway socket now lives in
+/// the engine, so there is no second socket here.
 /// </summary>
 public sealed class EngineSession : IAsyncDisposable
 {
@@ -22,12 +21,9 @@ public sealed class EngineSession : IAsyncDisposable
         Client.SessionUpdated += message => SessionUpdated?.Invoke(message);
         Client.StepReceived += message => StepReceived?.Invoke(message);
         Client.SecretPut += OnSecretPut;
-        Gateway = CreateGateway();
     }
 
     public EngineHostClient Client { get; }
-
-    public GatewayClient Gateway { get; private set; }
 
     public event Action<string>? Log;
 
@@ -41,21 +37,15 @@ public sealed class EngineSession : IAsyncDisposable
 
     public event Action<JsonObject>? StepReceived;
 
-    /// <summary>Raised for the current gateway whenever its status or phone set changes.</summary>
-    public event Action<GatewayClient>? GatewayStateChanged;
-
-    public event Action<JsonObject>? TaskReceived;
-
     /// <summary>The family board's private-scope keys in Credential Manager (WD3).</summary>
     public BoardSecrets BoardSecrets { get; } = new();
 
     /// <summary>
-    /// Starts the gateway after the window has subscribed to its events, and hands the sidecar the
-    /// board keys this PC keeps, in memory only.
+    /// Hands the sidecar the board keys this PC keeps, in memory only. Called after the window
+    /// has subscribed to the board events.
     /// </summary>
     public void Start()
     {
-        Gateway.Start();
         var unowned = BoardSecrets.ForgetUnowned();
         if (unowned > 0)
         {
@@ -79,24 +69,8 @@ public sealed class EngineSession : IAsyncDisposable
             : $"board: Credential Manager refused the private key of epoch {epoch}");
     }
 
-    public async Task RestartGatewayAsync()
-    {
-        await Gateway.DisposeAsync();
-        Gateway = CreateGateway();
-        Gateway.Start();
-    }
-
     public async ValueTask DisposeAsync()
     {
-        await Gateway.DisposeAsync();
         await Client.DisposeAsync();
-    }
-
-    private GatewayClient CreateGateway()
-    {
-        var gateway = new GatewayClient();
-        gateway.StateChanged += () => GatewayStateChanged?.Invoke(gateway);
-        gateway.TaskReceived += message => TaskReceived?.Invoke(message);
-        return gateway;
     }
 }

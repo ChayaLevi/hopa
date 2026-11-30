@@ -5,6 +5,13 @@ public sealed class AppSettings
 {
     public string BridgeUrl { get; set; } = "";
 
+    /// <summary>
+    /// The backend gateway address the phone-link panel pairs against. The
+    /// HOPA_BACKEND_URL environment variable wins; otherwise the local default.
+    /// </summary>
+    public string BackendUrl { get; set; } =
+        ResolveBackendUrl(Environment.GetEnvironmentVariable("HOPA_BACKEND_URL"));
+
     public bool UseBridge { get; set; }
 
     public string ModelProvider { get; set; } = "openai";
@@ -57,4 +64,11 @@ public sealed class AppSettings
     public double WindowHeight { get; set; } = 760;
 
     public bool WindowMaximized { get; set; }
+
+    /// <summary>The local default when HOPA_BACKEND_URL is unset or blank.</summary>
+    public const string DefaultBackendUrl = "http://127.0.0.1:8080";
+
+    /// <summary>The backend address from the environment, or the local default when unset/blank.</summary>
+    public static string ResolveBackendUrl(string? envValue) =>
+        string.IsNullOrWhiteSpace(envValue) ? DefaultBackendUrl : envValue.Trim();
 }

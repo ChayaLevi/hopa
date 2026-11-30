@@ -17,7 +17,6 @@ using Hopa.Windows.Ui.Chat;
 using Hopa.Windows.Ui.Dialogs;
 using Hopa.Windows.Integrations.Device;
 using Hopa.Windows.Integrations.Engine;
-using Hopa.Windows.Integrations.Gateway;
 using Hopa.Windows.Integrations.LocalModels;
 using Hopa.Windows.Storage;
 using Hopa.Windows.Integrations.Voice;
@@ -39,6 +38,7 @@ public partial class MainWindow : Window
     private LocalModelRuntime? localModel;
     private ChatController? chatController;
     private EngineSession? session;
+    private EngineApprovalPhone? approvalPhone;
     private Task? connecting;
     private JsonObject? pendingAttachment;
     private string? autoApproval;
