@@ -526,6 +526,7 @@ are refused with a reason from the registry.
 - [ ] Revoke per app and a visible list of grants.
 - [ ] Audit line per action that used a grant.
 - [ ] Consent screen that says what the app will do.
+- [ ] Grant requested in the context of a real action, not only in Settings.
 - [ ] Threat model: token theft, confused deputy, replay.
 - [ ] Device test: link, act, revoke.
 
@@ -537,7 +538,7 @@ revocable grant; after revoke the next action fails closed.
 - [x] Browser surface on Android: `AndroidBrowser` implements `BrowserPort`
       with an off-screen WebView, so `web.read`/`web.navigate` no longer throw.
 - [ ] Structured comparison model (source, price, time, availability).
-- [ ] Multi-source UI table with a "choose" button.
+- [ ] Multi-source UI table with an "open" button (not a buy button).
 - [ ] Read-only by default; no auto-purchase.
 - [ ] Source and timestamp on every row.
 - [ ] Device test: three hotels or three delivery options.

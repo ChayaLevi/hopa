@@ -21,8 +21,8 @@ exports for slides.
 | 5 | [Saving and resuming a task](05-saving-and-resuming-a-task.png) | Save the basket or form and return, or discard it if stale. |
 | 6 | [One place for notifications](06-notification-actions.png) | Today's notifications grouped by what needs you; act with the app's own buttons. |
 | 7 | [App capability information](07-app-capability-information.png) | Show declared actions and version; refuse the rest. |
-| 8 | [Permission to act in an app](08-permission-to-act-in-an-app.png) | Scoped, revocable grant; payment is excluded. |
-| 9 | [Comparing options from several apps](09-comparing-options-from-several-apps.png) | Read Booking, Hotels and Airbnb screens into one table; no purchase. |
+| 8 | [Permission to act in an app](08-permission-to-act-in-an-app.png) | Ask, grant scopes for a real booking, act, show the app's result, revoke. |
+| 9 | [Comparing options from several apps](09-comparing-options-from-several-apps.png) | Read Booking, Hotels and Airbnb screens into one table; open the source app to book. |
 | 10 | [Website fallback](10-website-fallback.png) | Website or store when the app is missing; no silent install. |
 | 11 | [Remembering app choices](11-remembering-app-choices.png) | Remember the app used for a task, and clear it. |
 | 12 | [Opening a specific screen](12-opening-a-specific-screen.png) | Deep link to a named screen; report "opened", not a result. |

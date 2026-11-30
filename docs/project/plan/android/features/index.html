@@ -445,54 +445,67 @@
 <!-- 8 -->
 <div class="card">
   <div class="top"><div class="num">8</div><h1>Permission to act in an app</h1></div>
-  <div class="sub">A scoped, revocable grant lets HOPA act in one app; payment is never included.</div>
-  <div class="story three">
+  <div class="sub">A scoped, revocable grant lets HOPA act in one app after a real request; payment is never included.</div>
+  <div class="story five">
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
       <div class="appbar"><span class="dot"></span> HOPA</div>
-      <div class="msg"><b>Allow HOPA to act in Restaurant app?</b><div class="tag">you can revoke later</div></div>
+      <div class="msg you">Book a table for 2, tomorrow 19:00.</div>
+      <div class="msg"><b>Restaurant app can book.</b><div class="tag">it needs a grant first</div></div>
+      <div class="btn bottom">Review the grant</div>
+    </div></div><div class="step">1. Ask</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Grant</div>
+      <div class="msg"><b>Allow HOPA to book in Restaurant app?</b><div class="tag">you can revoke later</div></div>
       <div class="row good"><div class="icon g">&#10003;</div><div><b>Book</b></div><div class="toggle"></div></div>
       <div class="row good"><div class="icon g">&#10003;</div><div><b>Cancel</b></div><div class="toggle"></div></div>
       <div class="row bad"><div class="icon r">&#10005;</div><div><b>Pay</b><div class="tag">never included</div></div></div>
       <div class="btn bottom">Allow these two</div>
-    </div></div><div class="step">1. Grant</div></div><div class="arrow">&#8594;</div>
+    </div></div><div class="step">2. Grant</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Booking</div>
+      <div class="msg"><b>Blue Cafe &#183; 2 people</b><div class="tag">tomorrow, 19:00</div></div>
+      <div class="row"><div class="icon b">U</div><div><b>Using grant</b><div class="tag">Book only</div></div></div>
+      <div class="msg">Booking&#8230;<div class="tag">the app is handling it</div></div>
+      <div class="note-in">The grant covers this booking; payment is not part of it.</div>
+    </div></div><div class="step">3. Act</div></div><div class="arrow">&#8594;</div>
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
       <div class="appbar"><span class="dot"></span> Restaurant</div>
-      <div class="msg"><b>Booking&#8230;</b><div class="tag">table for 2, 19:00</div></div>
-      <div class="row"><div class="icon b">U</div><div><b>Using grant</b><div class="tag">Book only</div></div></div>
+      <div class="msg"><b>Table for 2</b><div class="tag">Blue Cafe &#183; 19:00</div></div>
       <div class="row good"><div class="icon g">&#10003;</div><div><b>Booked</b><div class="tag">id 88213</div></div><span class="check">&#10003;</span></div>
       <div class="note-in">The app returned the result.</div>
-    </div></div><div class="step">2. Act</div></div><div class="arrow">&#8594;</div>
+    </div></div><div class="step">4. Result</div></div><div class="arrow">&#8594;</div>
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>9:43</span><span>&#9646;&#9646;&#9646;</span></div>
       <div class="appbar"><span class="dot"></span> HOPA &#183; Access</div>
       <div class="row"><div class="icon n">R</div><div><b>Restaurant app</b><div class="tag">Book, Cancel</div></div></div>
       <div class="row bad"><div class="icon r">&#10005;</div><div><b>Revoked</b><div class="tag">next action fails closed</div></div></div>
-      <div class="note-in">No token in prompts, logs or screenshots.</div>
       <div class="btn ghost bottom">Grant again</div>
-    </div></div><div class="step">3. Revoke</div></div>
+    </div></div><div class="step">5. Revoke</div></div>
   </div>
   <div class="hood"><h2>Under the hood</h2>
-    <div class="hrow"><b>Grant</b><span>OAuth/account linking or an app-scoped token; scopes like <b>book</b>, <b>cancel</b>.</span></div>
+    <div class="hrow"><b>Grant</b><span>Asked for a real action; OAuth/account linking or an app-scoped token with scopes <b>book</b>, <b>cancel</b>.</span></div>
     <div class="hrow"><b>Store</b><span>Phone keystore; no token in prompts, logs or screenshots.</span></div>
     <div class="hrow"><b>Enforce</b><span><b>ActionExecutor</b> checks the grant before the call.</span></div>
     <div class="hrow"><b>Revoke</b><span>Per-app revoke; the next action fails closed.</span></div>
     <div class="hrow"><b>Audit</b><span>The run record names the grant, action and result.</span></div>
   </div>
-  <div class="note">No grant, no action; payment is never in the grant.</div>
+  <div class="note">The grant is for this app and these actions; payment is never in it.</div>
 </div>
 
 <!-- 9 -->
 <div class="card">
   <div class="top"><div class="num">9</div><h1>Comparing options from several apps</h1></div>
-  <div class="sub">HOPA reads several sources and shows one table; nothing is bought.</div>
+  <div class="sub">HOPA reads the screens of Booking, Hotels and Airbnb and shows one table; nothing is bought.</div>
   <div class="story three">
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
       <div class="appbar"><span class="dot"></span> HOPA</div>
       <div class="msg you">Find a hotel for two nights.</div>
-      <div class="msg">Reading Booking, Hotels and the hotel site&#8230;</div>
+      <div class="msg">Reading Booking, Hotels and Airbnb&#8230;</div>
       <div class="row"><div class="icon g">B</div><div><b>Booking</b><div class="tag">read</div></div><span class="check">&#10003;</span></div>
       <div class="row"><div class="icon g">H</div><div><b>Hotels</b><div class="tag">read</div></div><span class="check">&#10003;</span></div>
       <div class="row"><div class="icon g">A</div><div><b>Airbnb</b><div class="tag">read</div></div><span class="check">&#10003;</span></div>
@@ -514,18 +527,18 @@
       <div class="appbar"><span class="dot"></span> Booking</div>
       <div class="msg"><b>Blue Hotel</b><div class="tag">2 nights &#183; &#8362;420</div></div>
       <div class="row good"><div class="icon g">&#10003;</div><div><b>Free cancellation</b><div class="tag">until 48 h before</div></div></div>
-      <div class="note-in">Opens the source page; no purchase inside the comparison.</div>
-      <div class="btn bottom">Choose on Booking</div>
-    </div></div><div class="step">3. Choose</div></div>
+      <div class="note-in">HOPA opens Booking on this hotel; the booking is finished there.</div>
+      <div class="btn bottom">Open in Booking</div>
+    </div></div><div class="step">3. Open</div></div>
   </div>
   <div class="hood"><h2>Under the hood</h2>
     <div class="hrow"><b>Sources</b><span>Each installed app is opened and its results screen read through accessibility; no API.</span></div>
     <div class="hrow"><b>Normalize</b><span>Price, currency, time, cancellation and a timestamp per row.</span></div>
     <div class="hrow"><b>UI</b><span>One table with the source; no hidden ranking.</span></div>
-    <div class="hrow"><b>Action</b><span>Choose opens the source app on the same result; no purchase in the comparison.</span></div>
+    <div class="hrow"><b>Action</b><span>Open the source app on the same hotel: a documented link, or the saved screen; no API and no purchase here.</span></div>
     <div class="hrow"><b>Limits</b><span>Read-only; stale data is labelled, not silently used.</span></div>
   </div>
-  <div class="note">Comparison is read-only; choosing is navigation.</div>
+  <div class="note">Comparison is read-only; opening a row is navigation.</div>
 </div>
 
 <!-- 10 -->
