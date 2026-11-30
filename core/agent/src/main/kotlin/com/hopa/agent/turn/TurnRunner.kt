@@ -249,6 +249,7 @@ class TurnRunner(
             options = result.options,
             error = result.error,
             usage = result.usage,
+            functionResults = result.functionResults,
             surfaceName = request.surfaceName,
             checkpoints = verification,
             finalScreen = screen,

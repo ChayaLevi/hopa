@@ -162,7 +162,7 @@ class ModelDecisionPolicy(
             return ""
         }
         return "TYPED FUNCTIONS OF THE CURRENT APP (call these instead of tapping):\n" +
-            text.take(1_500)
+            text.take(3_000)
     }
 
     private companion object {

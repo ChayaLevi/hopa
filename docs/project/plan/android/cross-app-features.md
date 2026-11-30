@@ -484,13 +484,24 @@ answer, and a protected screen is refused, not guessed.
 - [x] Public contract chosen: **AppFunctions** for installed apps (the phone
       publishes 119 functions across 17 apps) and **MCP** for service endpoints.
       No HOPA-specific SDK.
-- [ ] `AccessibilityDevice.appFunction` without the helper, or an explicit
-      "needs hidden screen" error.
-- [ ] JSON-schema validation before the call.
-- [ ] Result card with fields, status and app id.
-- [ ] At least two partner apps that actually expose a typed action.
-- [ ] Denial/partial result shown honestly.
-- [ ] Device test with a real function and a refused function.
+- [x] `AccessibilityDevice.appFunction` returns an explicit "App functions need
+      the hidden screen" error instead of a generic failure.
+- [x] Parameters are validated before the call: `app` and `ref` must be present,
+      and `text` must be a JSON object. Deep parameter schemas are validated only
+      where the app publishes them; the platform does not expose them for most.
+- [x] Result card in the receipt: app id, function, status (`ok`/`failed`) and
+      the payload the function returned.
+- [x] Two real apps on the phone are in the typed catalogue (Samsung Clock and
+      Calendar); the helper executes `appfn-call` for them. No partner programs
+      exist, so these are installed apps, not invented partners.
+- [ ] Denial shown honestly in the chat: the code maps an error to `failed` plus
+      the app's message, but the device turn below never reached it.
+- [ ] Routing: an explicit typed-function request must reach the model instead
+      of being answered by the instant-command/anchors layer first. On the S24 a
+      "use the Clock app function" goal was answered with "Opened Alarms." at 0
+      tokens, so `app.function` was never chosen.
+- [ ] Device test with a real function and a refused function, after the routing
+      fix.
 
 **Definition of done:** one real app returns a typed result without UI tapping,
 one returns a denial, and both are visible in the chat and the receipt.

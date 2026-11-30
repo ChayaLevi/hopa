@@ -200,6 +200,18 @@ class AccessibilityDevice(
     override suspend fun foreground(): String =
         HopaAccessibilityService.instance?.activeRoot()?.packageName?.toString().orEmpty()
 
+    /**
+     * AppFunctions are executed through the hidden-screen helper. The visible
+     * accessibility path cannot call them; say so instead of a generic failure.
+     */
+    override suspend fun appFunction(
+        packageName: String,
+        function: String,
+        parameters: String,
+    ): String = throw UnsupportedOperationException(
+        "App functions need the hidden screen. Start it in Act > Setup & test, then ask again.",
+    )
+
     override suspend fun screenshot(): ByteArray? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             // takeScreenshot() is API 30+. On Android 10 use MediaProjection when

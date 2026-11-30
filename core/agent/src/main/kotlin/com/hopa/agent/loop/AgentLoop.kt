@@ -70,6 +70,7 @@ class AgentLoop(
         val narration = mutableListOf<String>()
         val steps = mutableListOf<String>()
         val launched = mutableSetOf<String>()
+        val functionResults = mutableListOf<com.hopa.contracts.turn.AppFunctionResult>()
 
         // What earlier steps did; the policy turns this into messages.
         val notes = mutableListOf<ModelMessage>()
@@ -86,6 +87,7 @@ class AgentLoop(
                 error = error,
                 usage = usage,
                 sources = used.toSet(),
+                functionResults = functionResults,
             )
         }
 
@@ -228,6 +230,18 @@ class AgentLoop(
                 before = before,
             )
             records += result.record
+            if (action.kind == "app.function") {
+                functionResults += com.hopa.contracts.turn.AppFunctionResult(
+                    app = action.app.orEmpty(),
+                    function = action.ref.orEmpty(),
+                    status = if (result.record.executed) {
+                        "ok"
+                    } else {
+                        result.record.error ?: "failed"
+                    },
+                    payload = result.text.take(MAX_FUNCTION_PAYLOAD),
+                )
+            }
             narration += RunNarrator.line(action, result.record.executed, result.record.error, names)
             observation = result.observation
             clock.sleep(config.settleMillis)
@@ -277,8 +291,12 @@ class AgentLoop(
         }
     }
 
-    private fun emptyObservation(): Observation = Observation(
-        id = "obs-empty",
+    private companion object {
+        /** Enough for the card; the full JSON stays in the answer if needed. */
+        const val MAX_FUNCTION_PAYLOAD = 800
+    }
+
+    private fun emptyObservation(): Observation = Observation(        id = "obs-empty",
         timestamp = clock.nowMillis(),
         screenSize = ScreenSize(width = 0, height = 0),
         tree = ObservationNode(type = "root"),

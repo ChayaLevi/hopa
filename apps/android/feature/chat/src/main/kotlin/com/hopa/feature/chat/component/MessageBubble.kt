@@ -1,6 +1,7 @@
 ﻿package com.hopa.feature.chat.component
 
 import android.content.Intent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -30,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hopa.ui.component.HopaMascot
@@ -165,6 +167,50 @@ fun MessageBubble(
  * plain answer (no steps) has no receipt at all.
  */
 @Composable
+private fun FunctionResultCard(proof: MessageProof) {
+    val ok = proof.functionStatus.equals("ok", ignoreCase = true)
+    Surface(
+        color = HopaColor.Surface,
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.dp, HopaColor.Divider),
+        modifier = Modifier.padding(top = 4.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "App function",
+                    fontSize = 9.5.sp,
+                    color = HopaColor.TextHint,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    if (ok) "ok" else proof.functionStatus.ifBlank { "failed" },
+                    fontSize = 10.sp,
+                    color = if (ok) HopaColor.Success else HopaColor.Danger,
+                )
+            }
+            Text(
+                proof.functionApp + " \u00B7 " + proof.functionName.substringAfterLast('#'),
+                fontSize = 12.sp,
+                color = HopaColor.TextPrimary,
+            )
+            if (proof.functionPayload.isNotBlank()) {
+                Text(
+                    proof.functionPayload,
+                    fontSize = 10.5.sp,
+                    color = HopaColor.TextHint,
+                    maxLines = 6,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun ProofReceipt(
     proof: MessageProof,
     goal: String,
@@ -203,6 +249,9 @@ private fun ProofReceipt(
                     modifier = Modifier.padding(start = 6.dp),
                 )
             }
+        }
+        if (proof.functionApp.isNotBlank()) {
+            FunctionResultCard(proof)
         }
         if (proof.fellBack) {
             Text(

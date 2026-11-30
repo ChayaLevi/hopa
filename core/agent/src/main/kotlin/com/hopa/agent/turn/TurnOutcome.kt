@@ -29,6 +29,8 @@ data class TurnOutcome(
     val finalScreen: Observation? = null,
     /** What the replay did, step by step; empty unless [source] is RECIPE. */
     val replaySteps: List<String> = emptyList(),
+    /** Typed app calls that ran in this turn; empty when none. */
+    val functionResults: List<com.hopa.contracts.turn.AppFunctionResult> = emptyList(),
     /** True when this turn's steps were stored as a recipe for next time. */
     val recipeSaved: Boolean = false,
     /**

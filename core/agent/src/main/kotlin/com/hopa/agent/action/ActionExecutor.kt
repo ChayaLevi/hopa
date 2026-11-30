@@ -212,11 +212,18 @@ class ActionExecutor(
             }
 
             "app.function" -> {
-                return device.appFunction(
-                    action.app.orEmpty(),
-                    action.ref.orEmpty(),
-                    action.text.orEmpty().ifBlank { "{}" },
-                )
+                val app = action.app.orEmpty()
+                val function = action.ref.orEmpty()
+                require(app.isNotBlank()) { "app.function needs an app" }
+                require(function.isNotBlank()) { "app.function needs a function" }
+                val parameters = action.text.orEmpty().ifBlank { "{}" }
+                val parsed = runCatching {
+                    kotlinx.serialization.json.Json.parseToJsonElement(parameters)
+                }.getOrNull()
+                require(parsed is kotlinx.serialization.json.JsonObject) {
+                    "app.function parameters must be a JSON object"
+                }
+                return device.appFunction(app, function, parameters)
             }
 
             "ui.stop" -> device.stop(action.app.orEmpty())

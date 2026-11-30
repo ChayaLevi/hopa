@@ -614,6 +614,10 @@ class ChatViewModel @Inject constructor(
             knowledgeVersion = result.knowledgeVersion,
             model = _state.value.receiptModel,
             source = result.source.name.lowercase(),
+            functionApp = result.functionResults.lastOrNull()?.app.orEmpty(),
+            functionName = result.functionResults.lastOrNull()?.function.orEmpty(),
+            functionStatus = result.functionResults.lastOrNull()?.status.orEmpty(),
+            functionPayload = result.functionResults.lastOrNull()?.payload.orEmpty(),
         )
         container.conversations.append(
             conversationId,

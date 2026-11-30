@@ -134,6 +134,23 @@ class ActionExecutorTest {
         override suspend fun uninstall(packageName: String) = Unit
     }
 
+    @Test
+    fun `an app function rejects parameters that are not a json object`() {
+        val harness = Harness(allow = true)
+        val result = kotlinx.coroutines.runBlocking {
+            harness.execute(
+                Action(
+                    kind = "app.function",
+                    app = "com.example.app",
+                    ref = "doIt",
+                    text = "[1, 2]",
+                ),
+            )
+        }
+        assertFalse(result.record.executed)
+        assertTrue(result.text.contains("JSON object"))
+    }
+
     private class Harness(
         allow: Boolean,
         changingTap: Boolean = false,

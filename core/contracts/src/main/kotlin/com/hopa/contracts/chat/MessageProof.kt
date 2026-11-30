@@ -22,4 +22,9 @@ data class MessageProof(
     val model: String = "",
     /** What ran the steps: model, graph, command, recipe or plan. */
     val source: String = "",
+    /** The typed app call behind the answer, when there was one. */
+    val functionApp: String = "",
+    val functionName: String = "",
+    val functionStatus: String = "",
+    val functionPayload: String = "",
 )

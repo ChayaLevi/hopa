@@ -89,6 +89,10 @@ class RunCoordinator(
     private companion object {
         /** Enough to name the usual apps without turning the prompt into a list. */
         const val MAX_PLAN_APPS = 40
+
+        /** Enough of the typed catalogue to choose from, not a full dump. */
+        const val MAX_TYPED_APPS = 12
+        const val MAX_TYPED_FUNCTIONS = 6
     }
 
     /** Everything this client can tell the runner about the screen and the person. */
@@ -156,11 +160,32 @@ class RunCoordinator(
     ): TurnOutcome = runner.run(request, isCancelled = isCancelled)
 
     /**
-     * Ask the helper what the foreground app publishes, so the model can choose a
-     * typed call over a series of taps. Empty when no shell is available.
+     * Ask the helper what the phone publishes, so the model can choose a typed
+     * call over a series of taps. The whole catalogue is offered, not only the
+     * foreground app: a typed call does not need the app on screen.
      */
     private suspend fun typedFunctions(device: DevicePort): String = withContext(Dispatchers.IO) {
-        // The helper is reached over a local socket: never from the main thread.
+        val snapshot = runCatching { container.appFunctions.snapshot() }.getOrNull()
+        val all = snapshot?.functions.orEmpty()
+        if (all.isNotEmpty()) {
+            return@withContext buildString {
+                append("TYPED FUNCTIONS ON THIS PHONE. Call one with ")
+                append("{\"kind\":\"app.function\",\"app\":\"<package>\",")
+                append("\"ref\":\"<functionId>\",\"text\":\"<json parameters>\"}:\n")
+                all.entries.sortedBy { it.key }
+                    .take(MAX_TYPED_APPS)
+                    .forEach { (pkg, functions) ->
+                        append(pkg).append(": ")
+                        append(
+                            functions.take(MAX_TYPED_FUNCTIONS).joinToString(", ") {
+                                it.functionId.ifBlank { it.name }
+                            },
+                        )
+                        append("\n")
+                    }
+            }
+        }
+        // Older helper: fall back to the foreground app only.
         if (!container.shell.connected) {
             return@withContext ""
         }
