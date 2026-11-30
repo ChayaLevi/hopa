@@ -93,6 +93,7 @@ internal fun runProtocol(options: CliOptions) {
         chats = store,
         cursorFile = dataDir.resolve("sync-cursor.json"),
         notify = { conversationId -> io.send(Protocol.chatChanged(conversationId)) },
+        log = io::log,
         scope = backendScope,
     )
     val runner = EngineTaskRunner(

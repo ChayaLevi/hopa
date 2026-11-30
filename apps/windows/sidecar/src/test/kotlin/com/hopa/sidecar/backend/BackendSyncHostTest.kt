@@ -240,6 +240,34 @@ class BackendSyncHostTest {
     }
 
     @Test
+    fun `a failed push still reports the ops the pull applied`() = runBlocking {
+        Harness().use { harness ->
+            harness.server.seed(
+                SyncKind.TURN_APPEND,
+                "c-1",
+                "m-1",
+                turnPayload("user", "hello", 10),
+                opId = "m-1",
+                clientAt = 10,
+            )
+            harness.server.pushFailure = IllegalStateException("offline")
+
+            assertEquals(1, harness.host().syncNow())
+            assertTrue(harness.logs.any { it.contains("sync push failed (IllegalStateException)") })
+        }
+    }
+
+    @Test
+    fun `a failed pull logs its class and applies nothing`() = runBlocking {
+        Harness().use { harness ->
+            harness.server.pullFailure = IllegalArgumentException("bad tag")
+
+            assertEquals(0, harness.host().syncNow())
+            assertTrue(harness.logs.any { it.contains("sync pull failed (IllegalArgumentException)") })
+        }
+    }
+
+    @Test
     fun `triggers during a slow pass add one follow-up pass and cancel nothing`() = runBlocking {
         Harness().use { harness ->
             val gate = CompletableDeferred<Unit>()
@@ -275,6 +303,7 @@ class BackendSyncHostTest {
         val chats = ChatStore(dataDir.resolve("conversations.json"))
         val server = FakeSyncServer()
         val notified = mutableListOf<String>()
+        val logs = mutableListOf<String>()
         private val sessions = BackendSessionStore(dataDir.resolve("backend-session.json"))
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -292,6 +321,7 @@ class BackendSyncHostTest {
             chats = chats,
             cursorFile = dataDir.resolve(CURSOR_FILE),
             notify = { id -> notified += id },
+            log = { line -> logs += line },
             http = server,
             scope = scope,
         )
@@ -314,12 +344,15 @@ class BackendSyncHostTest {
         var completedPulls = 0
         var cancelledPulls = 0
         var pullGate: CompletableDeferred<Unit>? = null
+        var pushFailure: Exception? = null
+        var pullFailure: Exception? = null
         val firstPullStarted = CompletableDeferred<Unit>()
         private var heldOnce = false
 
         private val head: Long get() = log.maxOfOrNull { it.seq } ?: 0L
 
         override suspend fun pull(token: String, baseUrl: String, after: Long, limit: Int): PullAnswer {
+            pullFailure?.let { throw it }
             pulls += 1
             pullAfters += after
             pullTokens += token
@@ -344,6 +377,7 @@ class BackendSyncHostTest {
         }
 
         override suspend fun push(token: String, baseUrl: String, ops: List<SealedOp>): PushAnswer {
+            pushFailure?.let { throw it }
             pushBatches += ops
             return PushAnswer(head = head, accepted = ops.map(::accept))
         }

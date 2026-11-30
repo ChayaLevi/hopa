@@ -48,12 +48,16 @@ import kotlinx.serialization.json.put
  *   under a new op id.
  * - An op this PC wrote is inert when it comes back on a later pull, so our own
  *   older title can never undo a rename that has not been pushed yet.
+ *
+ * A failure logs one line with the exception's class name only, never a message,
+ * a title or a turn: those could carry plaintext.
  */
 class BackendSyncHost(
     private val sessions: () -> BackendSession?,
     private val chats: ChatStore,
     private val cursorFile: Path,
     private val notify: (String) -> Unit,
+    private val log: (String) -> Unit = {},
     private val http: SyncHttp = OkHttpSyncHttp(),
     private val scope: CoroutineScope,
 ) {
@@ -69,16 +73,21 @@ class BackendSyncHost(
 
     private val titlesFile: Path = cursorFile.resolveSibling(TITLES_FILE)
 
-    /** One pull-then-push pass; waits for a pass already in flight. */
+    /**
+     * One pull-then-push pass; waits for a pass already in flight.
+     *
+     * @return the ops this pass applied. A failed push does not hide them; a
+     *   pull that failed returns 0, because the engine never reported a count.
+     */
     suspend fun syncNow(): Int = withContext(Dispatchers.IO) {
         try {
             pass.withLock { runPass() }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
-            // A store read, a bad tag or a transport reset: the cursor and the
-            // applied rows are the only durable result. Nothing is logged,
-            // because a failure can quote plaintext.
+        } catch (failure: Exception) {
+            // A store read, a bad tag or a transport reset. Nothing is logged
+            // with the message, because it could quote plaintext.
+            log("sync pass failed (${failure.javaClass.simpleName})")
             0
         }
     }
@@ -158,7 +167,11 @@ class BackendSyncHost(
         // One snapshot: the token and the key must describe the same household.
         val session = sessions() ?: return 0
         if (session.deviceId.isBlank() || session.accessToken.isBlank() || session.gatewayUrl.isBlank()) return 0
-        val key = backendContentKey(session) ?: return 0
+        val key = backendContentKey(session)
+        if (key == null) {
+            log("sync pass skipped: the stored session has no usable content key")
+            return 0
+        }
 
         val cursorStore = SyncCursorFile(cursorFile)
         val start = cursorStore.read()
@@ -181,7 +194,14 @@ class BackendSyncHost(
             baseUrl = { BackendUrls.httpBase(session.gatewayUrl) },
         )
 
-        val report = engine.pull()
+        val report = try {
+            engine.pull()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            log("sync pull failed (${failure.javaClass.simpleName})")
+            return 0
+        }
 
         // The pull is done: persist its cursor and announce what it applied even
         // if the push below fails, or the next pass would see duplicates and
@@ -193,14 +213,25 @@ class BackendSyncHost(
             titlesStore.write(recordedTitles)
         }
         for (id in target.changed) {
-            runCatching { notify(id) }
+            runCatching { notify(id) }.onFailure { failed ->
+                log("sync notify failed (${failed.javaClass.simpleName})")
+            }
         }
 
         val backlog = backlog(session.deviceId, recordedTitles)
         if (backlog.drafts.isEmpty()) {
             return report.applied
         }
-        val answer = engine.push(backlog.drafts)
+        val answer = try {
+            engine.push(backlog.drafts)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            // What the pull applied still stands (and its cursor is persisted),
+            // so the caller sees that count instead of a misleading zero.
+            log("sync push failed (${failure.javaClass.simpleName})")
+            return report.applied
+        }
         // Only an acknowledged op proves the server holds the title. A duplicate
         // ack means it already did.
         var recorded = false
