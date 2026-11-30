@@ -23,6 +23,10 @@
   .story.three .stepwrap{width:250px}
   .story.three .phone{width:250px;height:470px}
   .story.three .arrow{height:470px}
+  .story.five{gap:12px}
+  .story.five .stepwrap{width:180px}
+  .story.five .phone{width:180px;height:360px}
+  .story.five .arrow{width:16px;height:360px;font-size:18px}
   .screen{flex:1;background:#F4F7FD;border-radius:19px;padding:8px;display:flex;
           flex-direction:column;gap:6px;overflow:hidden}
   .status{display:flex;justify-content:space-between;font-size:7.5px;font-weight:700;
@@ -231,52 +235,62 @@
 
 <!-- 4 -->
 <div class="card">
-  <div class="top"><div class="num">4</div><h1>Saved steps for an app</h1></div>
-  <div class="sub">A saved sequence runs inside one app, checks its version, and stops at the payment approval.</div>
-  <div class="story">
+  <div class="top"><div class="num">4</div><h1>Working out the steps of a task</h1></div>
+  <div class="sub">The person does not know what to do; HOPA writes the steps down and does them with approval.</div>
+  <div class="story five">
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
-      <div class="appbar"><span class="dot"></span> HOPA</div>
-      <div class="msg you">Pay my electricity bill.</div>
-      <div class="msg"><b>Saved steps found</b><div class="tag">Bank &#183; Pay electricity</div></div>
-      <div class="row"><div class="icon n">&#9733;</div><div><b>Runs in Bank 4.2</b><div class="tag">last used 3 weeks ago</div></div></div>
-      <div class="btn bottom">Check and run</div>
-    </div></div><div class="step">1. Ask</div></div><div class="arrow">&#8594;</div>
+      <div class="appbar"><span class="dot"></span> Mail &#183; Receipt</div>
+      <div class="msg"><b>Washing machine</b><div class="tag">bought 14 Mar 2025</div></div>
+      <div class="msg"><b>Receipt 8841</b><div class="tag">&#8362;2,190 &#183; 2-year warranty</div></div>
+      <div class="notify" style="margin-top:auto"><b>Share to</b>
+        <div class="row hot" style="margin-top:6px"><div class="icon g">H</div><div><b>HOPA</b><div class="tag">read the receipt</div></div><span class="check">&#10003;</span></div>
+        <div class="row" style="margin-top:5px"><div class="icon g">W</div><div><b>WhatsApp</b></div></div>
+      </div>
+    </div></div><div class="step">1. Receipt</div></div><div class="arrow">&#8594;</div>
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
-      <div class="appbar"><span class="dot"></span> HOPA &#183; Saved steps</div>
-      <div class="row good"><div class="icon g">&#9733;</div><div><b>Pay electricity</b><div class="tag">saved for this bank</div></div></div>
-      <div class="row good"><div class="icon g">v</div><div><b>Version 4.2</b><div class="tag">matches the saved steps</div></div></div>
-      <div class="row"><div class="icon b">P</div><div><b>Before start</b><div class="tag">signed in, bill visible</div></div></div>
-      <div class="row warn"><div class="icon y">!</div><div><b>Mismatch stops the run</b></div></div>
-      <div class="btn bottom">Run saved steps</div>
-    </div></div><div class="step">2. Check</div></div><div class="arrow">&#8594;</div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; What to do</div>
+      <div class="msg"><b>Under warranty</b><div class="tag">covered until 14 Mar 2027</div></div>
+      <div class="msg"><b>3 steps</b><div class="tag">1. Book an authorized service</div><div class="tag">2. Bring the receipt and serial</div><div class="tag">3. Keep the repair report</div></div>
+      <div class="btn bottom">Find a service slot</div>
+    </div></div><div class="step">2. Steps</div></div><div class="arrow">&#8594;</div>
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
-      <div class="appbar"><span class="dot"></span> HOPA &#183; Approval</div>
-      <div class="msg"><b>Pay &#8362;240.00?</b><div class="tag">Blue Power &#183; electricity</div></div>
-      <div class="row"><div class="icon n">T</div><div><b>To</b><div class="tag">Blue Power Ltd</div></div></div>
-      <div class="row"><div class="icon n">F</div><div><b>From</b><div class="tag">&#183;&#183;&#183;&#183;4417</div></div></div>
-      <div class="note-in">Nothing is sent until the person approves.</div>
-      <div class="actions bottom"><span class="btn">Approve</span><span class="btn ghost">Deny</span></div>
-    </div></div><div class="step">3. Approve</div></div><div class="arrow">&#8594;</div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Service</div>
+      <div class="msg"><b>Authorized service</b><div class="tag">2.1 km &#183; warranty repair</div></div>
+      <div class="row hot"><div class="icon b">T</div><div><b>Tue 10:00</b><div class="tag">first slot</div></div><span class="check">&#10003;</span></div>
+      <div class="row"><div class="icon n">W</div><div><b>Wed 14:00</b></div></div>
+      <div class="row"><div class="icon n">T</div><div><b>Thu 09:00</b></div></div>
+      <div class="btn bottom">Book Tue 10:00</div>
+    </div></div><div class="step">3. Slot</div></div><div class="arrow">&#8594;</div>
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>9:43</span><span>&#9646;&#9646;&#9646;</span></div>
-      <div class="appbar"><span class="dot"></span> Bank</div>
-      <div class="msg"><b>Payment sent</b><div class="tag">&#8362;240.00 &#183; Blue Power Ltd</div></div>
-      <div class="row good"><div class="icon g">&#10003;</div><div><b>Confirmation 2041</b></div><span class="check">&#10003;</span></div>
-      <div class="row"><div class="icon n">F</div><div><b>From</b><div class="tag">&#183;&#183;&#183;&#183;4417</div></div></div>
-      <div class="note-in">Receipt from the bank; HOPA reports it.</div>
-    </div></div><div class="step">4. Receipt</div></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Approval</div>
+      <div class="msg"><b>Book Tue 10:00?</b><div class="tag">warranty repair &#183; no charge</div></div>
+      <div class="row"><div class="icon n">S</div><div><b>Service</b><div class="tag">authorized &#183; 2.1 km</div></div></div>
+      <div class="row"><div class="icon n">B</div><div><b>Bring</b><div class="tag">receipt, serial</div></div></div>
+      <div class="note-in">Nothing is booked until the person approves.</div>
+      <div class="actions bottom"><span class="btn">Approve</span><span class="btn ghost">Deny</span></div>
+    </div></div><div class="step">4. Approve</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:44</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Done</div>
+      <div class="msg"><b>3 of 3 done</b><div class="tag">one result for each</div></div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>Visit</b><div class="tag">Tue 10:00</div></div></div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>Documents</b><div class="tag">receipt + serial</div></div></div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>Reminder</b><div class="tag">Tue 09:00</div></div></div>
+    </div></div><div class="step">5. Done</div></div>
   </div>
   <div class="hood"><h2>Under the hood</h2>
-    <div class="hrow"><b>Scope</b><span>One app: the macro is bound to <b>app id + versionName/lastUpdateTime</b>.</span></div>
-    <div class="hrow"><b>Preflight</b><span>Version and guards (signed in, bill visible) are checked before the first step.</span></div>
-    <div class="hrow"><b>Run</b><span>Steps replay through <b>ActionExecutor</b>; no model call.</span></div>
-    <div class="hrow"><b>Approval</b><span>Payment asks in HOPA's own sheet; trust never covers it.</span></div>
-    <div class="hrow"><b>Mismatch</b><span>Version or guard fails &#8594; stop and ask; no guessing.</span></div>
+    <div class="hrow"><b>Inbound</b><span>The receipt email is shared with <b>ACTION_SEND</b>; HOPA reads that text, not the mailbox.</span></div>
+    <div class="hrow"><b>Check</b><span>Purchase date and warranty term are read from the receipt; the end date is computed.</span></div>
+    <div class="hrow"><b>Plan</b><span>Three steps, each with the reason the person needs it; the list is shown before anything runs.</span></div>
+    <div class="hrow"><b>Run</b><span>A saved macro when one exists; otherwise the model plans the step. The person approves the booking.</span></div>
+    <div class="hrow"><b>Proof</b><span>The booking confirmation and the document list are the results, not the model's claim.</span></div>
+    <div class="hrow"><b>Failure</b><span>Expired warranty or no slot &#8594; stop and say so; no invented appointment.</span></div>
   </div>
-  <div class="note">The steps belong to one app; HOPA steers and asks.</div>
+  <div class="note">The person did not know the steps; HOPA wrote them down and did them.</div>
 </div>
 
 <!-- 5 -->

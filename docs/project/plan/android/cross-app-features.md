@@ -67,7 +67,7 @@ particular, do not merge OCR or call deep links "safe".
 | Cross-app orchestration | One goal across several apps, with per-app state and checkpoints. | partial |
 | App routing | Pick the best installed app for the task and explain the choice. | partial |
 | Share / clipboard | Hand a selection or file to another app through the share sheet; no background clipboard. | partial |
-| Per-app macros | A saved, versioned sequence owned by one app with preconditions. | partial |
+| Scenarios and macros | A saved or worked-out scenario runs several steps; a step may be a versioned per-app macro. | partial |
 | App state / resume | Return to the cart, form or screen where the person stopped. | partial |
 | Notification actions | Invoke a notification's own allowlisted actions with consent. | not started |
 | Capability registry | One schema of app actions, parameters, versions and auth. | partial |
@@ -166,7 +166,7 @@ settle step for JavaScript-heavy pages, and the structured comparison table.
 | 1 | Cross-app orchestration | partial | The loop can launch another app mid-turn (`ui.launch`) and continue; recipes and graphs hold one app's steps | No planner that holds state across apps, no cross-app checkpoints, no verification handoff | Needs routing, registry and state/resume first |
 | 2 | App routing | partial | `AppRouter`, `CatalogRoutes`, `RouterHint`, installed-app list, app/site catalogue | No ranking by task, habit or availability; one app/wesite at a time | Score candidates, add usage memory, show why |
 | 3 | Share / clipboard bridge | partial | Inbound `ACTION_SEND` and `ACTION_PROCESS_TEXT` into the composer; outbound `system.share` chooser, copy buttons; `system.sendMessage` for SMS | No generic "send selection to another app" action, no clipboard read action (on purpose) | Add outbound share of the current answer/selection with an explicit tap |
-| 4 | Per-app skills / macros | partial | Recipes (`RecipeStore`) and known-app graphs; versioned board schemas elsewhere | No per-app macro package, no support/version check per app | Bundle macros with app id, version and a precondition |
+| 4 | Scenarios and macros | partial | Recipes (`RecipeStore`), known-app graphs, `ModelPlanSource` | No scenario record with steps and per-step results; no per-app macro package | Add a scenario object; bundle each step as a versioned macro |
 | 5 | App state and resume | partial | Per-step hashes and action metadata; recipes replay steps | No screen snapshot, no cart/form state, no return-to-screen contract | Needs a callback/deep link and a small state store |
 | 6 | Notification actions | not started | Nothing; no `NotificationListenerService` in the manifest | Permission, per-app opt-in, reply/confirm/pay actions, privacy model | After registry and auth; needs a privacy review |
 | 7 | App capability registry | partial | App catalogue, AppFunctions listing through the helper, model catalogue | No unified action/parameter/version/auth schema per app | Define one registry, share it with the prompt and the router |
@@ -204,12 +204,12 @@ a single "send this to ..." action that a person can trigger on a selection and
 that names the target app, plus an audit line. Clipboard *reads* are not added:
 they are invisible and too easy to abuse.
 
-### Per-app skills / macros
+### Scenarios and per-app macros
 
-A saved recipe is already a small macro. What it lacks is an owner: which app,
-which version, which precondition. "In this bank, pay by template" or "in this
-marketplace, track this price" needs a package with a support check, not one
-global recipe list.
+A scenario is the list of steps a task needs; the person may save it, or HOPA
+may work it out once. Each step can be a saved macro owned by one app, with its
+version and preconditions, or a step the model plans. The value is the list: a
+person who does not know what to do sees the steps before anything runs.
 
 ### App state and resume
 
@@ -458,10 +458,13 @@ installed set or the preference changes, and the reason is visible.
 **Definition of done:** a selection can make a round trip through HOPA to a
 named app, with an audit line and no clipboard read.
 
-### 8.7 Per-app skills / macros (partial)
+### 8.7 Scenarios and per-app macros (partial)
 
 - [x] Recipes (`RecipeStore`) and known-app graphs.
 - [x] App id, graph revision and edge guards exist in `NavGraph`/`EdgeGuard`.
+- [x] A plan source exists (`ModelPlanSource`), but it is not scenario-scoped.
+- [ ] A scenario record: steps, reasons, per-step results and one summary.
+- [ ] Saved scenario reusable across runs; a one-off plan is not saved silently.
 - [ ] Installed app version check and a per-app macro package.
 - [ ] Support check before replay ("this app version changed").
 - [ ] Per-app macro list in Settings/Act.
@@ -469,8 +472,9 @@ named app, with an audit line and no clipboard read.
 - [ ] Replay failure falls back to the model or stops honestly.
 - [ ] Device test: a bank template and a marketplace price check.
 
-**Definition of done:** a macro is scoped to an app, refuses on a mismatch, and
-replays only when its preconditions hold.
+**Definition of done:** a scenario lists its steps with a reason and a result
+for each, a saved macro is scoped to an app and refuses on a mismatch, and a
+replay happens only when its preconditions hold.
 
 ### 8.8 App state and resume (not started)
 
@@ -575,7 +579,7 @@ person can see and clear it.
 | Cross-app orchestration | 4 | app-scoped plan, checkpoints, handoff, UI |
 | App routing | 4 | preference ranking, explanation, fallback |
 | Share/clipboard | 4 | target picker, files, audit, device test |
-| Per-app macros | 2 | installed version check, UI, replay |
+| Scenarios and macros | 2 | scenario record, per-step results, per-app check |
 | State/resume | 1 | snapshot, return contract, expiry |
 | Notifications | 0 | permission, opt-in, actions, privacy |
 | Capability registry | 1 | schema, version check, shared reads |
