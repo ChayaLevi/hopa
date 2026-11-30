@@ -327,6 +327,9 @@ class ChatViewModel @Inject constructor(
         if (goal.isBlank() || settings.stepSource == "model") {
             return ""
         }
+        if (com.hopa.catalog.routing.AppFunctionIntent.asks(goal)) {
+            return ""
+        }
         val target = runCatching { container.graphTarget(goal) }.getOrNull()
         return when {
             target != null -> "Anchors \u00B7 ${target.name}"

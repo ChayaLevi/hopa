@@ -110,6 +110,9 @@ class RunCoordinator(
     ): TurnRequest {
         val facts = runCatching { container.memory.promptText() }.getOrDefault("")
         val choices = runCatching { container.usage.promptText() }.getOrDefault("")
+        // An explicit "call the app function" request must reach the model with
+        // the typed catalogue; a graph that opens the app cannot return a value.
+        val typed = com.hopa.catalog.routing.AppFunctionIntent.asks(goal)
         val character = "Character: ${settings.tone} tone, ${settings.chattiness} length."
         val memory = listOf(extraMemory, choices, facts, character)
             .filter { it.isNotBlank() }
@@ -129,9 +132,9 @@ class RunCoordinator(
             phoneAccess = phoneAccess ?: (device.sourceName != "fallback"),
             checkpoints = checkpoints,
             replay = settings.replaySkills,
-            instantCommands = settings.instantCommands,
-            useGraphs = settings.stepSource != "model",
-            graphFallback = settings.stepSource != "graph",
+            instantCommands = !typed && settings.instantCommands,
+            useGraphs = !typed && settings.stepSource != "model",
+            graphFallback = !typed && settings.stepSource != "graph",
             cloudFallback = settings.cloudFallback,
             surfaceName = device.sourceName,
             surfaceAvailable = device.sourceName != "fallback",

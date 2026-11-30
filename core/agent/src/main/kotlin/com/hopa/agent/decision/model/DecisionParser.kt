@@ -68,6 +68,12 @@ class DecisionParser {
             }
             return actionDecision(obj, kind)
         }
+        // A payload-shaped object (`{"alarms": ...}`) is the model answering with
+        // data, not an action. Treat it as text instead of a schema failure.
+        val decisionKeys = listOf("action", "say", "done", "needUser")
+        if (decisionKeys.none { obj.containsKey(it) }) {
+            return ParseOutcome(text = raw.toString())
+        }
         val decision = runCatching {
             HopaJson.element.decodeFromJsonElement(Decision.serializer(), obj)
         }.getOrElse {

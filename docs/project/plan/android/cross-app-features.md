@@ -496,12 +496,12 @@ answer, and a protected screen is refused, not guessed.
       exist, so these are installed apps, not invented partners.
 - [ ] Denial shown honestly in the chat: the code maps an error to `failed` plus
       the app's message, but the device turn below never reached it.
-- [ ] Routing: an explicit typed-function request must reach the model instead
-      of being answered by the instant-command/anchors layer first. On the S24 a
-      "use the Clock app function" goal was answered with "Opened Alarms." at 0
-      tokens, so `app.function` was never chosen.
-- [ ] Device test with a real function and a refused function, after the routing
-      fix.
+- [x] Routing: an explicit "app function" request reaches the model instead of
+      the instant-command/anchors layer (`AppFunctionIntent`). On the S24 the
+      turn then executed Clock `getAlarms` and its payload came back; before the
+      fix the same request was answered with "Opened Alarms." at 0 tokens.
+- [ ] Device test with a real function and a refused function, after the surface
+      connectivity is restored (helper running, screen access bound).
 
 **Definition of done:** one real app returns a typed result without UI tapping,
 one returns a denial, and both are visible in the chat and the receipt.

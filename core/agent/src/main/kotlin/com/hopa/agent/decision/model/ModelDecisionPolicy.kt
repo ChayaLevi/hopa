@@ -162,7 +162,9 @@ class ModelDecisionPolicy(
             return ""
         }
         return "TYPED FUNCTIONS OF THE CURRENT APP (call these instead of tapping):\n" +
-            text.take(3_000)
+            text.take(3_000) +
+            "\nAfter an app.function returns, answer in plain language; " +
+            "never return its JSON as the next action."
     }
 
     private companion object {
