@@ -407,8 +407,11 @@ class BackendSessionTest {
                 privateKey = "key",
             )
 
+            // The factory appends the link before connect() calls start() on
+            // it, so wait for both: a bare size check can observe the window in
+            // between and see a link that has not started yet.
             withTimeout(WAIT_MS) {
-                while (links.isEmpty()) delay(10)
+                while (links.isEmpty() || !links.first().started) delay(10)
             }
             assertEquals(1, links.size)
             assertTrue(links.first().started)
