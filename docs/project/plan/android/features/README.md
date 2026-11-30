@@ -24,7 +24,7 @@ exports for slides.
 | 8 | [Permission to act in an app](08-permission-to-act-in-an-app.png) | Google Calendar OAuth: create and cancel events; revoke in HOPA or Google. |
 | 9 | [Comparing options from several apps](09-comparing-options-from-several-apps.png) | Ask in HOPA; read Booking, Hotels and Airbnb screens; one table; open the source app. |
 | 10 | [Website fallback](10-website-fallback.png) | Website or store when the app is missing; no silent install. |
-| 11 | [Remembering app choices](11-remembering-app-choices.png) | Remember the app used for a task, and clear it. |
+| 11 | [Remembering app choices](11-remembering-app-choices.png) | A per-task choice (taxi → Uber) with counts; visible, editable, clearable. |
 | 12 | [Opening a specific screen](12-opening-a-specific-screen.png) | Deep link to a named screen; report "opened", not a result. |
 | 13 | [Asking about the screen](13-asking-about-the-screen.png) | Read the screen on-device; refuse protected screens. |
 | 14 | [An app answering with a result](14-an-app-answering-with-a-result.png) | Call a declared action; show the result or the denial. |

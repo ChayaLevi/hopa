@@ -624,17 +624,20 @@
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
       <div class="appbar"><span class="dot"></span> HOPA &#183; Memory</div>
-      <div class="row good"><div class="icon g">&#10003;</div><div><b>Taxi &#8594; Uber</b><div class="tag">remember my choice</div></div><div class="toggle"></div></div>
-      <div class="row good"><div class="icon g">&#10003;</div><div><b>Food &#8594; Wolt</b><div class="tag">remember my choice</div></div><div class="toggle"></div></div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>Taxi &#8594; Uber</b><div class="tag">4 of 5 &#183; last used today</div></div><div class="toggle"></div></div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>Food &#8594; Wolt</b><div class="tag">3 of 3 &#183; 2 days ago</div></div><div class="toggle"></div></div>
+      <div class="note-in">Saved from this request: Taxi &#8594; Uber.</div>
       <div class="btn ghost bottom">Clear this memory</div>
-      <div class="note-in">Visible, editable and deletable at any time.</div>
     </div></div><div class="step">3. Control</div></div>
   </div>
   <div class="hood"><h2>Under the hood</h2>
-    <div class="hrow"><b>Store</b><span><b>DataStore</b>: task class &#8594; package, count, last used.</span></div>
-    <div class="hrow"><b>Use</b><span>Router tie-break; the suggestion shows its reason.</span></div>
-    <div class="hrow"><b>Consent</b><span>A visible toggle and a clear action; no hidden profile.</span></div>
-    <div class="hrow"><b>Privacy</b><span>Only the person's own choices; no clipboard or notification inference.</span></div>
+    <div class="hrow"><b>Store</b><span><b>DataStore</b> on the phone: task class &#8594; package, count, last used. No server.</span></div>
+    <div class="hrow"><b>Record</b><span>Only when the person picks an app or finishes the task; a dismissed suggestion is not a vote.</span></div>
+    <div class="hrow"><b>Rank</b><span>Count in the recent window, then recency; a tie asks; an uninstalled app is dropped.</span></div>
+    <div class="hrow"><b>Explain</b><span>"4 of the last 5" is read from the record, not written by the model.</span></div>
+    <div class="hrow"><b>Clear</b><span>One row or all; the next route uses the new state at once.</span></div>
+    <div class="hrow"><b>Consent</b><span>Memory is off until the person enables it; every row can be removed.</span></div>
+    <div class="hrow"><b>Privacy</b><span>Choices only; no clipboard, notification or screen inference.</span></div>
   </div>
   <div class="note">A small memory, visible and removable.</div>
 </div>
