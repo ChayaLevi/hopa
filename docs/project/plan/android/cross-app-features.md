@@ -18,10 +18,10 @@ deep link is navigation; a typed action returns a result; screen context is
 read-only; a payment always asks. Every scenario runs through apps installed on
 the phone; a web page is a fallback when no app handles the task.
 
-A user-facing picture set for all fourteen plan items, plus a second worked
-example (a repair under warranty), is in [`features/`](features/): one
-scrollable page and one PNG per card, with the same plain wording. Every
-scenario runs through installed apps.
+A user-facing picture set for all fourteen plan items, plus an architecture card
+and a second worked example (a repair under warranty), is in
+[`features/`](features/): one scrollable page and one PNG per card, with the
+same plain wording. Every scenario runs through installed apps.
 
 ## 0. Review findings (P0) - do not merge as-is
 

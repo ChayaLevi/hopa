@@ -1,10 +1,10 @@
 # Cross-app features: the picture set
 
-Fifteen cards: the eleven cross-app features, the three foundations they stand
-on (deep links, screen reading, typed actions), and a second worked example.
-Each card shows the general feature, the screens a person sees in order, and a
-structured **Under the hood** block with the real mechanisms. No internal names,
-no clever wording.
+Sixteen cards: an architecture card, the eleven cross-app features, the three
+foundations they stand on (deep links, screen reading, typed actions), and a
+second worked example. Each card shows the general feature, the screens a person
+sees in order, and a structured **Under the hood** block with the real
+mechanisms. No internal names, no clever wording.
 
 Every scenario runs through apps installed on the phone. A web page appears only
 as a fallback when no app handles the task; it is never the product.
@@ -14,6 +14,7 @@ exports for slides.
 
 | # | Picture | What it shows |
 |---|---|---|
+| 0 | [How an action is chosen and performed](00-how-an-action-is-chosen.png) | The ladder of deciders, the checks, the ports, and the loop. |
 | 1 | [One task across several apps](01-one-task-across-several-apps.png) | Use several apps in order for one request, with one result. |
 | 2 | [Choosing an app for a task](02-choosing-an-app-for-a-task.png) | Pick the installed app that fits and is used before; open it, do not book. |
 | 3 | [Sending content between apps](03-sending-content-between-apps.png) | A shared selection is classified; HOPA offers a real action, not a plain relay. |
@@ -26,7 +27,7 @@ exports for slides.
 | 10 | [Website fallback](10-website-fallback.png) | Website or store when the app is missing; no silent install. |
 | 11 | [Remembering app choices](11-remembering-app-choices.png) | A per-task choice (taxi → Uber) with counts; visible, editable, clearable. |
 | 12 | [Opening a specific screen](12-opening-a-specific-screen.png) | Deep link to a named screen; report "opened", not a result. |
-| 13 | [Asking about the screen](13-asking-about-the-screen.png) | Read the screen on-device; refuse protected screens. |
+| 13 | [Asking about the screen](13-asking-about-the-screen.png) | Tap the bubble, ask about the drawn screen; the same request on a protected bank screen is refused. |
 | 14 | [An app answering with a result](14-an-app-answering-with-a-result.png) | Call a declared action; show the result or the denial. |
 | 15 | [A repair under warranty](15-a-repair-under-warranty.png) | A broken machine; HOPA checks the receipt and books the service app. |
 

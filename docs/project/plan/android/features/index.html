@@ -28,7 +28,7 @@
   .story.five .phone{width:180px;height:360px}
   .story.five .arrow{width:16px;height:360px;font-size:18px}
   .screen{flex:1;background:#F4F7FD;border-radius:19px;padding:8px;display:flex;
-          flex-direction:column;gap:6px;overflow:hidden}
+          flex-direction:column;gap:6px;overflow:hidden;position:relative}
   .status{display:flex;justify-content:space-between;font-size:7.5px;font-weight:700;
           color:#94A3B9;letter-spacing:.2px}
   .appbar{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);font-weight:700}
@@ -72,6 +72,38 @@
   .addr{background:#F4F7FD;border-radius:7px;padding:5px 8px;font-size:9px;color:var(--muted)}
   .readbar{display:flex;align-items:center;gap:4px;background:var(--blue);border:1px solid #B9CCEA;
            border-radius:6px;padding:3px 6px;font-size:8px;color:var(--blue2);font-weight:700}
+  .pipeline{background:#F1F5FC;border:1px solid var(--line);border-radius:18px;
+            padding:10px 16px 12px;margin-top:8px}
+  .stage{display:grid;grid-template-columns:132px 1fr;gap:14px;align-items:start;margin-top:10px}
+  .stage-label{font-size:11.5px;letter-spacing:1.1px;text-transform:uppercase;color:#3F5375;
+               font-weight:700;padding-top:10px}
+  .stage-body{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .dbox{background:#fff;border:2px solid var(--line);border-radius:12px;padding:10px 14px;
+        font-size:13.5px;line-height:1.25;box-shadow:0 1px 0 #E7E0D2}
+  .dbox b{font-size:14.5px}
+  .dbox .tag{font-size:11px}
+  .dbox.hot{border-color:var(--blue2);background:var(--blue)}
+  .dbox.good{border-color:var(--green2);background:var(--green)}
+  .dbox.warn{border-color:var(--gold2);background:var(--gold)}
+  .chip2{background:#fff;border:1px solid #C9D6EA;border-radius:999px;padding:6px 11px;
+         font-size:12px;font-weight:600;color:#425574}
+  .chip2 b{color:var(--ink)}
+  .json{font-family:Consolas,monospace;font-size:11.5px;background:#fff;border:1px solid #C9D6EA;
+        border-radius:8px;padding:7px 10px;color:#33456B}
+  .hint{font-size:11.5px;color:#425574;line-height:1.3}
+  .darrow{text-align:center;color:#6F7F96;font-size:16px;line-height:1;margin:3px 0}
+  .bubble{position:absolute;right:8px;bottom:10px;width:32px;height:32px;border-radius:50%;
+          background:var(--ink);color:#fff;display:grid;place-items:center;font-size:9px;
+          font-weight:800;box-shadow:0 2px 6px rgba(20,30,50,.25)}
+  .locked{background:#1B2A4A;color:#fff;border-radius:12px;padding:14px 10px;text-align:center;
+          font-size:11px;line-height:1.4}
+  .locked b{font-size:13px;display:block;margin-bottom:2px}
+  .later{width:30px;height:360px;display:flex;align-items:center;justify-content:center;
+         flex:none;position:relative}
+  .later:before{content:"";position:absolute;top:8%;bottom:8%;left:50%;border-left:2px dashed #C9D6EA}
+  .later span{background:var(--card);padding:4px 1px;font-size:9px;color:var(--muted);
+              writing-mode:vertical-rl;letter-spacing:.6px;z-index:1}
+  .ports{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
   .prices{display:flex;flex-direction:column;gap:6px}
   .price{background:#fff;border:2px solid var(--line);border-radius:10px;padding:7px 9px;font-size:10.5px;line-height:1.3}
   .price.hot{border-color:var(--blue2);background:var(--blue)}
@@ -95,6 +127,71 @@
 </style>
 </head>
 <body>
+
+<!-- 0 -->
+<div class="card arch">
+  <div class="top"><div class="num">0</div><h1>How an action is chosen and performed</h1></div>
+  <div class="sub">A goal goes down a ladder of deciders; one checked action goes to one port.</div>
+
+  <div class="pipeline">
+  <div class="stage"><div class="stage-label">Goal</div><div class="stage-body">
+    <div class="dbox hot"><b>&#8220;Book a table for 2, tomorrow 19:00&#8221;</b><div class="tag">one message, one goal</div></div>
+  </div></div>
+  <div class="darrow">&#8595;</div>
+
+  <div class="stage"><div class="stage-label">Which app</div><div class="stage-body">
+    <div class="dbox"><b>AppRouter</b><div class="tag">installed apps &#183; aliases &#183; task hints</div></div>
+    <div class="chip2">Maps</div>
+    <div class="chip2">Booking</div>
+    <div class="chip2">Calendar</div>
+    <div class="chip2">a tie &#8594; <b>ask</b></div>
+  </div></div>
+  <div class="darrow">&#8595;</div>
+
+  <div class="stage"><div class="stage-label">Which action</div><div class="stage-body">
+    <div class="chip2"><b>1</b> instant command</div>
+    <div class="chip2"><b>2</b> saved recipe / graph</div>
+    <div class="chip2"><b>3</b> rules layer (read)</div>
+    <div class="chip2"><b>4</b> model step</div>
+    <div class="chip2"><b>5</b> tree ranker</div>
+    <div class="json">{"kind":"ui.tap","ref":"Book","timeoutMs":3000}</div>
+    <div class="hint">first that answers wins; one action per step</div>
+  </div></div>
+  <div class="darrow">&#8595;</div>
+
+  <div class="stage"><div class="stage-label">Check</div><div class="stage-body">
+    <div class="dbox"><b>ActionKindRules</b><div class="tag">kind, ref, allowed URL scheme</div></div>
+    <div class="dbox warn"><b>ApprovalPolicy</b><div class="tag">read &#183; change &#183; dangerous; payment always asks</div></div>
+    <div class="dbox"><b>Grant</b><div class="tag">planned: app + scope</div></div>
+  </div></div>
+  <div class="darrow">&#8595;</div>
+
+  <div class="stage"><div class="stage-label">Perform</div><div class="stage-body">
+    <div class="dbox good"><b>ActionExecutor</b><div class="tag">one action at a time</div></div>
+    <div class="ports">
+      <div class="dbox"><b>DevicePort</b><div class="tag">ui.tap / type / swipe</div></div>
+      <div class="dbox"><b>BrowserPort</b><div class="tag">web.navigate / read</div></div>
+      <div class="dbox"><b>SystemPort</b><div class="tag">system.openLink / share</div></div>
+      <div class="dbox"><b>app.function</b><div class="tag">typed action</div></div>
+    </div>
+  </div></div>
+  <div class="darrow">&#8595;</div>
+
+  <div class="stage"><div class="stage-label">Observe</div><div class="stage-body">
+    <div class="dbox"><b>Screen</b><div class="tag">accessibility tree + OCR</div></div>
+    <div class="dbox"><b>App result</b><div class="tag">status, id, receipt</div></div>
+    <div class="dbox"><b>Run record</b><div class="tag">what was done and seen</div></div>
+    <div class="chip2">result &#8594; <b>next step</b></div>
+  </div></div>
+  <div class="stage"><div class="stage-label">Stop</div><div class="stage-body">
+    <div class="dbox good"><b>Goal met</b><div class="tag">answer with the result</div></div>
+    <div class="dbox warn"><b>Check failed</b><div class="tag">stop and ask; no guessing</div></div>
+    <div class="dbox bad"><b>App refused</b><div class="tag">show the reason, not a success</div></div>
+  </div></div>
+  </div>
+
+  <div class="note">A ladder, not a tree: cheap deterministic deciders first, the model last; the router picks the app, the ladder picks the action, and the executor never sees a step the checks did not pass.</div>
+</div>
 
 <!-- 1 -->
 <div class="card">
@@ -686,14 +783,24 @@
 <!-- 13 -->
 <div class="card">
   <div class="top"><div class="num">13</div><h1>Asking about the screen</h1></div>
-  <div class="sub">HOPA reads the current screen on the phone, and refuses protected screens.</div>
-  <div class="story three">
+  <div class="sub">The person taps the HOPA bubble, asks about the screen, and HOPA reads it or refuses.</div>
+  <div class="story five">
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
       <div class="appbar"><span class="dot"></span> Tickets</div>
       <div class="canvas">TRAIN TL 2048<div class="big">14:32</div>Platform 3<br>Car 5 &#183; Seat 12A</div>
-      <div class="note-in">The screen is drawn, so the accessibility tree has no text.</div>
-    </div></div><div class="step">1. Screen</div></div><div class="arrow">&#8594;</div>
+      <div class="note-in">The screen is drawn; the tree has no text.</div>
+      <div class="bubble">H</div>
+    </div></div><div class="step">1. Bubble</div><div class="cap">Tap it; the app stays open.</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; This screen</div>
+      <div class="msg"><b>Ask about this screen</b><div class="tag">Tickets &#183; TL 2048</div></div>
+      <div class="chip">What does it say?</div>
+      <div class="chip2" style="border-color:var(--blue2);background:var(--blue);color:var(--ink)">What time is my train?</div>
+      <div class="note-in">Only this screen is read.</div>
+      <div class="composer"><div class="input">What time is my train?</div><div class="send">&#8593;</div></div>
+    </div></div><div class="step">2. Ask</div></div><div class="arrow">&#8594;</div>
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
       <div class="appbar"><span class="dot"></span> HOPA</div>
@@ -702,19 +809,29 @@
       <div class="msg">Your train leaves at <b>14:32</b> from platform 3.</div>
       <div class="row good"><div class="icon g">&#10003;</div><div><b>Read on this phone</b></div></div>
       <div class="btn ghost bottom">Read again</div>
-    </div></div><div class="step">2. Read</div></div><div class="arrow">&#8594;</div>
+    </div></div><div class="step">3. Read</div></div><div class="later"><span>later</span></div>
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
       <div class="appbar"><span class="dot"></span> Bank</div>
-      <div class="msg"><b>Protected screen</b><div class="tag">the app blocks capture</div></div>
-      <div class="row bad"><div class="icon r">&#10005;</div><div><b>Cannot read this screen</b><div class="tag">FLAG_SECURE</div></div></div>
-      <div class="note-in">HOPA says it cannot see, instead of guessing or sending a black frame.</div>
-    </div></div><div class="step">3. Refuse</div></div>
+      <div class="locked"><b>&#128274; Protected screen</b>Bank hides this screen from capture</div>
+      <div class="note-in">FLAG_SECURE: the system blocks the screenshot.</div>
+      <div class="bubble">H</div>
+    </div></div><div class="step">4. Another screen</div><div class="cap">A second run: the bank blocks capture.</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA</div>
+      <div class="msg you">What is my balance?</div>
+      <div class="msg"><b>I cannot read this screen</b><div class="tag">FLAG_SECURE</div></div>
+      <div class="msg">Nothing was captured, and I will not guess the balance.</div>
+      <div class="btn ghost bottom">Open the bank app</div>
+    </div></div><div class="step">5. Refuse</div></div>
   </div>
   <div class="hood"><h2>Under the hood</h2>
+    <div class="hrow"><b>Entry</b><span>The bubble (or a share) starts the read; the person does not leave the app.</span></div>
+    <div class="hrow"><b>Scope</b><span>One screen per read; the bank run is separate from the train task.</span></div>
     <div class="hrow"><b>Read</b><span>Accessibility tree first; text only, no screenshots stored.</span></div>
     <div class="hrow"><b>OCR</b><span>ML Kit on-device, only when opted in and the tree has <b>under 80 characters</b>.</span></div>
-    <div class="hrow"><b>Protected</b><span><b>FLAG_SECURE</b> &#8594; "cannot see this screen"; never a black frame.</span></div>
+    <div class="hrow"><b>Protected</b><span><b>FLAG_SECURE</b> &#8594; "cannot see this screen"; never a black frame or a guess.</span></div>
     <div class="hrow"><b>Hash</b><span>OCR text is excluded from the change and verification hash.</span></div>
     <div class="hrow"><b>Privacy</b><span>Email, card, phone and OTP are redacted before the model sees text.</span></div>
   </div>
