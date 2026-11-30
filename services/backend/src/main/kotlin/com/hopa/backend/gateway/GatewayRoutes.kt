@@ -227,7 +227,9 @@ fun Application.gatewayRoutes(
                                 !config.messageLimit.allow(identity.deviceId)
                             ) {
                                 outgoing.send(
-                                    GatewayCodec.encode(errorFrame("E_RATE", "too many messages")),
+                                    GatewayCodec.encode(
+                                        errorFrame("E_RATE", "too many messages", trace = traceparent),
+                                    ),
                                 )
                                 continue
                             }
