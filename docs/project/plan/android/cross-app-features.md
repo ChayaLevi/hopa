@@ -77,6 +77,43 @@ particular, do not merge OCR or call deep links "safe".
 | Fallback web / install | Open web/PWA or store when the app is missing; never silent install. | partial |
 | Usage memory | Remember which app the person uses for a task and route there. | partial |
 
+## 0.2 Ways to operate another app
+
+Every action reaches an app through one of these channels. A deep link is not a
+separate channel: it is `system.openLink` with a named screen. A web link is one
+URI type of the same intent channel. Only `app.function` and the OAuth API return
+a structured result by contract; the rest either drive the UI or hand off to the
+OS.
+
+| Channel | Exactly what it does | Needs | Status |
+|---|---|---|---|
+| **Accessibility UI** (`ui.tap/type/swipe/scroll/back/home/launch/stop`) | Taps, types and scrolls inside any app through the accessibility tree; real UI operation, not an API. | Accessibility service; foreground or the hidden display | shipped |
+| **Android intents** (`system.*`) | Hands one request to the OS, which routes it to the app that handles it. HOPA fetches no page and reads no target data back. | A handler for the URI or action | shipped |
+| `system.openLink` | `ACTION_VIEW` with an allowlisted URI: `https://`/`http://` (web page), `mailto:`, `sms:`, `tel:`, `geo:`, `market:`, `ms-settings:`, or a known app scheme (`wa.me`, `t.me`, `waze:`, `uber:`). This is also what "deep link" means: it opens a named screen; the result is "opened", not "done". | The browser or app that claims that host/scheme | shipped |
+| `system.share` | `ACTION_SEND` text or a `content://` file through the chooser, with a temporary read grant. | A share target | shipped |
+| `system.sendMessage` | `ACTION_SENDTO` with `smsto:<number>` and the message body. | SMS app | shipped |
+| `system.call` | `ACTION_DIAL` with `tel:<number>`; opens the dialer, does not place the call. | Dialer | shipped |
+| `system.setAlarm` | The alarm-clock intent with hour and minute. | Clock app | shipped |
+| `system.uninstall` | `ACTION_DELETE` with `package:<id>`; the system asks the person. | Package installer | shipped |
+| **App-declared function** (`app.function`) | Calls an action the app itself declares (AppFunctions/MCP) with JSON parameters and returns a structured result; no taps. | The hidden helper today; a stock phone gets "not available" | helper only |
+| **Notification action** | Invokes the notification's own `Notification.Action` / `RemoteInput` through its `PendingIntent`; the app acts as itself. | `NotificationListenerService` and per-app opt-in | planned |
+| **OAuth-scoped API** | Acts through the app's official API with a token and a scope, e.g. Google Calendar `calendar.events` to create or cancel an event. | The provider's OAuth consent | planned |
+| **Web fallback** (`web.navigate/read/click/type`) | Drives a website in an off-screen WebView; not an installed app, used only when no app handles the task. | Internet; `https` only | shipped |
+
+**Not operation channels:**
+
+- **Screen reading** - accessibility tree plus OCR; read-only, opt-in,
+  `FLAG_SECURE` refused.
+- **Entry** - bubble, share/process text, press-to-talk voice; they start a
+  task, they do not act.
+- **Macros / scenarios** - replay accessibility or app-declared steps; no
+  separate mechanism.
+- **Helper / shell** - privileged path for the hidden display and AppFunction
+  listing; not a normal-phone channel.
+
+Status words in this table: **shipped** = in `main` or the open branch;
+**helper only** = works only with the hidden helper; **planned** = design only.
+
 ---
 
 ## 1. Foundations shipped in this batch
