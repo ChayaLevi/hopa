@@ -44,8 +44,8 @@ interface BackendLink {
 
     /**
      * Task replies addressed to this device (`task.ack`, `task.progress`,
-     * `task.result`, `task.error`). The Android app leaves this null; the
-     * sidecar wires it to the waiter for an approval it asked a phone.
+     * `task.result`, `task.error`). Android wires it to the task it last sent;
+     * the sidecar wires it to the waiter for an approval it asked a phone.
      */
     var onReply: (suspend (BackendEnvelope) -> Unit)?
         get() = null

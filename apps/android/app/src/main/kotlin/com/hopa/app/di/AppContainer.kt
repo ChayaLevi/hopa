@@ -391,6 +391,31 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     private val processedTasks by lazy { ProcessedTaskStore.open(context) }
 
     /**
+     * The household content key, decoded from the secret store. A sealed task
+     * and a sealed reply both open with it; anything that is not 32 bytes means
+     * the key is unusable, not a crash.
+     */
+    private suspend fun householdContentKey(): ByteArray? =
+        runCatching { java.util.Base64.getDecoder().decode(settings.backendContentKey()) }
+            .getOrNull()
+            ?.takeIf { it.size == 32 }
+
+    /** The household's devices for the send composers; shared with the sidecar's call. */
+    val deviceList = com.hopa.backend.devices.DeviceListClient()
+
+    /**
+     * A task this phone sends to a peer: seal the goal, send it, then show the
+     * peer's sealed answer. One composer, one in-flight send.
+     */
+    val sentTasks by lazy {
+        com.hopa.app.link.remote.RemoteTaskSender(
+            deviceId = { backend.deviceId },
+            link = { backend.currentLink() },
+            contentKey = { householdContentKey() },
+        )
+    }
+
+    /**
      * A task delivered by the gateway runs on the configured surface and answers
      * on the wake socket. One at a time, so two deliveries never fight over the
      * screen.
@@ -401,6 +426,9 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
             link = { backend.currentLink() },
             processed = processedTasks,
             settings = { settings.settings.first() },
+            // The household key opening a sealed delivery; a blank or malformed
+            // stored key means a sealed task cannot open and is refused.
+            contentKey = { householdContentKey() },
             surfaces = { current -> surfaces(current) },
             screen = { current -> Surfaces.state(this, current) },
             runGate = runGate,
@@ -443,6 +471,8 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         backend.onDiagnostic = { }
         // A peer's write is a hint to pull; the pass itself decides what is new.
         backend.onSyncChanged = { sync.onRemoteChanged() }
+        // The answer to a task this phone sent; a composer shows it, nothing runs.
+        backend.onReply = { frame -> sentTasks.onReply(frame) }
         // Local writes are only pushed while a household identity is stored;
         // signed out, a debounced trigger would only read settings and stop.
         appScope.launch {

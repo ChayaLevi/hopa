@@ -74,6 +74,10 @@ class BackendSession(
     @Volatile
     var onSyncChanged: (suspend (Long) -> Unit)? = null
 
+    /** A relayed reply to a task this phone sent (`task.ack`, `task.result`, …). */
+    @Volatile
+    var onReply: (suspend (BackendEnvelope) -> Unit)? = null
+
     /** The live socket, for the runner that answers a delivery on it. */
     fun currentLink(): BackendLink? = link
 
@@ -286,6 +290,8 @@ class BackendSession(
             onTask?.invoke(envelope)
         }
         created.onApproval = { envelope -> onApproval?.invoke(envelope) }
+        // A task reply addressed here is a composer's answer, never a goal.
+        created.onReply = { envelope -> onReply?.invoke(envelope) }
         // A sync notification is a seq only. The link delivers it off the reader,
         // so a slow pull cannot stall the socket.
         created.onSyncChanged = { seq -> onSyncChanged?.invoke(seq) }
