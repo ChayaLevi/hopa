@@ -146,4 +146,50 @@ public sealed class EngineHostClientBackendTests
 
         Assert.Equal("backend.status", JsonNode.Parse(sent!)!["type"]!.GetValue<string>());
     }
+
+    [Fact]
+    public async Task SendTaskAsyncSerializesTheTargetAndGoal()
+    {
+        var reader = new QueueReader();
+        var writer = new LineWriter();
+        var client = new EngineHostClient(new EngineTransport(writer, reader));
+        string? sent = null;
+        writer.OnLine = line =>
+        {
+            sent = line;
+            var id = JsonNode.Parse(line)!["id"]!.GetValue<string>();
+            reader.Push($"{{\"type\":\"task.send\",\"id\":\"{id}\",\"ok\":true,\"taskId\":\"t-1\"}}");
+        };
+
+        var reply = await client.SendTaskAsync("phone-1", "open the settings app");
+
+        var message = JsonNode.Parse(sent!)!.AsObject();
+        Assert.Equal("task.send", message["type"]!.GetValue<string>());
+        Assert.Equal("phone-1", message["toDeviceId"]!.GetValue<string>());
+        Assert.Equal("open the settings app", message["goal"]!.GetValue<string>());
+        Assert.Equal("t-1", reply?["taskId"]?.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task DevicesAsyncSerializesTheTypeAndReturnsTheItems()
+    {
+        var reader = new QueueReader();
+        var writer = new LineWriter();
+        var client = new EngineHostClient(new EngineTransport(writer, reader));
+        string? sent = null;
+        writer.OnLine = line =>
+        {
+            sent = line;
+            var id = JsonNode.Parse(line)!["id"]!.GetValue<string>();
+            reader.Push(
+                $"{{\"type\":\"devices.list\",\"id\":\"{id}\",\"ok\":true,\"items\":" +
+                "[{\"id\":\"phone-1\",\"name\":\"Pixel\",\"platform\":\"android\",\"current\":false}]}");
+        };
+
+        var devices = await client.DevicesAsync();
+
+        Assert.Equal("devices.list", JsonNode.Parse(sent!)!["type"]!.GetValue<string>());
+        Assert.Single(devices);
+        Assert.Equal("Pixel", devices[0]["name"]!.GetValue<string>());
+    }
 }

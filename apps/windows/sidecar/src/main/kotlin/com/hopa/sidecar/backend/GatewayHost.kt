@@ -3,6 +3,9 @@ package com.hopa.sidecar.backend
 import com.hopa.backend.link.BackendClient
 import com.hopa.backend.link.BackendLink
 import com.hopa.backend.link.BackendState
+import com.hopa.backend.link.TaskDraft
+import com.hopa.backend.devices.DeviceListClient
+import com.hopa.backend.devices.HouseholdDevice
 import com.hopa.backend.pairing.BackendCredentials
 import com.hopa.backend.pairing.BackendPairing
 import com.hopa.sidecar.protocol.Protocol
@@ -10,6 +13,7 @@ import com.hopa.sidecar.protocol.Stdio
 import com.hopa.sidecar.store.ChatStore
 import com.hopa.sidecar.store.RecordStore
 import com.hopa.sidecar.turn.RuntimeConfig
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -79,7 +83,8 @@ internal class GatewayHost(
     private val phones: PhoneDirectory,
     private val sync: BackendSyncHost? = null,
     private val onStatus: (JsonObject) -> Unit = {},
-) : GatewayStarter {
+    private val directory: DeviceListClient = DeviceListClient(),
+) : GatewayStarter, TaskSender, DeviceLister {
     private var current: CoroutineScope? = null
 
     /** The session [start] was given; null until then, so `paired` stays false. */
@@ -102,6 +107,10 @@ internal class GatewayHost(
     @Volatile
     private var activePhoneId: String? = null
 
+    /** The household key this link was started with; a sealed send needs it. */
+    @Volatile
+    private var activeContentKey: ByteArray? = null
+
     @Synchronized
     override fun start(session: BackendSession, contentKey: ByteArray) {
         require(contentKey.size == CONTENT_KEY_BYTES) { "content key must be $CONTENT_KEY_BYTES bytes" }
@@ -109,6 +118,7 @@ internal class GatewayHost(
         sync?.stop()
         activeSession = session
         activePhoneId = null
+        activeContentKey = contentKey
         var credentials = BackendCredentials(
             deviceId = session.deviceId,
             householdId = session.householdId,
@@ -238,6 +248,38 @@ internal class GatewayHost(
             }
         }
         return gateway.askApproval(body, timeoutMs)
+    }
+
+    /**
+     * Seals one goal and sends it to [toDeviceId]. The returned id is this
+     * client's frame id: the server routes under a new task id, and the phone's
+     * answer arrives on the socket, not on this call. Nothing logs or returns
+     * the goal.
+     */
+    override suspend fun send(toDeviceId: String, goal: String): String {
+        val link = activeLink ?: throw TaskSendException("E_AUTH", "this PC is not paired")
+        val session = activeSession ?: throw TaskSendException("E_AUTH", "this PC is not paired")
+        val contentKey = activeContentKey ?: throw TaskSendException("E_AUTH", "this PC has no household key")
+        val frame = try {
+            TaskDraft.create(contentKey, toDeviceId, session.deviceId, goal)
+        } catch (invalid: IllegalArgumentException) {
+            throw TaskSendException("E_SCHEMA", "the goal must be 1..${TaskDraft.MAX_GOAL_CHARS} characters")
+        }
+        try {
+            link.send(frame)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failed: Exception) {
+            io.log("task.send failed (${failed.javaClass.simpleName})")
+            throw TaskSendException("E_DEVICE", "the task could not be sent")
+        }
+        return frame.id
+    }
+
+    /** The household's devices, with the stored bearer; a refusal keeps its code. */
+    override suspend fun list(): List<HouseholdDevice> {
+        val credentials = activeCredentials ?: throw TaskSendException("E_AUTH", "this PC is not paired")
+        return directory.list(credentials.gatewayUrl, credentials.accessToken)
     }
 
     private fun titleOf(request: JsonObject): String =

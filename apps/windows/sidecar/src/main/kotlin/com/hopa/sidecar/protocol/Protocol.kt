@@ -2,6 +2,7 @@ package com.hopa.sidecar.protocol
 
 import com.hopa.contracts.approval.ApprovalRequest
 import com.hopa.contracts.wire.RunRecord
+import com.hopa.backend.devices.HouseholdDevice
 import com.hopa.contracts.chat.Attachment
 import com.hopa.contracts.chat.Conversation
 import kotlinx.serialization.json.Json
@@ -293,6 +294,38 @@ object Protocol {
                 add(buildJsonObject {
                     put("trigger", skill.trigger)
                     put("action", skill.action)
+                })
+            }
+        })
+    }
+
+    /** A `task.create` the window asked for; the id is the client's, not the server's. */
+    fun taskSent(id: String, taskId: String): JsonObject = buildJsonObject {
+        put("type", "task.send")
+        put("id", id)
+        put("ok", true)
+        put("taskId", taskId)
+    }
+
+    /**
+     * The household's devices for a composer's picker. Identifiers and names
+     * only; a revoked device stays in the list so the caller can show it as
+     * such, and `current` marks the device the window is running on.
+     */
+    fun devicesList(id: String, devices: List<HouseholdDevice>): JsonObject = buildJsonObject {
+        put("type", "devices.list")
+        put("id", id)
+        put("ok", true)
+        put("items", buildJsonArray {
+            devices.forEach { device ->
+                add(buildJsonObject {
+                    put("id", device.id)
+                    put("memberId", device.memberId)
+                    put("platform", device.platform)
+                    put("name", device.name)
+                    device.lastSeenAt?.let { put("lastSeenAt", it) }
+                    device.revokedAt?.let { put("revokedAt", it) }
+                    put("current", device.current)
                 })
             }
         })

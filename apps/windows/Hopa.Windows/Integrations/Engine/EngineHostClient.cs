@@ -359,6 +359,41 @@ public sealed partial class EngineHostClient : IAsyncDisposable, IChatEngine
     public Task<JsonObject> BackendStatusAsync() =>
         RequestAsync("backend.status", new JsonObject(), TimeSpan.FromSeconds(10));
 
+    /// <summary>
+    /// Seals a goal with the household key, in the sidecar, and sends it to one
+    /// household device. The goal never leaves this call in plaintext.
+    /// </summary>
+    public Task<JsonObject> SendTaskAsync(string toDeviceId, string goal) =>
+        RequestAsync(
+            "task.send",
+            new JsonObject { ["toDeviceId"] = toDeviceId, ["goal"] = goal },
+            TimeSpan.FromSeconds(20));
+
+    /// <summary>The household's devices for the composer's picker.</summary>
+    public async Task<List<JsonObject>> DevicesAsync()
+    {
+        var response = await RequestAsync("devices.list", new JsonObject(), TimeSpan.FromSeconds(20));
+        if (response["ok"]?.GetValue<bool>() != true)
+        {
+            // The sidecar names the stable code; never invent a list from a failure.
+            throw new InvalidOperationException(response["code"]?.GetValue<string>() ?? "E_SYNC");
+        }
+
+        var items = new List<JsonObject>();
+        if (response["items"] is JsonArray array)
+        {
+            foreach (var item in array)
+            {
+                if (item is JsonObject obj)
+                {
+                    items.Add(obj);
+                }
+            }
+        }
+
+        return items;
+    }
+
     public void SendDeviceResult(
         string id,
         bool ok,

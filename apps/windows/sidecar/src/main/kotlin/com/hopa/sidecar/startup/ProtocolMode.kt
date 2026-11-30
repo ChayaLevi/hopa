@@ -179,7 +179,7 @@ internal fun runProtocol(options: CliOptions) {
             ProfilesHandler(io, config),
             CapabilitiesHandler(io, capabilities),
             ConfigHandler(io, config),
-            TaskHandler(io, tasks),
+            TaskHandler(io, tasks, gateways, gateways, backendScope),
             BrowserHandler(browser),
             DeviceHandler(io, device),
             ApprovalHandler(io, approval, config, phoneKeys),
