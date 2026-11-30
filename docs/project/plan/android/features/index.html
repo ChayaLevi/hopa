@@ -120,9 +120,6 @@
   .shot .l2{display:flex;justify-content:space-between;align-items:center;font-size:7.5px;
             color:#33456B;line-height:1.6}
   .shot .mask2{width:34px;height:6px;border-radius:2px;background:#1B2A4A}
-  .shot .lock2{position:absolute;top:-7px;right:-7px;background:var(--red2);color:#fff;
-               font-size:6.5px;font-weight:800;border-radius:999px;padding:2px 5px;
-               letter-spacing:.4px}
   .ports{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
   .trace{margin-top:14px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 14px}
   .trace-title{font-size:10.5px;letter-spacing:1.1px;text-transform:uppercase;color:#3F5375;font-weight:700}
@@ -913,7 +910,13 @@
       <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
       <div class="appbar"><span class="dot"></span> HOPA</div>
       <div class="msg you">Add this train to my calendar, 20 min before.</div>
-      <div class="msg"><b>Screen text</b><div class="tag">TL 2048 &#183; 14:32 &#183; platform 3</div></div>
+      <div class="shot">
+        <div class="top2"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+        <div class="app2">Tickets</div>
+        <div class="l2"><span>TRAIN TL 2048</span><span>14:32</span></div>
+        <div class="l2"><span>Platform 3</span><span>Car 5</span></div>
+      </div>
+      <div class="hint" style="text-align:center">Screenshot &#183; read by HOPA</div>
       <div class="msg">Added: <b>Train TL 2048</b>, tomorrow 14:32. Reminder at 14:12.</div>
       <div class="row good"><div class="icon g">&#10003;</div><div><b>Created in Calendar</b></div></div>
       <div class="btn ghost bottom">Open the event</div>
@@ -977,7 +980,6 @@
       <div class="appbar"><span class="dot"></span> HOPA</div>
       <div class="msg you">What are these deductions?</div>
       <div class="shot">
-        <div class="lock2">HIDDEN</div>
         <div class="top2"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
         <div class="app2">Payslip &#183; Nov</div>
         <div class="l2"><span>Gross</span><span class="mask2"></span></div>
@@ -985,7 +987,7 @@
         <div class="l2"><span>Pension</span><span class="mask2"></span></div>
         <div class="l2"><span>Net</span><span class="mask2"></span></div>
       </div>
-      <div class="hint" style="text-align:center">&#128274; Screenshot &#183; sensitive values hidden</div>
+      <div class="hint" style="text-align:center">&#128274; Screenshot &#183; amounts hidden</div>
       <div class="msg"><b>Each line, in plain words</b><div class="tag">read from this payslip</div></div>
       <div class="row"><div class="icon n">T</div><div><b>Income tax</b><div class="tag">monthly tax on the salary</div></div></div>
       <div class="row"><div class="icon n">B</div><div><b>Bituach Leumi</b><div class="tag">national insurance</div></div></div>
