@@ -11,6 +11,8 @@ public partial class MainWindow
     {
         if (client == null)
         {
+            // Never a silent click: an unpaired window says why it cannot send.
+            StatusText.Text = "Pair this PC with the backend first.";
             return;
         }
 

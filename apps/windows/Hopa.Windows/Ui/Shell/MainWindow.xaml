@@ -65,7 +65,7 @@
                     </StackPanel>
                     <TextBlock x:Name="StatusText" Grid.Column="2" Text="" VerticalAlignment="Center"
                                Margin="16,0,210,0" FontSize="10" Foreground="#9A9488"
-                               TextTrimming="CharacterEllipsis" Visibility="Collapsed" />
+                               TextTrimming="CharacterEllipsis" />
                     <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right"
                                 VerticalAlignment="Center">
                         <Button x:Name="SendTaskButton" Content="Send to phone" Width="104" Height="28"
