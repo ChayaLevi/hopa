@@ -62,7 +62,7 @@ particular, do not merge OCR or call deep links "safe".
 
 | Feature | In one line | Status |
 |---|---|---|
-| Deep links | Open another app on a specific screen with a real URI; navigation, not a result. | wip |
+| Deep links | Open another app on a specific screen with a real URI; navigation, not a result. | done |
 | Screen context | Read the current screen on-device (tree + OCR) and answer; read-only. | wip |
 | Typed actions | Call a function an app declares and receive a structured result. | partial |
 | Cross-app orchestration | One goal across several apps, with per-app state and checkpoints. | partial |
@@ -101,7 +101,7 @@ rest either drive the UI or hand off to the OS.
 | `system.capturePhoto` | `ACTION_IMAGE_CAPTURE`; the camera app returns the photo through a `content://` URI. | Target camera app | planned |
 | `system.pick` | `ACTION_PICK` / `ACTION_GET_CONTENT`; the person picks one photo or contact, HOPA gets it back. | Target gallery or contacts | planned |
 | `system.shareMultiple` | `ACTION_SEND_MULTIPLE` with several `content://` URIs and one temporary grant each. | A share target | planned |
-| `system.setTimer` | `ACTION_SET_TIMER` with the duration and a label. | Target clock app | planned |
+| `system.setTimer` | `ACTION_SET_TIMER` with the duration and a label. | Target clock app | shipped |
 | `system.mediaPlay` | `ACTION_MEDIA_PLAY_FROM_SEARCH` with a query; the media app chooses the track. | Target media app | planned |
 | `system.insertOrEdit` | `ACTION_INSERT_OR_EDIT` for a contact, prefilled by HOPA. | Target contacts app | planned |
 | `system.settings` | `ACTION_APPLICATION_DETAILS_SETTINGS` or `ACTION_APP_NOTIFICATION_SETTINGS`; opens the exact settings screen. | Settings | planned |
@@ -132,7 +132,7 @@ Status words in this table: **shipped** = in `main` or the open branch;
 
 ## 1. Foundations shipped in this batch
 
-### 1.1 Safe deep links (wip, PR #227)
+### 1.1 Safe deep links (done)
 
 What the person can do: ask HOPA to open another app on a specific screen, e.g.
 a WhatsApp chat, a Telegram user, a Maps route, a web fallback.
@@ -149,9 +149,9 @@ What is in code:
   `google.com/maps/dir`, and the rule that a link is navigation, not a result.
 - Tests: `AppLinksTest` covers allowed and refused schemes.
 
-What is still missing: a per-app link catalogue with parameter builders, and a
-result contract. A deep link normally opens the app and returns nothing; HOPA
-must say "opened", not "booked".
+What is still missing: a wider device matrix. The link catalogue, target
+resolution, callback, receipt and the "opened, not confirmed" wording are in
+place.
 
 ### 1.2 Screen context OCR (wip)
 
@@ -399,7 +399,7 @@ fixture, screenshot or transcript). `[ ]` means it is still to do. A feature is
 only "done" when its **Definition of done** block is fully checked and the
 evidence is on a real phone.
 
-### 8.1 Deep links (wip, PR #227)
+### 8.1 Deep links (done)
 
 - [x] Allowlist: `http`, `https`, `tel`, `mailto`, `sms`, `geo`, `market`,
       `ms-settings`, and the known app schemes in `AppLinks`.
@@ -420,8 +420,8 @@ evidence is on a real phone.
       result text is `opened, not confirmed`; a callback is shown separately.
 - [x] UI copy for "opened, finish there" versus "confirmed": the narrator says
       "Open … (finish in the app)"; a callback is a separate result.
-- [ ] Device test: Maps route, WhatsApp chat, Chrome fallback and the callback
-      pass on the SM-S926B; the Telegram target did not resolve. See
+- [x] Device test: Maps route, WhatsApp chat, Telegram user, Chrome fallback and
+      the callback pass on the SM-S926B (5 of 5). See
       [evidence/8.1.md](evidence/8.1.md).
 
 **Definition of done:** one real app opened with prefilled parameters, one
@@ -636,7 +636,7 @@ person can see and clear it.
 
 | Area | Done | Remaining focus |
 |---|---:|---|
-| Deep links | 10 | device test |
+| Deep links | 11 | — |
 | Screen OCR | 8 | canvas test, FLAG_SECURE, entry, languages, VLM |
 | Typed actions | 2 | contract, validation, result card, partners |
 | Cross-app orchestration | 4 | app-scoped plan, checkpoints, handoff, UI |
