@@ -13,7 +13,6 @@ import com.hopa.stores.DEFAULT_BACKEND_URL
 import com.hopa.stores.SecretStore
 import com.hopa.stores.SettingsRepository
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.settingsDataStore by preferencesDataStore(name = "hopa_settings")
@@ -26,8 +25,13 @@ class DataStoreSettingsRepository(
         context.settingsDataStore.data.map(DataStoreSettingsRepository::settingsFrom)
 
     override suspend fun update(transform: (AppSettings) -> AppSettings) {
-        val next = transform(settings.first())
         context.settingsDataStore.edit { prefs ->
+            // Transform the current preferences inside `edit`, not a snapshot
+            // read outside it: two writers that both read first would otherwise
+            // write whole-map snapshots and silently revert each other (the
+            // sync cursor, the title record and the credential epoch all share
+            // this path with the UI and the sign-in flow).
+            val next = transform(settingsFrom(prefs))
             prefs[PROVIDER] = next.provider
             prefs[ENDPOINT] = next.endpoint
             prefs[MODEL] = next.model
