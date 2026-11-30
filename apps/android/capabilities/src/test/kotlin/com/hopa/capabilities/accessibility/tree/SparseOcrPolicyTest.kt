@@ -34,6 +34,13 @@ class SparseOcrPolicyTest {
     }
 
     @Test
+    fun a_blocked_capture_is_stated_once() {
+        val once = SparseOcrPolicy.blocked("Camera")
+        assertTrue(once.contains(SparseOcrPolicy.BLOCKED_NOTE))
+        assertEquals(once, SparseOcrPolicy.blocked(once))
+    }
+
+    @Test
     fun the_merged_text_is_capped() {
         val merged = SparseOcrPolicy.merge("tree", "x".repeat(20_000))
         assertEquals(SparseOcrPolicy.MAX_OBSERVATION_CHARS, merged.length)

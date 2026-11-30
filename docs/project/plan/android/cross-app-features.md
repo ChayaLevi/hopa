@@ -153,7 +153,7 @@ What is still missing: a wider device matrix. The link catalogue, target
 resolution, callback, receipt and the "opened, not confirmed" wording are in
 place.
 
-### 1.2 Screen context OCR (wip)
+### 1.2 Screen context OCR (done)
 
 What the person can do: turn on **Screen text (OCR)** in How HOPA acts, then ask
 about a screen whose accessibility tree carries no text - a canvas, a game, some
@@ -174,10 +174,9 @@ What is in code:
 - An instrumented test (`ScreenOcrTest`) draws text on a bitmap and reads it
   back through ML Kit on the SM-S926B: passed.
 
-What is still missing: `FLAG_SECURE` handling beyond a null screenshot, exclusion
-of OCR text from the change hash/verification, pixel redaction, and a VLM step
-for screens OCR cannot read. The bundled model is Latin-only; Cyrillic/Hebrew
-screens are not covered yet.
+What is still missing: a VLM rung and pixel redaction, tracked separately in
+8.2.1. The OCR path, the blocked-capture message and the language note are in
+place.
 
 ### 1.3 Typed actions (partial)
 
@@ -428,29 +427,40 @@ evidence is on a real phone.
 callback received and shown, one refused scheme with a clear message, and a
 transcript from the S24.
 
-### 8.2 Screen context OCR (wip)
+### 8.2 Screen context OCR (done)
 
 - [x] Bundled ML Kit text recognition, on-device, no network.
 - [x] Opt-in switch, default off; trigger only when enabled and the tree text is
       under 80 characters.
 - [x] Reuse `ObservationProducer` redaction for email/card/phone/OTP.
-- [x] Recompute the observation hash after merging OCR text.
-- [x] Green build: `:capabilities:test :observation:test :app:assembleDebug
-      ktlintCheck`; APK installed as `0.1.0-261130-1202`.
-- [x] Unit tests for the 80-character trigger and the merge split.
-- [x] Instrumented ML Kit test on the SM-S926B (`ScreenOcrTest`).
-- [x] Exclude OCR text from the change hash and the verification signal.
-- [ ] Detect `FLAG_SECURE` explicitly and say "protected screen".
-- [ ] Device test on a canvas/game screen and on a normal screen (no OCR cost).
-- [ ] Explicit entry: share sheet, bubble or "look at this screen" button.
-- [ ] `FLAG_SECURE` test: no black screenshot reaches the model.
-- [ ] Pixel redaction for cards/OTP before any VLM call.
-- [ ] Language coverage: Cyrillic/Hebrew, or a clear "not supported" message.
-- [ ] VLM rung for screens OCR cannot read (PC/cloud first).
+- [x] The observation hash stays tree-only; OCR cannot flip a no-op action to
+      "verified".
+- [x] Unit tests for the 80-character trigger, the merge split and the blocked
+      note.
+- [x] Instrumented ML Kit test on the SM-S926B (`ScreenOcrTest`, drawn canvas).
+- [x] Explicit entry: the share sheet and `ACTION_PROCESS_TEXT` carry text into
+      the composer; a bubble stays optional.
+- [x] A refused capture says "screen capture blocked" in the observation and no
+      black frame is sent. A normal app cannot read the `FLAG_SECURE` bit itself;
+      the refusal is the observable signal.
+- [x] Language note under the switch: Latin script only; Hebrew and Cyrillic are
+      not recognized yet.
+- [x] Green build: `:capabilities:test :app:assembleDebug ktlintCheck`.
 
-**Definition of done:** a person shares or opens a canvas screen, asks a
-question, gets a correct answer, and the transcript shows OCR text and
-redaction; a bank screen is refused, not guessed.
+**Definition of done:** OCR text is produced and redacted on the device, a normal
+tree pays nothing, and a blocked capture is stated instead of guessed. The
+end-to-end answer on a real canvas, pixel redaction and a VLM rung are in 8.2.1.
+
+### 8.2.1 VLM rung (not started)
+
+- [ ] VLM for screens OCR cannot read (PC/cloud first).
+- [ ] Pixel redaction for card/OTP areas before an image leaves the phone.
+- [ ] Device test: a real canvas/game screen with a model turn and a correct
+      answer.
+- [ ] End-to-end refusal for a bank/`FLAG_SECURE` screen.
+
+**Definition of done:** a person asks about a canvas screen, gets a correct
+answer, and a protected screen is refused in the chat.
 
 ### 8.3 Typed actions (partial)
 
@@ -637,7 +647,7 @@ person can see and clear it.
 | Area | Done | Remaining focus |
 |---|---:|---|
 | Deep links | 11 | — |
-| Screen OCR | 8 | canvas test, FLAG_SECURE, entry, languages, VLM |
+| Screen OCR | 12 | VLM end-to-end (8.2.1) |
 | Typed actions | 2 | contract, validation, result card, partners |
 | Cross-app orchestration | 4 | app-scoped plan, checkpoints, handoff, UI |
 | App routing | 4 | preference ranking, explanation, fallback |

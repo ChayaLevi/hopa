@@ -312,6 +312,11 @@ fun HowHopaActsScreen(
                             fontSize = 11.sp,
                             color = HopaColor.TextHint,
                         )
+                        Text(
+                            "Latin script only; Hebrew and Cyrillic are not recognized yet.",
+                            fontSize = 10.sp,
+                            color = HopaColor.TextHint,
+                        )
                     }
                     Switch(
                         checked = state.settings.ocr,

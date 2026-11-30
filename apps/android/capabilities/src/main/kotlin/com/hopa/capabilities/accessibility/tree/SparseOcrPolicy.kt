@@ -19,7 +19,24 @@ internal object SparseOcrPolicy {
     /** The observation text cap the rest of the pipeline already uses. */
     const val MAX_OBSERVATION_CHARS = 6_000
 
+    /** What the model sees when the system refuses the screenshot. */
+    const val BLOCKED_NOTE = "[screen capture blocked: this app hides the screen]"
+
     fun shouldRead(treeText: String): Boolean = treeText.length < TREE_LIMIT
+
+    /** State a refused capture once; a normal tree is left untouched. */
+    fun blocked(treeText: String): String {
+        if (treeText.contains(BLOCKED_NOTE)) {
+            return treeText
+        }
+        return buildString {
+            append(treeText.trimEnd())
+            if (isNotEmpty()) {
+                append("\n\n")
+            }
+            append(BLOCKED_NOTE)
+        }.take(MAX_OBSERVATION_CHARS)
+    }
 
     fun merge(treeText: String, ocr: String): String {
         if (ocr.isBlank()) {

@@ -30,6 +30,10 @@ class AccessibilityDevice(
     private val producer = com.hopa.observation.produce.ObservationProducer()
     private var lastShot = 0L
 
+    /** Set when the system refused the last capture; cleared per observation. */
+    @Volatile
+    private var captureBlocked = false
+
     override suspend fun observe(): Observation {
         // A rebind after an update can leave a short window where access is on
         // but the new instance has not connected yet. Waiting a moment is
@@ -54,7 +58,17 @@ class AccessibilityDevice(
         if (!SparseOcrPolicy.shouldRead(observation.text)) {
             return observation
         }
-        val shot = runCatching { screenshot() }.getOrNull() ?: return observation
+        captureBlocked = false
+        val shot = runCatching { screenshot() }.getOrNull()
+        if (shot == null) {
+            // A normal app cannot read the FLAG_SECURE bit; the system only
+            // refuses the capture. Say that instead of showing a black frame.
+            return if (captureBlocked) {
+                observation.copy(text = SparseOcrPolicy.blocked(observation.text))
+            } else {
+                observation
+            }
+        }
         val recognised = ScreenOcr.recognize(shot, SparseOcrPolicy.MAX_OCR_CHARS)
         if (recognised.isBlank()) {
             return observation
@@ -215,6 +229,7 @@ class AccessibilityDevice(
                         override fun onFailure(errorCode: Int) {
                             // FLAG_SECURE lands here; say nothing rather than
                             // capture something the app asked to hide.
+                            captureBlocked = true
                             continuation.resume(null)
                         }
                     },
