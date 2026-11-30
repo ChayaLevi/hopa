@@ -82,10 +82,6 @@ internal class GatewayHost(
 ) : GatewayStarter {
     private var current: CoroutineScope? = null
 
-    /** True once this start's link reached `Live` and the sync host was started. */
-    @Volatile
-    private var syncStarted = false
-
     /** The session [start] was given; null until then, so `paired` stays false. */
     @Volatile
     private var activeSession: BackendSession? = null
@@ -111,7 +107,6 @@ internal class GatewayHost(
         require(contentKey.size == CONTENT_KEY_BYTES) { "content key must be $CONTENT_KEY_BYTES bytes" }
         current?.cancel()
         sync?.stop()
-        syncStarted = false
         activeSession = session
         activePhoneId = null
         var credentials = BackendCredentials(
@@ -180,6 +175,7 @@ internal class GatewayHost(
         // scope, so replacing a link also stops the old one reporting.
         val live = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]))
         current = live
+        val syncTrigger = LiveSyncTrigger { sync?.start() }
         live.launch {
             collectGatewayState(
                 states = link.state,
@@ -192,15 +188,7 @@ internal class GatewayHost(
                 },
                 config = config,
                 onStatus = onStatus,
-                onState = { state ->
-                    // One pass per connection: the pull reconciles everything a
-                    // peer wrote while this PC was away. Later frames arrive as
-                    // `sync.changed` and ask for their own pass.
-                    if (state is BackendState.Live && !syncStarted) {
-                        syncStarted = true
-                        sync?.start()
-                    }
-                },
+                onState = syncTrigger::onState,
             )
         }
         live.launch { gateway.runForever(live) }
@@ -261,6 +249,26 @@ internal class GatewayHost(
 
     private companion object {
         const val CONTENT_KEY_BYTES = 32
+    }
+}
+
+/**
+ * Starts a sync pass whenever the gateway enters `Live`.
+ *
+ * A reconnect must pull again: the server does not replay what a peer wrote
+ * while this PC was offline, so a pass that ran only on the first connection
+ * would leave those ops invisible until someone happens to send `sync.changed`.
+ * A presence re-emit of `Live` is not a reconnect and does not add a pass.
+ */
+internal class LiveSyncTrigger(private val onConnected: () -> Unit) {
+    private var wasLive = false
+
+    fun onState(state: BackendState) {
+        val live = state is BackendState.Live
+        if (live && !wasLive) {
+            onConnected()
+        }
+        wasLive = live
     }
 }
 

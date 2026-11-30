@@ -77,28 +77,42 @@ class GatewayStateTest {
     }
 
     @Test
-    fun `the collector reports the live state to the sync trigger`() = runTest {
+    fun `each return to live starts another pass`() = runTest {
         val states = MutableStateFlow<BackendState>(BackendState.Disconnected)
-        val config = RuntimeConfig()
-        val seen = mutableListOf<BackendState>()
+        val passes = mutableListOf<Unit>()
+        val trigger = LiveSyncTrigger { passes += Unit }
 
         val job = launch {
             collectGatewayState(
                 states = states,
                 session = session,
                 resolvePhone = { null },
-                config = config,
+                config = RuntimeConfig(),
                 onStatus = {},
-                onState = { state -> seen += state },
+                onState = trigger::onState,
             )
         }
         runCurrent()
-        assertEquals(BackendState.Disconnected, seen.single())
 
         states.value = BackendState.Live("pc-1", 0, emptyList())
         runCurrent()
-        assertEquals(2, seen.size)
-        assertEquals(true, seen.last() is BackendState.Live)
+        assertEquals(1, passes.size)
+
+        // A presence change re-emits Live; that is not a reconnect.
+        states.value = BackendState.Live("pc-1", 0, listOf("phone-1"))
+        runCurrent()
+        assertEquals(1, passes.size)
+
+        states.value = BackendState.Failed("closed", false)
+        runCurrent()
+        states.value = BackendState.Connecting
+        runCurrent()
+        assertEquals(1, passes.size)
+
+        // A new socket after a drop must reconcile what was written while away.
+        states.value = BackendState.Live("pc-1", 0, emptyList())
+        runCurrent()
+        assertEquals(2, passes.size)
 
         job.cancel()
         runCurrent()
