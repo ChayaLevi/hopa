@@ -32,7 +32,7 @@ unticked until the run is recorded.
 | Check | A turn typed on the phone appears on the PC, and back |
 | Target | ≤ 2 s (target, measure and record) |
 | Command / Where proven | Automated backend leg: `apps\android\gradlew.bat -p services/backend :test --tests "*SyncExitRunTest*"` — ten sealed turns each way between two devices of one member, over the real `POST/GET /v1/sync/ops` routes and the real Postgres schema, each round asserting the plan's 2 s bound. On-device render leg: warm the service (`/v1/health`), pair a phone and a PC into one household, type a turn on the phone, watch it land on the PC, then type a turn on the PC and watch it land on the phone. Record the trace id and the wall-clock delta for each direction. |
-| Evidence | `SyncExitRunTest` (`ten sealed rounds each way, ciphertext only, a revoked device refused and a second member isolated`), run 2026-11-30 in the full suite (`cleanTest :test`, 66 suites, 405 tests, 0 failures, 0 skipped): **10/10 rounds each way within 2000 ms** — `sync exit run summary: rounds=10 phone->PC p50=50ms max=93ms PC->phone p50=49ms max=63ms ciphertextOnly=true revokedRefused=true otherMemberIsolated=true`. On-device render leg **pending the physical exit run** — trace ids `____`, timestamps `____` |
+| Evidence | `SyncExitRunTest` (`ten sealed rounds each way, ciphertext only, a revoked device refused and a second member isolated`), run 2026-11-30 in the full suite (`cleanTest :test`, 66 suites, 409 tests, 0 failures, 0 skipped): **10/10 rounds each way within 2000 ms** — `sync exit run summary: rounds=10 phone->PC p50=50ms max=93ms PC->phone p50=49ms max=63ms ciphertextOnly=true revokedRefused=true otherMemberIsolated=true`. On-device render leg **pending the physical exit run** — trace ids `____`, timestamps `____` |
 | Status | - [ ] |
 
 ## Check 2 — a revoked device is cut off
@@ -131,7 +131,7 @@ rounds, a second member's device of the same household pulls, then that device i
 through `DELETE /v1/devices/{id}` and retries the push.
 
 Command: `apps\android\gradlew.bat -p services/backend cleanTest :test --no-daemon`
-(the Postgres-backed suites ran — 66 suites, 405 tests, 0 failures, 0 skipped; Docker was
+(the Postgres-backed suites ran — 66 suites, 409 tests, 0 failures, 0 skipped; Docker was
 available).
 
 Measured lines, verbatim from the run's output:
