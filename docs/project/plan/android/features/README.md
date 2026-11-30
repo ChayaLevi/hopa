@@ -28,7 +28,7 @@ exports for slides.
 | 10 | [Website fallback](10-website-fallback.png) | Website or store when the app is missing; no silent install. |
 | 11 | [Remembering app choices](11-remembering-app-choices.png) | A per-task choice (taxi → Uber) with counts; visible, editable, clearable. |
 | 12 | [Opening a specific screen](12-opening-a-specific-screen.png) | Deep link to a named screen; report "opened", not a result. |
-| 13 | [Asking about the screen](13-asking-about-the-screen.png) | Type a question over the ticket and get the answer; the same over a protected bank screen is refused. |
+| 13 | [Asking about the screen](13-asking-about-the-screen.png) | Ask HOPA to add the image-only ticket to Calendar; it reads the screen; a protected bank screen is refused. |
 | 14 | [An app answering with a result](14-an-app-answering-with-a-result.png) | Call a declared action; show the result or the denial. |
 | 15 | [A repair under warranty](15-a-repair-under-warranty.png) | A broken machine; HOPA checks the receipt and books the service app. |
 

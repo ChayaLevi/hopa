@@ -880,7 +880,7 @@
 <!-- 13 -->
 <div class="card">
   <div class="top"><div class="num">13</div><h1>Asking about the screen</h1></div>
-  <div class="sub">The bubble opens a question field over the app; HOPA reads that screen or refuses it.</div>
+  <div class="sub">The ticket is an image; HOPA reads it, adds the trip to Calendar, and refuses a protected screen.</div>
   <div class="story">
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
@@ -889,17 +889,17 @@
       <div class="asksheet">
         <div class="title">Ask about this screen</div>
         <div class="tag">Tickets &#183; this screen</div>
-        <div class="inputrow"><div class="input">What time is my train?</div><div class="send">&#8593;</div></div>
+        <div class="inputrow"><div class="input">Add this train to my calendar</div><div class="send">&#8593;</div></div>
       </div>
     </div></div><div class="step">1. Ask</div><div class="cap">Typed over the app; the ticket stays open.</div></div><div class="arrow">&#8594;</div>
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
       <div class="appbar"><span class="dot"></span> HOPA</div>
-      <div class="msg you">What time is my train?</div>
-      <div class="msg"><b>Screen text</b><div class="tag">TL 2048 &#183; platform 3 &#183; 14:32</div></div>
-      <div class="msg">Your train leaves at <b>14:32</b> from platform 3.</div>
-      <div class="row good"><div class="icon g">&#10003;</div><div><b>Read on this phone</b></div></div>
-      <div class="btn ghost bottom">Read again</div>
+      <div class="msg you">Add this train to my calendar, 20 min before.</div>
+      <div class="msg"><b>Screen text</b><div class="tag">TL 2048 &#183; 14:32 &#183; platform 3</div></div>
+      <div class="msg">Added: <b>Train TL 2048</b>, tomorrow 14:32. Reminder at 14:12.</div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>Created in Calendar</b></div></div>
+      <div class="btn ghost bottom">Open the event</div>
     </div></div><div class="step">2. Read</div></div><div class="later" style="height:400px"><span>later</span></div>
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
@@ -924,6 +924,7 @@
     <div class="hrow"><b>Entry</b><span>The bubble opens an input over the app; the question is typed or spoken.</span></div>
     <div class="hrow"><b>Scope</b><span>One screen per read; the bank run is separate from the train task.</span></div>
     <div class="hrow"><b>Read</b><span>Accessibility tree first; text only, no screenshots stored.</span></div>
+    <div class="hrow"><b>Action</b><span>The read text becomes the parameters of the next step; the person retypes nothing.</span></div>
     <div class="hrow"><b>OCR</b><span>ML Kit on-device, only when opted in and the tree has <b>under 80 characters</b>.</span></div>
     <div class="hrow"><b>Protected</b><span><b>FLAG_SECURE</b> &#8594; "cannot see this screen"; never a black frame or a guess.</span></div>
     <div class="hrow"><b>Hash</b><span>OCR text is excluded from the change and verification hash.</span></div>
