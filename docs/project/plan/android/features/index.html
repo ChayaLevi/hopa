@@ -104,6 +104,12 @@
   .later span{background:var(--card);padding:4px 1px;font-size:9px;color:var(--muted);
               writing-mode:vertical-rl;letter-spacing:.6px;z-index:1}
   .ports{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+  .trace{margin-top:14px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 14px}
+  .trace-title{font-size:10.5px;letter-spacing:1.1px;text-transform:uppercase;color:#3F5375;font-weight:700}
+  .trace-row{display:flex;align-items:center;gap:8px;margin-top:7px;flex-wrap:wrap}
+  .tbox{background:#F4F7FD;border:1px solid #C9D6EA;border-radius:9px;padding:6px 10px;font-size:11.5px;line-height:1.25}
+  .tbox b{display:block;font-size:12px}
+  .tarrow{color:#6F7F96;font-size:14px}
   .prices{display:flex;flex-direction:column;gap:6px}
   .price{background:#fff;border:2px solid var(--line);border-radius:10px;padding:7px 9px;font-size:10.5px;line-height:1.3}
   .price.hot{border-color:var(--blue2);background:var(--blue)}
@@ -191,6 +197,74 @@
   </div>
 
   <div class="note">A ladder, not a tree: cheap deterministic deciders first, the model last; the router picks the app, the ladder picks the action, and the executor never sees a step the checks did not pass.</div>
+</div>
+
+<!-- 0.1 -->
+<div class="card arch">
+  <div class="top"><div class="num" style="font-size:16px">0.1</div><h1>Inside ActionExecutor</h1></div>
+  <div class="sub">One checked action enters; one port call and one recorded result leave.</div>
+
+  <div class="pipeline">
+    <div class="stage"><div class="stage-label">Input</div><div class="stage-body">
+      <div class="json">{"kind":"ui.tap","ref":"Book","timeoutMs":3000}</div>
+      <div class="hint">one action, already chosen by the ladder</div>
+    </div></div>
+    <div class="darrow">&#8595;</div>
+
+    <div class="stage"><div class="stage-label">1 Validate</div><div class="stage-body">
+      <div class="dbox"><b>ActionKindRules</b><div class="tag">kind exists; ref / url / text per kind; URL scheme allowed</div></div>
+    </div></div>
+    <div class="darrow">&#8595;</div>
+
+    <div class="stage"><div class="stage-label">2 Approve</div><div class="stage-body">
+      <div class="dbox warn"><b>ApprovalPolicy</b><div class="tag">read &#8594; run &#183; change &#8594; sheet &#183; payment &#8594; always sheet</div></div>
+      <div class="chip2"><b>grant</b> &#8594; app + scope</div>
+      <div class="hint">denied &#8594; stop; the port is never called</div>
+    </div></div>
+    <div class="darrow">&#8595;</div>
+
+    <div class="stage"><div class="stage-label">3 Route</div><div class="stage-body">
+      <div class="chip2"><b>ui.*</b> &#8594; DevicePort</div>
+      <div class="chip2"><b>web.*</b> &#8594; BrowserPort</div>
+      <div class="chip2"><b>system.*</b> &#8594; SystemPort</div>
+      <div class="chip2"><b>app.function</b> &#8594; typed</div>
+      <div class="chip2"><b>ui.wait</b> &#8594; clock</div>
+    </div></div>
+    <div class="darrow">&#8595;</div>
+
+    <div class="stage"><div class="stage-label">4 Act</div><div class="stage-body">
+      <div class="dbox good"><b>Port call</b><div class="tag">exactly one; the port throws on failure</div></div>
+    </div></div>
+    <div class="darrow">&#8595;</div>
+
+    <div class="stage"><div class="stage-label">5 Record</div><div class="stage-body">
+      <div class="dbox"><b>RunRecord</b><div class="tag">action, approval, result, before/after hash</div></div>
+      <div class="hint">text goes back to the loop; an error stays an error</div>
+    </div></div>
+    <div class="darrow">&#8595;</div>
+
+    <div class="stage"><div class="stage-label">Exits</div><div class="stage-body">
+      <div class="dbox bad"><b>Schema</b><div class="tag">refused before any port</div></div>
+      <div class="dbox bad"><b>Denied</b><div class="tag">no call, no retry</div></div>
+      <div class="dbox bad"><b>Unsupported</b><div class="tag">no handler for the kind</div></div>
+      <div class="dbox bad"><b>Failed</b><div class="tag">reason from the port</div></div>
+    </div></div>
+  </div>
+
+  <div class="trace">
+    <div class="trace-title">Example trace</div>
+    <div class="trace-row">
+      <div class="tbox"><b>ui.tap</b>ref "Book"</div>
+      <div class="tarrow">&#8594;</div>
+      <div class="tbox"><b>DevicePort.tap</b>accessibility node</div>
+      <div class="tarrow">&#8594;</div>
+      <div class="tbox"><b>"tapped"</b>no exception</div>
+      <div class="tarrow">&#8594;</div>
+      <div class="tbox"><b>Step 3</b>action, approval, hash</div>
+    </div>
+  </div>
+
+  <div class="note">It does not choose the action, plan, or retry: one action per call, and a failure is returned as a failure.</div>
 </div>
 
 <!-- 1 -->
@@ -783,24 +857,15 @@
 <!-- 13 -->
 <div class="card">
   <div class="top"><div class="num">13</div><h1>Asking about the screen</h1></div>
-  <div class="sub">The person taps the HOPA bubble, asks about the screen, and HOPA reads it or refuses.</div>
-  <div class="story five">
+  <div class="sub">The person taps the HOPA bubble on an image-only screen; HOPA reads it, and refuses a protected one.</div>
+  <div class="story">
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
       <div class="appbar"><span class="dot"></span> Tickets</div>
       <div class="canvas">TRAIN TL 2048<div class="big">14:32</div>Platform 3<br>Car 5 &#183; Seat 12A</div>
-      <div class="note-in">The screen is drawn; the tree has no text.</div>
+      <div class="note-in">The ticket is an image; the tree has no text.</div>
       <div class="bubble">H</div>
-    </div></div><div class="step">1. Bubble</div><div class="cap">Tap it; the app stays open.</div></div><div class="arrow">&#8594;</div>
-    <div class="stepwrap"><div class="phone"><div class="screen">
-      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
-      <div class="appbar"><span class="dot"></span> HOPA &#183; This screen</div>
-      <div class="msg"><b>Ask about this screen</b><div class="tag">Tickets &#183; TL 2048</div></div>
-      <div class="chip">What does it say?</div>
-      <div class="chip2" style="border-color:var(--blue2);background:var(--blue);color:var(--ink)">What time is my train?</div>
-      <div class="note-in">Only this screen is read.</div>
-      <div class="composer"><div class="input">What time is my train?</div><div class="send">&#8593;</div></div>
-    </div></div><div class="step">2. Ask</div></div><div class="arrow">&#8594;</div>
+    </div></div><div class="step">1. Bubble</div><div class="cap">Tap it; the ticket stays open.</div></div><div class="arrow">&#8594;</div>
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
       <div class="appbar"><span class="dot"></span> HOPA</div>
@@ -809,14 +874,14 @@
       <div class="msg">Your train leaves at <b>14:32</b> from platform 3.</div>
       <div class="row good"><div class="icon g">&#10003;</div><div><b>Read on this phone</b></div></div>
       <div class="btn ghost bottom">Read again</div>
-    </div></div><div class="step">3. Read</div></div><div class="later"><span>later</span></div>
+    </div></div><div class="step">2. Read</div></div><div class="later" style="height:400px"><span>later</span></div>
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
       <div class="appbar"><span class="dot"></span> Bank</div>
       <div class="locked"><b>&#128274; Protected screen</b>Bank hides this screen from capture</div>
       <div class="note-in">FLAG_SECURE: the system blocks the screenshot.</div>
       <div class="bubble">H</div>
-    </div></div><div class="step">4. Another screen</div><div class="cap">A second run: the bank blocks capture.</div></div><div class="arrow">&#8594;</div>
+    </div></div><div class="step">3. Another screen</div><div class="cap">A second run: the bank blocks capture.</div></div><div class="arrow">&#8594;</div>
     <div class="stepwrap"><div class="phone"><div class="screen">
       <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
       <div class="appbar"><span class="dot"></span> HOPA</div>
@@ -824,7 +889,7 @@
       <div class="msg"><b>I cannot read this screen</b><div class="tag">FLAG_SECURE</div></div>
       <div class="msg">Nothing was captured, and I will not guess the balance.</div>
       <div class="btn ghost bottom">Open the bank app</div>
-    </div></div><div class="step">5. Refuse</div></div>
+    </div></div><div class="step">4. Refuse</div></div>
   </div>
   <div class="hood"><h2>Under the hood</h2>
     <div class="hrow"><b>Entry</b><span>The bubble (or a share) starts the read; the person does not leave the app.</span></div>
