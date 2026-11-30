@@ -8,15 +8,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 
-/** One function an installed app declares to the system. */
-data class DeclaredFunction(
-    val packageName: String,
-    val name: String,
-    val functionId: String,
-    val category: String = "",
-    val version: Long = 0,
-)
-
 /**
  * The helper answers `appfn <package>` with the platform's AppFunctions JSON.
  * The card walks the tree for `schemaName` values; the capability screen also

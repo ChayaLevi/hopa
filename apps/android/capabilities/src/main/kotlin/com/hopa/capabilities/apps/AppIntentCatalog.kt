@@ -7,12 +7,6 @@ import android.provider.AlarmClock
 import android.provider.CalendarContract
 import android.provider.MediaStore
 
-/** One Android hand-off an app answers, as declared in its manifest. */
-data class HandoffCapability(
-    val label: String,
-    val action: String,
-)
-
 /**
  * Which of the sixteen hand-off actions an installed app answers. One query per
  * action, grouped by package, so a phone with a hundred apps costs sixteen

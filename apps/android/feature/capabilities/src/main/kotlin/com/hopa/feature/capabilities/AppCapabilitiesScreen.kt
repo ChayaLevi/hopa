@@ -1020,7 +1020,7 @@ private fun versionLine(app: AppCapability): String {
 }
 
 /** `cancelBooking` is a function name, not a label a person reads. */
-internal fun humanAction(name: String): String {
+private fun humanAction(name: String): String {
     val spaced = name
         .replace('_', ' ')
         .replace(Regex("([a-z0-9])([A-Z])"), "$1 $2")
