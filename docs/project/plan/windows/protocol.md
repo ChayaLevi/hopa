@@ -63,7 +63,15 @@ too.
 | `task.handoff` | `id`, `taskId`, `target` | record the gateway target; the host sends `task.create` to the backend (P4) |
 | `task.event` | `id`, `taskId`, `event`, `from`, `at?`, `platform?`, `error?` | apply a gateway task event; `event` is the gateway type (`task.ack` …), `from` is server-set and `platform` maps to the approver label |
 | `task.send` | `id`, `toDeviceId`, `goal` | seal the goal with the household key and send one `task.create` to that device; the reply is `task.send` carrying the server's task id or a stable code |
-| `devices.list` | `id` | the household's paired devices for a composer's picker; a refusal arrives as `data.error` with family `devices` |
+| `devices.list` | `id` | the household's paired devices for a composer's picker; a refusal is `devices.error` with the stable code |
+| `board.state` | `id`, `view?` (`myDay`, `group`, `calendar`, `shopping`, `rules`, `preferences`, `activity`; default `group`), `from?` (calendar start date) | family board: one page's view model, computed in the sidecar |
+| `board.propose` | `id`, `scope` (`shared`/`private`), `op` (an op body without `opId`/`at`; a create may leave out `item.id`) | family board: propose one change; the sidecar mints the ids (D10) |
+| `board.members` | `id` | family board: the roster; `holdsPrivate` per member (the screen names it) |
+| `board.keys` | `id` | family board: the private key's state, peers to verify and this PC's fingerprint |
+| `board.verify` | `id`, `deviceId?`, `fingerprint` | family board: the person compared this fingerprint on both screens (D16) |
+| `alert.answer` | `id`, `key`, `action` (`confirm`, `claim`, `done`, `snooze`) | a toast button; `snooze` is device-local, the others are board ops |
+| `alert.snooze` | `id`, `key` | the same as `alert.answer` with `snooze` |
+| `secret.loaded` | `privateKeys:[{epoch, keyB64}]` | at start, the private-scope keys from Credential Manager, in memory only; no reply; never logged |
 | `shutdown` | - | the host is closing; the sidecar exits |
 
 ### sidecar -> host
@@ -102,7 +110,19 @@ too.
 | `task.error` | `id`, `ok:false`, `code`, `error` | a task message was refused (a bad request in P4) |
 | `task.send` | `id`, `ok`, `taskId?`, `code?` | the server accepted the `task.create` (`taskId` is its id) or refused it (`code`); the goal is never echoed |
 | `devices.list` | `id`, `ok`, `items:[{id,memberId,platform,name,lastSeenAt?,revokedAt?,current}]` | the picker's devices; revoked ones stay in the list so the caller can show them as such |
+| `devices.error` | `id`, `ok:false`, `code`, `error` | a refused device list; the code is stable, never a token |
 | `chat.changed` | `conversationId` | a backend sync pass changed this conversation; reload it. Never carries message text |
+| `board.state` | `id`, `ok`, `page`, `memberId`, `today`, `timezone`, `scopes[]`, `updateRequired`, `keptAside[]`, `pending`, `members[]`, plus the page's part (`items`, `occurrences`, `from`, `lists`, `rules`, `preferences`, `activity`) | one board page; board content for this screen only, never logged |
+| `board.proposed` | `id`, `ok`, `opId` | the change is shown and queued |
+| `board.members` | `id`, `ok`, `memberId?`, `members:[{id,name,holdsPrivate,hasAccount,permissions}]` | the roster |
+| `board.keys` | `id`, `ok`, `state`, `epoch?`, `ownFingerprint`, `toVerify:[{deviceId?,fingerprint}]`, `unverifiedTargets[]`, `lostEpoch?` | the private key's state; no key material |
+| `board.changed` | `seqs:{shared, private?}`, `updateRequired` | the board changed; pages ask again with `board.state` |
+| `board.dropped` | `opId`, `code` | an own proposal will never be on the board (the reducer's code, or the server's `E_*`) |
+| `board.error` | `id`, `request`, `ok:false`, `code`, `error` | a refused board request; screens read `code` only (`stale`, `forbidden`, `not_found`, `invalid`, `conflict`, `not_ready`, `update_required`, `scope_not_held`, `unknown_fingerprint`, `unknown_alert`, `E_SCHEMA`, `E_UNSUPPORTED`, `E_INTERNAL`) |
+| `alert.show` | `key`, `title`, `body`, `itemId`, `scope`, `urgent`, `actions[]` | show one toast tagged `key`; title and body are never logged |
+| `alert.cancel` | `key` | remove the toast tagged `key` |
+| `alert.answered` | `id`, `ok`, `opId?` | the reply to `alert.answer`/`alert.snooze` |
+| `secret.put` | `scope`, `epoch`, `keyB64` | keep this private-scope key in Credential Manager; key material, never logged on either side |
 
 ## Device operations in v1
 

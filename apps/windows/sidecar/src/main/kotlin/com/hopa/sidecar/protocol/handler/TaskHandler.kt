@@ -157,11 +157,11 @@ internal class TaskHandler(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failed: DeviceListException) {
-                io.send(Protocol.dataError(id, "devices", failed.code, failed.code))
+                io.send(Protocol.devicesError(id, failed.code))
             } catch (failed: TaskSendException) {
-                io.send(Protocol.dataError(id, "devices", failed.code, failed.code))
+                io.send(Protocol.devicesError(id, failed.code))
             } catch (failed: Exception) {
-                io.send(Protocol.dataError(id, "devices", "E_SYNC", "E_SYNC"))
+                io.send(Protocol.devicesError(id, "E_SYNC"))
             }
         }
         return true

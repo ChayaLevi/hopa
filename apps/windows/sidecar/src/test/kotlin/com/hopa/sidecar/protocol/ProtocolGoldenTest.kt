@@ -35,7 +35,31 @@ class ProtocolGoldenTest {
             Protocol.chatChanged("c-1"),
             Protocol.taskSent("r-1", "t-1"),
             Protocol.devicesList("d-1", emptyList()),
-            Protocol.dataError("d-2", "devices", "E_AUTH", "E_AUTH"),
+            Protocol.devicesError("d-2", "E_AUTH"),
+            Protocol.boardState(
+                "b-1",
+                kotlinx.serialization.json.Json.parseToJsonElement(
+                    "{\"page\":\"group\",\"memberId\":\"m-1\",\"today\":\"2026-11-29\",\"timezone\":\"Asia/Jerusalem\"," +
+                        "\"scopes\":[\"shared\"],\"updateRequired\":false,\"keptAside\":[],\"pending\":0,\"members\":[],\"items\":[]}",
+                ) as JsonObject,
+            ),
+            Protocol.boardProposed("b-2", "op-1"),
+            Protocol.boardMembers("b-3", "m-1", kotlinx.serialization.json.JsonArray(emptyList())),
+            Protocol.boardKeys(
+                "b-4",
+                com.hopa.sidecar.board.KeyStatus("held", 1, "0000 0000 0000 0000 0000 0000 0000 0000", emptyList(), emptyList(), null),
+            ),
+            Protocol.boardChanged(mapOf("shared" to 3L), updateRequired = false),
+            Protocol.boardDropped("op-1", "stale"),
+            Protocol.boardError("b-5", "board.propose", "stale", "the board refused the change"),
+            Protocol.alertShow(
+                com.hopa.sidecar.board.BoardAlert(
+                    "i-1:2026-11-29.confirm:a1", "T", "B", "i-1", "shared", urgent = true, actions = listOf("confirm", "done", "snooze"),
+                ),
+            ),
+            Protocol.alertCancel("i-1:2026-11-29.confirm:a1"),
+            Protocol.alertAnswered("b-6", "op-2"),
+            Protocol.secretPut("private", 1, "AAAA"),
         )
 
         assertEquals(golden.size, built.size, "the golden file has a different frame count")

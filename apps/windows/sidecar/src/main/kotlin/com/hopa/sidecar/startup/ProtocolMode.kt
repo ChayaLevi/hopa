@@ -19,6 +19,12 @@ import com.hopa.sidecar.protocol.Dispatcher
 import com.hopa.sidecar.protocol.Protocol
 import com.hopa.sidecar.protocol.handler.ApprovalHandler
 import com.hopa.sidecar.protocol.handler.BackendHandler
+import com.hopa.sidecar.protocol.handler.BoardHandler
+import com.hopa.sidecar.board.BoardAlert
+import com.hopa.sidecar.board.BoardFrames
+import com.hopa.sidecar.board.BoardOut
+import com.hopa.sidecar.board.BoardRuntime
+import kotlinx.serialization.json.JsonObject
 import com.hopa.sidecar.protocol.handler.BrowserHandler
 import com.hopa.sidecar.protocol.handler.CapabilitiesHandler
 import com.hopa.sidecar.protocol.handler.ConfigHandler
@@ -103,6 +109,12 @@ internal fun runProtocol(options: CliOptions) {
     engine.onTurnEnd = runner::complete
     engine.onLocalChange = sync::onLocalChange
     val phones = PhoneDirectory()
+    val boardOut = object : BoardOut {
+        override fun send(frame: JsonObject) = io.send(frame)
+
+        override fun log(text: String) = io.log(text)
+    }
+    val boards = BoardRuntime(dataDir = dataDir, out = boardOut, frames = ProtocolBoardFrames)
     val gateways = GatewayHost(
         io = io,
         store = store,
@@ -114,6 +126,7 @@ internal fun runProtocol(options: CliOptions) {
         phones = phones,
         sync = sync,
         onStatus = io::send,
+        boards = boards,
     )
 
     fun startStoredSession(): Boolean {
@@ -184,10 +197,24 @@ internal fun runProtocol(options: CliOptions) {
             DeviceHandler(io, device),
             ApprovalHandler(io, approval, config, phoneKeys),
             BackendHandler(io, dataDir, sessionStore, gateways, backendScope),
+            BoardHandler(boardOut, boards, backendScope),
         ),
     )
     while (true) {
         val line = readLine() ?: break
         if (!dispatcher.handle(line)) break
     }
+}
+
+/** The board's frames, built by [Protocol] so the schema check sees every family. */
+internal object ProtocolBoardFrames : BoardFrames {
+    override fun changed(seqs: Map<String, Long>, updateRequired: Boolean) = Protocol.boardChanged(seqs, updateRequired)
+
+    override fun dropped(opId: String, code: String) = Protocol.boardDropped(opId, code)
+
+    override fun alertShow(alert: BoardAlert) = Protocol.alertShow(alert)
+
+    override fun alertCancel(key: String) = Protocol.alertCancel(key)
+
+    override fun secretPut(scope: String, epoch: Int, keyB64: String) = Protocol.secretPut(scope, epoch, keyB64)
 }
