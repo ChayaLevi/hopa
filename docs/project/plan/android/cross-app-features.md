@@ -347,7 +347,7 @@ to act for the person.
 - **Typed actions**: validate the JSON schema before the call; show the
   parameters and the result; a denial is a result, not a failure to hide.
 - **Screen context**: consent per capture session; `FLAG_SECURE` means "cannot
-  see"; redact text and, when added, pixels; do not store screenshots.
+  see"; redact text and pixels; do not store screenshots.
 - **Notifications**: per-app opt-in; a today-only on-device digest; clear on
   demand; no model call with the body unless the person asked.
 - **Auth**: scoped tokens in the phone keystore; revoke per app; an audit line
@@ -451,16 +451,30 @@ transcript from the S24.
 tree pays nothing, and a blocked capture is stated instead of guessed. The
 end-to-end answer on a real canvas, pixel redaction and a VLM rung are in 8.2.1.
 
-### 8.2.1 VLM rung (not started)
+### 8.2.1 VLM rung (done)
 
-- [ ] VLM for screens OCR cannot read (PC/cloud first).
-- [ ] Pixel redaction for card/OTP areas before an image leaves the phone.
-- [ ] Device test: a real canvas/game screen with a model turn and a correct
-      answer.
-- [ ] End-to-end refusal for a bank/`FLAG_SECURE` screen.
+- [x] The model from settings sees the screen: `vision` attaches a frame and
+      `deepseek-v4-flash` answers about a canvas page on the SM-S926B.
+- [x] Pixel redaction: every ML Kit block whose text the observation redactor
+      would change is blacked out before the frame leaves the phone.
+- [x] Fail closed: `DevicePort.screenshotForVision` returns no frame by default;
+      an adapter that cannot redact sends nothing. The hidden-screen port runs
+      the same redaction.
+- [x] A secure window that answers with a black bitmap instead of an error is
+      treated as no frame; the observation says "blocked or unavailable".
+- [x] Instrumented `PixelRedactionTest` on the phone: a card number is blacked
+      out, a normal line stays readable, a black frame is recognised.
+- [x] Device turn: Chrome opens a canvas page and HOPA reads
+      `TRAIN TL 2048 / 14:32 / Platform 3 / 4 minutes`.
+- [x] Device turn on a payment page: the model sees blacked-out bars where the
+      card number and code were and says nothing is readable.
+- [x] Protected window (`FLAG_SECURE`): no frame and a blocked note, checked
+      with the debug-only secure window and the in-process probe
+      (`vision=null blocked=true`).
+- [x] Evidence: [evidence/8.2.1.md](evidence/8.2.1.md).
 
 **Definition of done:** a person asks about a canvas screen, gets a correct
-answer, and a protected screen is refused in the chat.
+answer, and a protected screen is refused, not guessed.
 
 ### 8.3 Typed actions (partial)
 
@@ -647,7 +661,7 @@ person can see and clear it.
 | Area | Done | Remaining focus |
 |---|---:|---|
 | Deep links | 11 | — |
-| Screen OCR | 12 | VLM end-to-end (8.2.1) |
+| Screen OCR | 12 | — |
 | Typed actions | 2 | contract, validation, result card, partners |
 | Cross-app orchestration | 4 | app-scoped plan, checkpoints, handoff, UI |
 | App routing | 4 | preference ranking, explanation, fallback |

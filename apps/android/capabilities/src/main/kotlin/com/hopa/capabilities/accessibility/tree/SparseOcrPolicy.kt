@@ -20,7 +20,7 @@ internal object SparseOcrPolicy {
     const val MAX_OBSERVATION_CHARS = 6_000
 
     /** What the model sees when the system refuses the screenshot. */
-    const val BLOCKED_NOTE = "[screen capture blocked: this app hides the screen]"
+    const val BLOCKED_NOTE = "[screen capture blocked or unavailable: no pixels were read]"
 
     fun shouldRead(treeText: String): Boolean = treeText.length < TREE_LIMIT
 

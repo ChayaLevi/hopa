@@ -34,6 +34,10 @@ class AccessibilityDevice(
     @Volatile
     private var captureBlocked = false
 
+    /** The last real frame, reused inside the system's one-per-second window. */
+    @Volatile
+    private var lastFrame: ByteArray? = null
+
     override suspend fun observe(): Observation {
         // A rebind after an update can leave a short window where access is on
         // but the new instance has not connected yet. Waiting a moment is
@@ -205,12 +209,15 @@ class AccessibilityDevice(
         }
         val now = System.currentTimeMillis()
         if (now - lastShot < 1_000) {
-            return null
+            // Android allows about one frame a second. A second caller in the
+            // same turn gets the frame the first one already paid for, instead
+            // of an unexplained null.
+            return lastFrame
         }
         val service = runCatching { awaitService(ACTION_WAIT_MS) }.getOrNull() ?: return null
         lastShot = now
-        return try {
-            suspendCancellableCoroutine { continuation ->
+        val frame = try {
+            suspendCancellableCoroutine<ByteArray?> { continuation ->
                 service.takeScreenshot(
                     Display.DEFAULT_DISPLAY,
                     context.mainExecutor,
@@ -238,6 +245,23 @@ class AccessibilityDevice(
         } catch (error: Exception) {
             null
         }
+        // Some devices answer a secure window with a black bitmap instead of an
+        // error. That frame says nothing and must not look like an empty screen.
+        lastFrame = frame?.takeUnless { ScreenOcr.isBlank(it) }
+        if (frame != null && lastFrame == null) {
+            captureBlocked = true
+        }
+        return lastFrame
+    }
+
+    /**
+     * A frame for the vision model, with every recognised card/OTP/phone block
+     * blacked out first. Null means "do not send the image": an unredacted
+     * frame is never a fallback.
+     */
+    override suspend fun screenshotForVision(): ByteArray? {
+        val shot = screenshot() ?: return null
+        return ScreenOcr.redact(shot, producer::redactText)
     }
 
     override suspend fun apps(): List<InstalledApp> =

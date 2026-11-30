@@ -108,7 +108,7 @@ class AgentLoop(
                 StepGate.Proceed -> Unit
             }
             val frames = if (context.vision) {
-                runCatching { device.screenshot() }.getOrNull()?.let { bytes ->
+                runCatching { device.screenshotForVision() }.getOrNull()?.let { bytes ->
                     listOf(java.util.Base64.getEncoder().encodeToString(bytes))
                 }.orEmpty()
             } else {

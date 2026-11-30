@@ -72,5 +72,7 @@ class ScreenSourceDevice(
 
     override suspend fun screenshot(): ByteArray? = device().screenshot()
 
+    override suspend fun screenshotForVision(): ByteArray? = device().screenshotForVision()
+
     override suspend fun apps() = device().apps()
 }
