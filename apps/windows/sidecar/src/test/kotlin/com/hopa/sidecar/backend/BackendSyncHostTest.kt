@@ -22,12 +22,16 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -258,6 +262,30 @@ class BackendSyncHostTest {
     }
 
     @Test
+    fun `a merge that could not be saved holds the cursor and the title record`() = runBlocking {
+        Harness().use { harness ->
+            // A directory where the store file must be: every save() fails.
+            val blocked = Files.createTempDirectory("hopa-sync-blocked")
+            Files.createDirectories(blocked.resolve("conversations.json"))
+            val chats = ChatStore(blocked.resolve("conversations.json"))
+            harness.server.seed(
+                SyncKind.THREAD_UPSERT,
+                "c-1",
+                null,
+                threadPayload("Peer", deletedAt = 0, clientAt = 10),
+                opId = "peer-title",
+                clientAt = 10,
+            )
+
+            assertEquals(1, harness.host(chats = chats).syncNow())
+
+            assertEquals(0L, cursorSeq(harness.dataDir.resolve(CURSOR_FILE)))
+            assertFalse(Files.exists(harness.dataDir.resolve(TITLES_FILE)))
+            assertTrue(harness.logs.any { it.startsWith("sync merge not saved (") })
+        }
+    }
+
+    @Test
     fun `a failed pull logs its class and applies nothing`() = runBlocking {
         Harness().use { harness ->
             harness.server.pullFailure = IllegalArgumentException("bad tag")
@@ -315,6 +343,7 @@ class BackendSyncHostTest {
 
         fun host(
             sessionSource: (() -> BackendSession?)? = null,
+            chats: ChatStore = this.chats,
             scope: CoroutineScope = this.scope,
         ): BackendSyncHost = BackendSyncHost(
             sessions = sessionSource ?: sessions::load,
@@ -463,8 +492,18 @@ class BackendSyncHostTest {
     private companion object {
         const val DEVICE = "d-1"
         const val CURSOR_FILE = "sync-cursor.json"
+        const val TITLES_FILE = "synced-titles.json"
         val KEY = ByteArray(32) { index -> index.toByte() }
         val OTHER_KEY = ByteArray(32) { index -> (index + 1).toByte() }
+
+        /** The seq in a cursor file, or 0 when the pass never wrote one. */
+        fun cursorSeq(file: Path): Long {
+            if (!Files.exists(file)) return 0L
+            return Json.parseToJsonElement(Files.readString(file)).jsonObject["seq"]
+                ?.jsonPrimitive
+                ?.longOrNull
+                ?: 0L
+        }
 
         fun session(
             household: String = "h1",

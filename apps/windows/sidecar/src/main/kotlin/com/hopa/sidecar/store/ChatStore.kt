@@ -19,6 +19,15 @@ class ChatStore(path: Path) {
     }
     private var conversations: MutableList<Conversation> = load()
 
+    /**
+     * The last write's failure, or null when it landed. Sync reads it after a
+     * pull: a merge that did not reach disk must not be covered by an advanced
+     * cursor, or a restart would lose the op and never pull it again.
+     */
+    @Volatile
+    var lastSaveFailure: Throwable? = null
+        private set
+
     @Synchronized
     fun list(includeArchived: Boolean = false): List<Conversation> =
         conversations
@@ -207,10 +216,10 @@ class ChatStore(path: Path) {
     }
 
     private fun save() {
-        runCatching {
+        lastSaveFailure = runCatching {
             Files.createDirectories(file.parent)
             Files.writeString(file, json.encodeToString(ListSerializer(Conversation.serializer()), conversations))
-        }
+        }.exceptionOrNull()
     }
 
     private companion object {

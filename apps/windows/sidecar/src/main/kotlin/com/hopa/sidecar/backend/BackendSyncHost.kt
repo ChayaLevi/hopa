@@ -205,12 +205,23 @@ class BackendSyncHost(
 
         // The pull is done: persist its cursor and announce what it applied even
         // if the push below fails, or the next pass would see duplicates and
-        // never announce those rows.
-        if (cursor.read() != start) {
-            cursorStore.write(cursor.read())
-        }
-        if (recordedTitles != storedTitles) {
-            titlesStore.write(recordedTitles)
+        // never announce those rows. A merge that did not reach disk must not be
+        // covered by a cursor that did: hold both records so the ops are pulled
+        // again after a restart.
+        val saveFailure = chats.lastSaveFailure
+        if (saveFailure != null) {
+            log("sync merge not saved (${saveFailure.javaClass.simpleName}); state held at $start")
+        } else {
+            if (cursor.read() != start) {
+                runCatching { cursorStore.write(cursor.read()) }.onFailure { failed ->
+                    log("sync cursor write failed (${failed.javaClass.simpleName})")
+                }
+            }
+            if (recordedTitles != storedTitles) {
+                runCatching { titlesStore.write(recordedTitles) }.onFailure { failed ->
+                    log("sync titles write failed (${failed.javaClass.simpleName})")
+                }
+            }
         }
         for (id in target.changed) {
             runCatching { notify(id) }.onFailure { failed ->
@@ -242,8 +253,10 @@ class BackendSyncHost(
                 recorded = true
             }
         }
-        if (recorded) {
-            titlesStore.write(recordedTitles)
+        if (recorded && saveFailure == null) {
+            runCatching { titlesStore.write(recordedTitles) }.onFailure { failed ->
+                log("sync titles write failed (${failed.javaClass.simpleName})")
+            }
         }
         return report.applied
     }
