@@ -73,6 +73,30 @@ public sealed class ChatControllerTests
     }
 
     [Fact]
+    public async Task ReloadRereadsTheConversationTheEngineChangedElsewhere()
+    {
+        var version = 1;
+        var engine = new FakeEngine
+        {
+            Open = id => new JsonObject
+            {
+                ["title"] = $"T{version}",
+                ["messages"] = new JsonArray(new JsonObject { ["role"] = "user", ["text"] = $"v{version}" }),
+            },
+        };
+        var chat = new ChatViewModel();
+        var controller = new ChatController(engine, chat, new ConversationsViewModel());
+
+        Assert.Equal("T1", await controller.SelectAsync("a"));
+        Assert.Null(await controller.SelectAsync("a"));
+
+        version = 2;
+        Assert.Equal("T2", await controller.ReloadAsync("a"));
+        Assert.Equal("a", controller.CurrentId);
+        Assert.Equal("v2", chat.Messages.Single().Text);
+    }
+
+    [Fact]
     public async Task CreateAddsTheRowTheEngineReturned()
     {
         var engine = new FakeEngine

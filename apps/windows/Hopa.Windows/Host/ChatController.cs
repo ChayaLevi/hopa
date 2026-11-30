@@ -110,6 +110,17 @@ public sealed class ChatController
             return null;
         }
 
+        return await OpenAsync(id);
+    }
+
+    /// <summary>
+    /// Re-reads a conversation the engine changed elsewhere (a peer's sync
+    /// pass). Same data path as a select; the open chat keeps its draft.
+    /// </summary>
+    public async Task<string?> ReloadAsync(string id) => await OpenAsync(id);
+
+    private async Task<string?> OpenAsync(string id)
+    {
         if (CurrentId != null)
         {
             chat.Drafts[CurrentId] = chat.ComposerText;

@@ -39,6 +39,19 @@ public sealed class EngineHostClientBackendTests
     }
 
     [Fact]
+    public async Task ChatChangedIsDeliveredWithTheConversationId()
+    {
+        var reader = new QueueReader();
+        var client = new EngineHostClient(new EngineTransport(new LineWriter(), reader));
+        var received = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        client.ChatChanged += (_, args) => received.TrySetResult(args.ConversationId);
+
+        reader.Push("{\"type\":\"chat.changed\",\"body\":{\"conversationId\":\"c-1\"}}");
+
+        Assert.Equal("c-1", await received.Task.WaitAsync(TimeSpan.FromSeconds(1)));
+    }
+
+    [Fact]
     public async Task BackendStatusEventIsDeliveredAsAnEvent()
     {
         var reader = new QueueReader();

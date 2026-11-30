@@ -39,6 +39,9 @@ public sealed partial class EngineHostClient : IAsyncDisposable, IChatEngine
     /// <summary>The engine's gateway status changed (paired, online, phone).</summary>
     public event Action<JsonObject>? BackendStatusChanged;
 
+    /// <summary>A sync pass changed one conversation; only its id is carried.</summary>
+    public event EventHandler<ChatChangedEventArgs>? ChatChanged;
+
     public EngineHostClient()
     {
         var host = EngineHostProcess.Start();
@@ -462,6 +465,13 @@ public sealed partial class EngineHostClient : IAsyncDisposable, IChatEngine
                 break;
             case "backend.status":
                 BackendStatusChanged?.Invoke(message);
+                break;
+            case "chat.changed":
+                if ((message["body"] as JsonObject)?["conversationId"]?.GetValue<string>() is { Length: > 0 } conversationId)
+                {
+                    ChatChanged?.Invoke(this, new ChatChangedEventArgs(conversationId));
+                }
+
                 break;
         }
     }

@@ -176,6 +176,48 @@ public partial class MainWindow : Window
 
     private void MarkSelected(string? id) => Sidebar.Model.MarkSelected(id);
 
+    /// <summary>
+    /// A sync pass changed <paramref name="conversationId"/> on the engine. The
+    /// sidebar picks up a new title or a removed row, and the open chat is
+    /// re-read through the same path a select uses. A turn running here is
+    /// authoritative locally, so it is not reloaded underneath the person.
+    /// </summary>
+    private void OnChatChanged(string conversationId)
+    {
+        if (Dispatcher.HasShutdownStarted)
+        {
+            return;
+        }
+
+        _ = Dispatcher.InvokeAsync(async () =>
+        {
+            try
+            {
+                if (chatController == null)
+                {
+                    return;
+                }
+
+                await ReloadConversationsAsync();
+                if (chatController.Running || chatController.CurrentId != conversationId)
+                {
+                    return;
+                }
+
+                if (await chatController.ReloadAsync(conversationId) is { } title)
+                {
+                    TitleText.Text = title;
+                }
+
+                Chat.ScrollToEnd();
+            }
+            catch (Exception error)
+            {
+                Log($"error: {error.Message}");
+            }
+        });
+    }
+
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         if ((Keyboard.Modifiers & ModifierKeys.Control) != 0)
