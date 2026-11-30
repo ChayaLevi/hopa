@@ -79,38 +79,40 @@ particular, do not merge OCR or call deep links "safe".
 
 ## 0.2 Ways to operate another app
 
-Every action reaches an app through one of these channels. A deep link is not a
-separate channel: it is `system.openLink` with a named screen. A web link is one
-URI type of the same intent channel. Only `app.function` and the OAuth API return
-a structured result by contract; the rest either drive the UI or hand off to the
-OS.
+Every action reaches a target app or a service account through one of these
+channels. A deep link is not a separate channel: it is `system.openLink` with a
+named screen. A web link is one URI type of the same intent channel. Only
+`app.function` and the OAuth API return a structured result by contract; the
+rest either drive the UI or hand off to the OS.
 
 | Channel | Exactly what it does | Needs | Status |
 |---|---|---|---|
-| **Accessibility UI** (`ui.tap/type/swipe/scroll/back/home/launch/stop`) | Taps, types and scrolls inside any app through the accessibility tree; real UI operation, not an API. | Accessibility service; foreground or the hidden display | shipped |
-| **Android intents** (`system.*`) | Hands one request to the OS, which routes it to the app that handles it. HOPA fetches no page and reads no target data back. | A handler for the URI or action | shipped |
-| `system.openLink` | `ACTION_VIEW` with an allowlisted URI: `https://`/`http://` (web page), `mailto:`, `sms:`, `tel:`, `geo:`, `market:`, `ms-settings:`, or a known app scheme (`wa.me`, `t.me`, `waze:`, `uber:`). This is also what "deep link" means: it opens a named screen; the result is "opened", not "done". | The browser or app that claims that host/scheme | shipped |
+| **Accessibility UI** (`ui.tap/type/swipe/scroll/back/home/launch/stop`) | Taps, types and scrolls inside any target app through the accessibility tree; real UI operation, not an API. | Accessibility service; foreground or the hidden display | shipped |
+| **Android intents** (`system.*`) | Hands one request to the OS, which routes it to the target app that handles it. HOPA fetches no page and reads no target data back. | A handler for the URI or action | shipped |
+| `system.openLink` | `ACTION_VIEW` with an allowlisted URI: `https://`/`http://` (web page), `mailto:`, `sms:`, `tel:`, `geo:`, `market:`, `ms-settings:`, or a known app scheme (`wa.me`, `t.me`, `waze:`, `uber:`). This is also what "deep link" means: it opens a named screen; the result is "opened", not "done". | The target browser or app that claims that host/scheme | shipped |
 | `system.share` | `ACTION_SEND` text or a `content://` file through the chooser, with a temporary read grant. | A share target | shipped |
-| `system.sendMessage` | `ACTION_SENDTO` with `smsto:<number>` and the message body. | SMS app | shipped |
+| `system.sendMessage` | `ACTION_SENDTO` with `smsto:<number>` and the message body. | Target SMS app | shipped |
 | `system.call` | `ACTION_DIAL` with `tel:<number>`; opens the dialer, does not place the call. | Dialer | shipped |
-| `system.setAlarm` | `ACTION_SET_ALARM` with hour and minute. | Clock app | shipped |
+| `system.setAlarm` | `ACTION_SET_ALARM` with hour and minute. | Target clock app | shipped |
 | `system.uninstall` | `ACTION_DELETE` with `package:<id>`; the system asks the person. | Package installer | shipped |
-| `system.insert` | `ACTION_INSERT` with `CalendarContract.Events` or the contacts URI; fields are prefilled by HOPA. | Calendar or contacts app | shipped |
+| `system.insert` | `ACTION_INSERT` with `CalendarContract.Events` or the contacts URI; fields are prefilled by HOPA. | Target calendar or contacts app | shipped |
 | `system.openDocument` | `ACTION_OPEN_DOCUMENT`; the person picks a document and HOPA gets a temporary read grant. | A document provider | shipped |
 | `system.createDocument` | `ACTION_CREATE_DOCUMENT`; the person picks where to save, HOPA writes one file. | A document provider | shipped |
-| `system.capturePhoto` | `ACTION_IMAGE_CAPTURE`; the camera app returns the photo through a `content://` URI. | Camera app | shipped |
-| `system.pick` | `ACTION_PICK` / `ACTION_GET_CONTENT`; the person picks one photo or contact, HOPA gets it back. | Gallery or contacts | shipped |
+| `system.capturePhoto` | `ACTION_IMAGE_CAPTURE`; the camera app returns the photo through a `content://` URI. | Target camera app | shipped |
+| `system.pick` | `ACTION_PICK` / `ACTION_GET_CONTENT`; the person picks one photo or contact, HOPA gets it back. | Target gallery or contacts | shipped |
 | `system.shareMultiple` | `ACTION_SEND_MULTIPLE` with several `content://` URIs and one temporary grant each. | A share target | shipped |
-| `system.setTimer` | `ACTION_SET_TIMER` with the duration and a label. | Clock app | shipped |
-| `system.mediaPlay` | `ACTION_MEDIA_PLAY_FROM_SEARCH` with a query; the media app chooses the track. | Media app | shipped |
-| `system.insertOrEdit` | `ACTION_INSERT_OR_EDIT` for a contact, prefilled by HOPA. | Contacts app | shipped |
+| `system.setTimer` | `ACTION_SET_TIMER` with the duration and a label. | Target clock app | shipped |
+| `system.mediaPlay` | `ACTION_MEDIA_PLAY_FROM_SEARCH` with a query; the media app chooses the track. | Target media app | shipped |
+| `system.insertOrEdit` | `ACTION_INSERT_OR_EDIT` for a contact, prefilled by HOPA. | Target contacts app | shipped |
 | `system.settings` | `ACTION_APPLICATION_DETAILS_SETTINGS` or `ACTION_APP_NOTIFICATION_SETTINGS`; opens the exact settings screen. | Settings | shipped |
-| **App-declared function** (`app.function`) | Calls an action the app itself declares (AppFunctions) with JSON parameters and returns a structured result; no taps. | The hidden helper today; a stock phone gets "not available" | helper only |
-| **Notification action** | Invokes the notification's own `Notification.Action` / `RemoteInput` through its `PendingIntent`; the app acts as itself. | `NotificationListenerService` and per-app opt-in | planned |
-| **OAuth-scoped API** | Acts through the app's official API with a token and a scope, e.g. Google Calendar `calendar.events` to create or cancel an event. | The provider's OAuth consent | planned |
-| **Web fallback** (`web.navigate/read/click/type`) | Drives a website in an off-screen WebView; not an installed app, used only when no app handles the task. | Internet; `https` only | shipped |
+| **App-declared function** (`app.function`) | Calls an action the target app itself declares (AppFunctions) with JSON parameters and returns a structured result; no taps. | The hidden helper today; a stock phone gets "not available" | helper only |
+| **Notification action** | Invokes the notification's own `Notification.Action` / `RemoteInput` through its `PendingIntent`; the target app acts as itself. | `NotificationListenerService` and per-app opt-in | planned |
+| **OAuth-scoped API** (service) | Acts through the provider's official API with a token and a scope, e.g. Google Calendar `calendar.events` to create or cancel an event. The app only shows the result. | The provider's OAuth consent | planned |
+| **Web fallback** (`web.navigate/read/click/type`) | Drives a website in an off-screen WebView; not an installed app, used only when no target app handles the task. | Internet; `https` only | shipped |
 
 **Not an installed-app channel:** MCP is a service endpoint (a tool server), not an app; it is not part of this table.
+
+**Results:** ordinary intents return no result; HOPA only knows the target screen started. Only `ACTION_OPEN_DOCUMENT`, `ACTION_CREATE_DOCUMENT`, `ACTION_IMAGE_CAPTURE`, `ACTION_PICK` and `ACTION_GET_CONTENT` return data. A structured answer comes from `app.function` or OAuth.
 
 **Not operation channels:**
 

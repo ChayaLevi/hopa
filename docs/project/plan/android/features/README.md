@@ -14,7 +14,7 @@ exports for slides.
 
 | # | Picture | What it shows |
 |---|---|---|
-| 0 | [Ways HOPA can act in another app](00-ways-to-act-in-an-app.png) | Six families: tap, intents, app functions, notification, OAuth, website. |
+| 0 | [Ways HOPA can act in another app](00-ways-to-act-in-an-app.png) | Five app channels and one service account (OAuth), with a real example each. |
 | 0.1 | [Hand-off actions HOPA can use](00b-more-handoffs.png) | All sixteen Android intent actions, each with a real example. |
 | 1 | [One task across several apps](01-one-task-across-several-apps.png) | Use several apps in order for one request, with one result. |
 | 2 | [Choosing an app for a task](02-choosing-an-app-for-a-task.png) | Pick the installed app that fits and is used before; open it, do not book. |
