@@ -106,6 +106,11 @@
   .asksheet{background:#fff;border:2px solid var(--line);border-radius:14px;padding:8px;margin-top:auto}
   .asksheet .title{font-size:10px;font-weight:700;color:var(--ink);margin-bottom:2px}
   .inputrow{display:flex;align-items:center;gap:5px;margin-top:5px}
+  .doc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:9.5px;
+       line-height:1.55;color:#33456B}
+  .doc .line{display:flex;justify-content:space-between;gap:8px}
+  .doc b{font-size:10.5px}
+  .doc .total{border-top:1px solid var(--line);margin-top:4px;padding-top:4px;font-weight:700}
   .ports{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
   .trace{margin-top:14px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 14px}
   .trace-title{font-size:10.5px;letter-spacing:1.1px;text-transform:uppercase;color:#3F5375;font-weight:700}
@@ -931,6 +936,59 @@
     <div class="hrow"><b>Privacy</b><span>Email, card, phone and OTP are redacted before the model sees text.</span></div>
   </div>
   <div class="note">Screen reading is read-only and local; nothing is captured in the background.</div>
+</div>
+
+<!-- 13.1 -->
+<div class="card">
+  <div class="top"><div class="num" style="font-size:16px">13.1</div><h1>Understanding a complex screen</h1></div>
+  <div class="sub">A dense document is on screen; the person asks what the lines mean, and HOPA explains without acting.</div>
+  <div class="story three">
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> Payslip &#183; Nov</div>
+      <div class="doc">
+        <div class="line"><b>Gross</b><span>&#8362;18,400</span></div>
+        <div class="line"><span>Income tax</span><span>&#8362;2,310</span></div>
+        <div class="line"><span>Bituach Leumi</span><span>&#8362;1,180</span></div>
+        <div class="line"><span>Pension</span><span>&#8362;1,100</span></div>
+        <div class="line"><span>Keren hishtalmut</span><span>&#8362;920</span></div>
+        <div class="line total"><span>Net</span><span>&#8362;12,890</span></div>
+      </div>
+      <div class="asksheet">
+        <div class="title">Ask about this screen</div>
+        <div class="tag">Payslip &#183; image</div>
+        <div class="inputrow"><div class="input">What are these deductions?</div><div class="send">&#8593;</div></div>
+      </div>
+    </div></div><div class="step">1. Ask</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA</div>
+      <div class="msg you">What are these deductions?</div>
+      <div class="msg"><b>Each line, in plain words</b><div class="tag">read from this payslip</div></div>
+      <div class="row"><div class="icon n">T</div><div><b>Income tax</b><div class="tag">monthly tax on the salary</div></div></div>
+      <div class="row"><div class="icon n">B</div><div><b>Bituach Leumi</b><div class="tag">national insurance</div></div></div>
+      <div class="row"><div class="icon n">P</div><div><b>Pension</b><div class="tag">retirement savings</div></div></div>
+      <div class="row"><div class="icon n">K</div><div><b>Keren hishtalmut</b><div class="tag">savings fund</div></div></div>
+      <div class="note-in">Net &#8362;12,890, as on the screen. Not tax advice.</div>
+    </div></div><div class="step">2. Explain</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA</div>
+      <div class="msg you">Why is the pension deducted?</div>
+      <div class="msg">It is your money, not a fee. It goes to your pension fund; this payslip shows this month&#8217;s amount.</div>
+      <div class="msg">The fund holds the balance, not this document.</div>
+      <div class="note-in">HOPA explains the screen; it does not change the payslip.</div>
+    </div></div><div class="step">3. Follow up</div></div>
+  </div>
+  <div class="hood"><h2>Under the hood</h2>
+    <div class="hrow"><b>Read</b><span>Accessibility tree first; OCR for the PDF because the tree has no text.</span></div>
+    <div class="hrow"><b>Explain</b><span>Each line is mapped to a plain term; the amounts are quoted from the screen, not recomputed.</span></div>
+    <div class="hrow"><b>Limits</b><span>No tax or legal advice; a line HOPA cannot identify is marked unknown, not guessed.</span></div>
+    <div class="hrow"><b>Action</b><span>None: the answer does not change the document or any app.</span></div>
+    <div class="hrow"><b>Privacy</b><span>Salary is sensitive; read on this phone, redacted in logs, not stored.</span></div>
+    <div class="hrow"><b>Proof</b><span>Every amount in the answer is one visible on the screen.</span></div>
+  </div>
+  <div class="note">This is understanding, not doing: the screen is read, the lines are explained, nothing is changed.</div>
 </div>
 
 <!-- 14 -->

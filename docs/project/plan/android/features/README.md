@@ -1,8 +1,8 @@
 # Cross-app features: the picture set
 
-Seventeen cards: two architecture cards, the eleven cross-app features, the
+Eighteen cards: two architecture cards, the eleven cross-app features, the
 three foundations they stand on (deep links, screen reading, typed actions), and
-a second worked example. Each card shows the general feature, the screens a person
+two worked examples. Each card shows the general feature, the screens a person
 sees in order, and a structured **Under the hood** block with the real
 mechanisms. No internal names, no clever wording.
 
@@ -29,6 +29,7 @@ exports for slides.
 | 11 | [Remembering app choices](11-remembering-app-choices.png) | A per-task choice (taxi → Uber) with counts; visible, editable, clearable. |
 | 12 | [Opening a specific screen](12-opening-a-specific-screen.png) | Deep link to a named screen; report "opened", not a result. |
 | 13 | [Asking about the screen](13-asking-about-the-screen.png) | Ask HOPA to add the image-only ticket to Calendar; it reads the screen; a protected bank screen is refused. |
+| 13.1 | [Understanding a complex screen](13b-understanding-a-complex-screen.png) | A payslip is explained line by line; nothing is changed. |
 | 14 | [An app answering with a result](14-an-app-answering-with-a-result.png) | Call a declared action; show the result or the denial. |
 | 15 | [A repair under warranty](15-a-repair-under-warranty.png) | A broken machine; HOPA checks the receipt and books the service app. |
 
