@@ -89,10 +89,7 @@ internal fun runProtocol(options: CliOptions) {
     val sessionPath = dataDir.resolve("backend-session.json")
     val sessionStore = BackendSessionStore(sessionPath)
     val sync = BackendSyncHost(
-        sessions = sessionStore,
-        // Read per pass, like the token: a re-pair with a new household key
-        // takes effect on the next pass without a restart.
-        contentKey = { sessionStore.load()?.let(::backendContentKey) },
+        sessions = sessionStore::load,
         chats = store,
         cursorFile = dataDir.resolve("sync-cursor.json"),
         notify = { conversationId -> io.send(Protocol.chatChanged(conversationId)) },

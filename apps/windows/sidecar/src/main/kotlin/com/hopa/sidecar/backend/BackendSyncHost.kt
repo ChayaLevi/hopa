@@ -35,10 +35,11 @@ import kotlinx.serialization.json.put
  * The PC's half of sync v0: one pull-then-push pass against the household op
  * log, on the same [ChatStore] the chat already uses.
  *
- * A pass is built from the stored session each time, so a sign-out, a token
- * rotation or a re-pair takes effect on the next pass without a restart. The
- * shared engine owns the wire rules; this class only maps [ChatStore] rows to
- * its target, builds the local backlog and serialises passes.
+ * A pass reads the stored session once and derives the token, the device, the
+ * gateway URL and the content key from that one snapshot, so a re-pair can never
+ * seal one household's ops under another household's key. The shared engine owns
+ * the wire rules; this class only maps [ChatStore] rows to its target, builds the
+ * local backlog and serialises passes.
  *
  * Two local rules matter here, both mirrored from the phone:
  * - A title already recorded as synced is not sent again just because a message
@@ -48,8 +49,7 @@ import kotlinx.serialization.json.put
  *   older title can never undo a rename that has not been pushed yet.
  */
 class BackendSyncHost(
-    private val sessions: BackendSessionStore,
-    private val contentKey: () -> ByteArray?,
+    private val sessions: () -> BackendSession?,
     private val chats: ChatStore,
     private val cursorFile: Path,
     private val notify: (String) -> Unit,
@@ -125,10 +125,10 @@ class BackendSyncHost(
     }
 
     private suspend fun runPass(): Int {
-        val session = sessions.load() ?: return 0
+        // One snapshot: the token and the key must describe the same household.
+        val session = sessions() ?: return 0
         if (session.deviceId.isBlank() || session.accessToken.isBlank() || session.gatewayUrl.isBlank()) return 0
-        val key = contentKey() ?: return 0
-        if (key.size != CONTENT_KEY_BYTES) return 0
+        val key = backendContentKey(session) ?: return 0
 
         val cursorStore = SyncCursorFile(cursorFile)
         val start = cursorStore.read()
@@ -348,9 +348,6 @@ class BackendSyncHost(
     private companion object {
         /** Wait this long for the rest of a burst before one pass. */
         const val DEBOUNCE_MS = 250L
-
-        /** The household key size; anything else is a broken session. */
-        const val CONTENT_KEY_BYTES = 32
 
         /** The last-synced title per thread, beside the cursor. */
         const val TITLES_FILE = "synced-titles.json"

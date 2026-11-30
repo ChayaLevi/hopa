@@ -210,6 +210,32 @@ class BackendSyncHostTest {
         }
     }
 
+    @Test
+    fun `a pass reads one session snapshot so the key matches the token`() = runBlocking {
+        Harness().use { harness ->
+            val first = session(household = "h1", device = DEVICE, key = KEY)
+            val second = session(household = "h2", device = "d-2", key = OTHER_KEY)
+            var loads = 0
+            val conversation = harness.chats.create()
+            harness.chats.append(conversation.id, "user", "hello")
+
+            // A re-pair lands between two reads of the session file: the pass
+            // must not seal household A's ops under household B's key.
+            val host = harness.host(
+                sessionSource = {
+                    loads += 1
+                    if (loads == 1) first else second
+                },
+            )
+
+            assertEquals(0, host.syncNow())
+
+            assertEquals(1, loads)
+            assertEquals(listOf("token-h1"), harness.server.pullTokens)
+            assertTrue(harness.server.pushBatches.single().all { harness.server.opensWith(KEY, it) })
+        }
+    }
+
     private class Harness(signedIn: Boolean = true) : AutoCloseable {
         val dataDir: Path = Files.createTempDirectory("hopa-sync")
         val chats = ChatStore(dataDir.resolve("conversations.json"))
@@ -220,24 +246,12 @@ class BackendSyncHostTest {
 
         init {
             if (signedIn) {
-                sessions.save(
-                    BackendSession(
-                        deviceId = DEVICE,
-                        householdId = "h1",
-                        accessToken = "a1",
-                        refreshToken = "r1",
-                        expiresAt = "2026-11-30T00:15:00Z",
-                        gatewayUrl = "wss://hopa.test/v1/gateway",
-                        contentKeyBase64 = Base64.getEncoder().encodeToString(KEY),
-                        privateKeyBase64 = "cA==",
-                    ),
-                )
+                sessions.save(session())
             }
         }
 
-        fun host(): BackendSyncHost = BackendSyncHost(
-            sessions = sessions,
-            contentKey = { KEY },
+        fun host(sessionSource: (() -> BackendSession?)? = null): BackendSyncHost = BackendSyncHost(
+            sessions = sessionSource ?: sessions::load,
             chats = chats,
             cursorFile = dataDir.resolve(CURSOR_FILE),
             notify = { id -> notified += id },
@@ -257,6 +271,7 @@ class BackendSyncHostTest {
         private val seqByOpId = mutableMapOf<String, Long>()
         private val threadOps = mutableListOf<SealedOp>()
         val pullAfters = mutableListOf<Long>()
+        val pullTokens = mutableListOf<String>()
         val pushBatches = mutableListOf<List<SealedOp>>()
         var pulls = 0
 
@@ -265,6 +280,7 @@ class BackendSyncHostTest {
         override suspend fun pull(token: String, baseUrl: String, after: Long, limit: Int): PullAnswer {
             pulls += 1
             pullAfters += after
+            pullTokens += token
             val page = log.filter { it.seq > after }.sortedBy { it.seq }.take(limit)
             return PullAnswer(
                 ops = page,
@@ -335,19 +351,24 @@ class BackendSyncHostTest {
             return PushAck(op.opId, seq, duplicate = false)
         }
 
-        private fun open(op: SealedOp): JsonObject = SyncCodec(key).open(
-            RemoteSyncOp(
-                seq = 0,
-                opId = op.opId,
-                kind = op.kind,
-                threadId = op.threadId,
-                turnId = op.turnId,
-                fromDevice = device,
-                memberId = "member-1",
-                clientAt = op.clientAt,
-                at = "",
-                ciphertext = Base64.getDecoder().decode(op.ct),
-            ),
+        private fun open(op: SealedOp): JsonObject = SyncCodec(key).open(remote(op))
+
+        /** True when [op] was sealed under [key], i.e. the pass used this household. */
+        fun opensWith(key: ByteArray, op: SealedOp): Boolean = runCatching {
+            SyncCodec(key).open(remote(op))
+        }.isSuccess
+
+        private fun remote(op: SealedOp): RemoteSyncOp = RemoteSyncOp(
+            seq = 0,
+            opId = op.opId,
+            kind = op.kind,
+            threadId = op.threadId,
+            turnId = op.turnId,
+            fromDevice = device,
+            memberId = "member-1",
+            clientAt = op.clientAt,
+            at = "",
+            ciphertext = Base64.getDecoder().decode(op.ct),
         )
     }
 
@@ -355,6 +376,22 @@ class BackendSyncHostTest {
         const val DEVICE = "d-1"
         const val CURSOR_FILE = "sync-cursor.json"
         val KEY = ByteArray(32) { index -> index.toByte() }
+        val OTHER_KEY = ByteArray(32) { index -> (index + 1).toByte() }
+
+        fun session(
+            household: String = "h1",
+            device: String = DEVICE,
+            key: ByteArray = KEY,
+        ): BackendSession = BackendSession(
+            deviceId = device,
+            householdId = household,
+            accessToken = "token-$household",
+            refreshToken = "refresh-$household",
+            expiresAt = "2026-11-30T00:15:00Z",
+            gatewayUrl = "wss://hopa.test/v1/gateway",
+            contentKeyBase64 = Base64.getEncoder().encodeToString(key),
+            privateKeyBase64 = "cA==",
+        )
 
         fun turnPayload(role: String, text: String, at: Long): JsonObject = buildJsonObject {
             put("role", role)
