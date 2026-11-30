@@ -621,6 +621,22 @@ class BackendGatewayTest {
     }
 
     @Test
+    fun `attach keeps the board handler the link already has`() = runTest {
+        val link = FakeLink()
+        val boardSaw = mutableListOf<String>()
+        link.onBoard = { frame -> boardSaw += frame.type }
+        val gateway = BackendGateway(link, contentKey, run = { "never" }, deviceId = { "pc-1" }, phoneId = { "phone-1" })
+        gateway.attach()
+
+        link.onBoard!!.invoke(errorFrame("E_TENANT", TRACE))
+        link.onBoard!!.invoke(boardChanged)
+
+        // The board installed its handler before the gateway attached; it must
+        // keep seeing every board frame after the gateway takes the slot.
+        assertEquals(listOf("error", "board.changed"), boardSaw)
+    }
+
+    @Test
     fun `a send with no acceptance ack times out`() = runTest {
         val link = FakeLink()
         val gateway = BackendGateway(link, contentKey, run = { "never" }, deviceId = { "pc-1" }, phoneId = { "phone-1" })
@@ -774,6 +790,18 @@ class BackendGatewayTest {
         trace = trace,
         to = "pc-1",
         body = buildJsonObject { put("code", code) },
+    )
+
+    /** A board frame the shared `onBoard` slot carries beside the gateway's. */
+    private val boardChanged = BackendEnvelope(
+        id = "board-1",
+        type = "board.changed",
+        ts = 1,
+        to = "pc-1",
+        body = buildJsonObject {
+            put("scope", "household")
+            put("seq", 1)
+        },
     )
 
     private fun result(task: String, body: JsonObject, from: String = "phone-1"): BackendEnvelope = BackendEnvelope(

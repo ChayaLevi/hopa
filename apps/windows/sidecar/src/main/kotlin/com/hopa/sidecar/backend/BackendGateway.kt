@@ -103,7 +103,14 @@ class BackendGateway(
     @Volatile
     private var sending: Sending? = null
 
-    /** Points the link's delivery seams at this gateway. */
+    /**
+     * Points the link's delivery seams at this gateway. [link.onBoard] is a
+     * single slot: the board installs its handler before this gateway attaches
+     * (`GatewayHost.start` starts the board first), and the board needs the same
+     * `error`, `board.op.ack` and `board.changed` frames. Keep that handler and
+     * chain to it instead of replacing it, so the board's appends still get
+     * their ack and the gateway still sees the refusal of a task it sent.
+     */
     fun attach() {
         link.onTask = { frame -> dispatch(frame) }
         // `diag.*` is plaintext and goal-less; the shared client keeps it off
@@ -112,12 +119,14 @@ class BackendGateway(
         // The phone's answer to an approval we asked arrives as a relayed
         // `task.result`; route it to the waiter, never to the task handler.
         link.onReply = { frame -> onReply(frame) }
-        // A top-level `error` is the gateway refusing a message we sent; the
-        // link already routes it with the board frames.
+        val board = link.onBoard
         link.onBoard = { frame ->
+            // A top-level `error` can refuse a task we sent or a board op, so
+            // both handlers see it.
             if (frame.type == "error") {
                 onGatewayError(frame)
             }
+            board?.invoke(frame)
         }
     }
 
