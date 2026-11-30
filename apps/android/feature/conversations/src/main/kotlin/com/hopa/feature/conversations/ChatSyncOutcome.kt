@@ -6,4 +6,6 @@ data class ChatSyncOutcome(
     val tombstoned: Int,
     /** Turns too large for one op; they stay on this phone. */
     val skipped: Int = 0,
+    /** Remote ops that could not be applied; the log moved past them. */
+    val skippedRemote: Int = 0,
 )

@@ -73,6 +73,19 @@ class ConversationsSyncViewModelTest {
     }
 
     @Test
+    fun `a sync that skipped remote ops says so`() = runTest(dispatcher) {
+        val deps = FakeConversationsDependencies()
+        deps.outcome = ChatSyncOutcome(adopted = 1, tombstoned = 0, skippedRemote = 2)
+        val viewModel = ConversationsViewModel(deps)
+        advanceUntilIdle()
+
+        viewModel.sync()
+        advanceUntilIdle()
+
+        assertEquals("Synced: 1 chats, 2 skipped", viewModel.state.value.message)
+    }
+
+    @Test
     fun `undoing a delete still works without a backend owner`() = runTest(dispatcher) {
         val deps = FakeConversationsDependencies()
         val thread = deps.conversations.create()

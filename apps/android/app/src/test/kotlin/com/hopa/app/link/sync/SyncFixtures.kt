@@ -26,6 +26,10 @@ internal val TEST_CONTENT_KEY: ByteArray = ByteArray(32) { index -> index.toByte
 internal val TEST_CONTENT_KEY_BASE64: String =
     Base64.getEncoder().encodeToString(TEST_CONTENT_KEY)
 
+/** Another household's key, for the "never mix two pairings" cases. */
+internal val OTHER_CONTENT_KEY_BASE64: String =
+    Base64.getEncoder().encodeToString(ByteArray(32) { index -> (index + 64).toByte() })
+
 /**
  * Settings in memory. Unlike the session fixture it keeps the bridge token too,
  * because the ownership rule reads both sides.
@@ -50,6 +54,12 @@ internal class FakeSyncSettings(
     private var bridge = ""
     private var bridgeRefreshToken = ""
     private var model = ""
+
+    /**
+     * Runs right after the access token is read, so a test can model a pairing
+     * claim landing between the reads one pass makes.
+     */
+    var afterTokenRead: (suspend () -> Unit)? = null
 
     fun withBridge(): FakeSyncSettings = apply {
         state.value = state.value.copy(useBridge = true, bridgeUrl = "http://pc.test:8123")
@@ -76,7 +86,11 @@ internal class FakeSyncSettings(
         bridgeRefreshToken = value
     }
 
-    override suspend fun backendAccessToken(): String = accessToken
+    override suspend fun backendAccessToken(): String {
+        val value = accessToken
+        afterTokenRead?.invoke()
+        return value
+    }
     override suspend fun setBackendAccessToken(value: String) {
         accessToken = value
     }
@@ -104,7 +118,10 @@ internal class FakeSyncSettings(
         state.value = state.value.copy(
             backendDeviceId = "",
             backendSyncSeq = 0,
+            backendSyncHouseholdId = "",
+            backendSyncDeviceId = "",
             backendSyncedTitles = "",
+            backendSyncedTitlesHouseholdId = "",
         )
     }
 }

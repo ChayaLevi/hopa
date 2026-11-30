@@ -45,15 +45,17 @@ import kotlinx.serialization.json.put
  * The app's half of sync v0: one pull-then-push pass against the household op
  * log, on the same store the chat already uses.
  *
- * A pass is built from the stored identity each time, so a sign-out or a token
- * rotation takes effect on the next pass without a restart. The engine owns
+ * A pass is built from one snapshot of the stored identity, so a sign-out or a
+ * token rotation takes effect on the next pass without a restart, and a claim
+ * that lands mid-pass aborts instead of mixing two households. The engine owns
  * the wire rules; this class only maps [ConversationStore] rows to its target,
  * builds the local backlog and serializes passes.
  *
  * Two local rules matter here:
- * - A title this phone changed since the last finished pass is *pending*: a
- *   pulled title for that thread is ignored until our own op is pushed, so a
- *   peer's older op cannot silently undo a rename this phone has not sent yet.
+ * - The titles the last finished pass established are persisted, with the
+ *   household they belong to. A thread whose local title differs from that
+ *   record is an unsent edit, so a peer's older op cannot silently undo a
+ *   rename this phone has not pushed yet.
  * - An op this device wrote is inert when it comes back on a later pull (see
  *   [OwnOpsIgnored]); the cursor still moves past it.
  */
@@ -116,6 +118,17 @@ internal class BackendSync(
     fun onRemoteChanged() = schedule()
 
     /**
+     * The backend link entered `Live`: pull whatever a peer wrote while the
+     * socket was down. A repeated `Live` is filtered by [LiveSyncTrigger].
+     */
+    fun onLinkLive() {
+        // A live link implies an identity, so arm the triggers even when the
+        // settings collector has not run yet.
+        start()
+        schedule()
+    }
+
+    /**
      * Coalesces triggers into one pass: a trigger inside the window replaces
      * the pending one, so a burst of writes costs one pull.
      */
@@ -148,11 +161,42 @@ internal class BackendSync(
         if (storedKey.isBlank()) {
             return SyncOutcome.SignedOut
         }
+        // The identity, the token and the key must describe the same pairing.
+        // A claim that lands between the reads would seal household A's ops
+        // under household B's key and send them with A's token; A's devices
+        // could never open them, and the engine would refuse to move past them,
+        // wedging the member's log. Take the identity again after the secrets
+        // and give up the pass when it changed.
+        val confirmed = settings.settings.first()
+        if (confirmed.backendDeviceId != current.backendDeviceId ||
+            confirmed.backendHouseholdId != current.backendHouseholdId ||
+            confirmed.backendUrl != current.backendUrl
+        ) {
+            return SyncOutcome.SignedOut
+        }
         val key = decodeKey(storedKey) ?: return SyncOutcome.Failed("E_KEY")
 
-        val startedAt = current.backendSyncSeq
+        val startedAt: Long
+        val storedTitles: String
+        val householdId = current.backendHouseholdId
+        val deviceId = current.backendDeviceId
+        // The cursor and the title record only mean something for the pairing
+        // that wrote them. A re-pair leaves another household's seq on top of
+        // this one's earliest ops, and its titles are not this household's
+        // history, so a mismatched owner starts at 0 with no titles.
+        val cursorOwned = current.backendSyncHouseholdId == householdId &&
+            current.backendSyncDeviceId == deviceId
+        val titlesOwned = current.backendSyncedTitlesHouseholdId == householdId
+        if (cursorOwned && titlesOwned) {
+            startedAt = current.backendSyncSeq
+            storedTitles = current.backendSyncedTitles
+        } else {
+            startedAt = 0
+            storedTitles = ""
+            settings.setBackendSyncState(0, householdId, deviceId)
+            settings.setBackendSyncedTitles("", householdId)
+        }
         val cursor = PassCursor(startedAt)
-        val storedTitles = settings.backendSyncedTitles()
         val recordedTitles = decodeTitles(storedTitles)
         val target = StoreTarget(store) { threadId, title ->
             // A pulled title is already on the server; record it so the next
@@ -161,7 +205,7 @@ internal class BackendSync(
         }
         val baseUrl = BackendUrls.httpBase(current.backendUrl)
         val engine = SyncEngine(
-            http = OwnOpsIgnored(http, current.backendDeviceId),
+            http = OwnOpsIgnored(http, deviceId),
             codec = SyncCodec(key),
             target = target,
             cursor = cursor,
@@ -181,11 +225,12 @@ internal class BackendSync(
 
         // The pull is done: persist its cursor and announce what it applied even
         // when the push below fails, or the next pass would see duplicates and
-        // never announce those turns.
-        if (cursor.read() != startedAt) {
-            settings.setBackendSyncSeq(cursor.read())
+        // never announce those turns. A quiet pass still records the owner once,
+        // so the next pass knows whose seq this is.
+        if (cursor.read() != startedAt || !cursorOwned) {
+            settings.setBackendSyncState(cursor.read(), householdId, deviceId)
         }
-        var persistedTitles = persistTitles(recordedTitles, storedTitles)
+        var persistedTitles = persistTitles(recordedTitles, storedTitles, householdId)
         publish(target.changed)
 
         val backlog = try {
@@ -214,9 +259,14 @@ internal class BackendSync(
                     recordedTitles[pushedTitle.threadId] = pushedTitle.title
                 }
             }
-            persistedTitles = persistTitles(recordedTitles, persistedTitles)
+            persistedTitles = persistTitles(recordedTitles, persistedTitles, householdId)
         }
-        return SyncOutcome.Done(report.applied, pushed, backlog.skippedTurns)
+        return SyncOutcome.Done(
+            applied = report.applied,
+            pushed = pushed,
+            skippedTurns = backlog.skippedTurns,
+            skippedRemote = report.skipped.size,
+        )
     }
 
     /**
@@ -224,10 +274,14 @@ internal class BackendSync(
      * settings. A failed push leaves the pushed titles absent: the retry sends
      * the same id and the server dedupes it.
      */
-    private suspend fun persistTitles(titles: Map<String, String>, persisted: String): String {
+    private suspend fun persistTitles(
+        titles: Map<String, String>,
+        persisted: String,
+        householdId: String,
+    ): String {
         val encoded = encodeTitles(titles)
         if (encoded != persisted) {
-            settings.setBackendSyncedTitles(encoded)
+            settings.setBackendSyncedTitles(encoded, householdId)
         }
         return encoded
     }

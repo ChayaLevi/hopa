@@ -205,6 +205,121 @@ class BackendSyncTest {
     }
 
     @Test
+    fun `a cursor from another household starts again at zero`() = runBlocking {
+        val store = InMemoryConversationStore()
+        val server = FakeSyncServer()
+        server.seed(
+            SyncKind.TURN_APPEND,
+            "c-1",
+            "m-1",
+            turnPayload("user", "one", 10),
+            opId = "m-1",
+            clientAt = 10,
+        )
+        val settings = signedIn("d1")
+        // What a pass in household A left behind.
+        settings.update { it.copy(backendHouseholdId = "hA", backendSyncSeq = 7) }
+        // The same phone is paired into household B.
+        settings.update { it.copy(backendHouseholdId = "hB", backendDeviceId = "d2") }
+        val sync = BackendSync(settings = settings, store = store, http = server, scope = this)
+
+        val outcome = sync.syncNow() as SyncOutcome.Done
+
+        // Household B's log starts at 1: asking after 7 would never see it.
+        assertEquals(listOf(0L), server.pullAfters)
+        assertEquals(1, outcome.applied)
+        assertEquals("one", store.allWithDeleted().single { it.id == "c-1" }.messages.single().text)
+        // The cursor now belongs to B.
+        assertEquals("hB", settings.current.backendSyncHouseholdId)
+        assertEquals("d2", settings.current.backendSyncDeviceId)
+        assertEquals(1L, settings.current.backendSyncSeq)
+    }
+
+    @Test
+    fun `a title record from another household does not suppress the push`() = runBlocking {
+        val store = InMemoryConversationStore()
+        store.adopt(
+            Conversation(
+                id = "c-1",
+                title = "Trip",
+                messages = listOf(ChatMessage("m-1", "user", "hi", 1)),
+                updatedAt = 1,
+            ),
+        )
+        val server = FakeSyncServer()
+        val settings = signedIn("d1")
+        // Household A's record already holds this title; household B has never
+        // seen it, so B must push it.
+        settings.update {
+            it.copy(
+                backendHouseholdId = "hA",
+                backendSyncHouseholdId = "hA",
+                backendSyncDeviceId = "d1",
+                backendSyncedTitles = """{"c-1":"Trip"}""",
+                backendSyncedTitlesHouseholdId = "hA",
+            )
+        }
+        settings.update { it.copy(backendHouseholdId = "hB", backendDeviceId = "d2") }
+        val sync = BackendSync(settings = settings, store = store, http = server, scope = this)
+
+        sync.syncNow()
+
+        assertEquals(1, server.pushBatches.single().count { it.kind == SyncKind.THREAD_UPSERT })
+        assertEquals("Trip", server.titleOf("c-1"))
+        assertEquals("hB", settings.current.backendSyncedTitlesHouseholdId)
+    }
+
+    @Test
+    fun `a pairing that lands mid-pass aborts before sending`() = runBlocking {
+        val store = InMemoryConversationStore()
+        val chat = store.create()
+        store.append(chat.id, ChatMessage("m-1", "user", "hello", 10))
+        val server = FakeSyncServer()
+        val settings = signedIn("d1")
+        settings.update { it.copy(backendHouseholdId = "hA") }
+        // A claim for household B lands after the pass read A's token: B's key
+        // and B's identity must not be combined with A's token.
+        settings.afterTokenRead = {
+            settings.setBackendAccessToken("a2")
+            settings.setBackendContentKey(OTHER_CONTENT_KEY_BASE64)
+            settings.update { it.copy(backendHouseholdId = "hB", backendDeviceId = "d2") }
+        }
+        val sync = BackendSync(settings = settings, store = store, http = server, scope = this)
+
+        val outcome = sync.syncNow()
+
+        assertEquals(SyncOutcome.SignedOut, outcome)
+        assertEquals(0, server.pulls)
+        assertTrue(server.pushBatches.isEmpty())
+    }
+
+    @Test
+    fun `a remote op the engine skips is reported`() = runBlocking {
+        val store = InMemoryConversationStore()
+        val server = FakeSyncServer()
+        // A turn this device wrote comes back on a pull: the engine records the
+        // seq as a skip and the cursor still moves, but the content is inert.
+        server.seed(
+            SyncKind.TURN_APPEND,
+            "c-1",
+            "m-1",
+            turnPayload("user", "mine", 10),
+            opId = "m-1",
+            clientAt = 10,
+            fromDevice = "d1",
+        )
+        val settings = signedIn("d1")
+        val sync = BackendSync(settings = settings, store = store, http = server, scope = this)
+
+        val outcome = sync.syncNow() as SyncOutcome.Done
+
+        assertEquals(0, outcome.applied)
+        assertEquals(1, outcome.skippedRemote)
+        assertEquals(1L, settings.current.backendSyncSeq)
+        assertTrue(store.all().isEmpty())
+    }
+
+    @Test
     fun `a pass announces the thread it changed`() = runBlocking {
         val store = InMemoryConversationStore()
         val server = FakeSyncServer()
@@ -233,7 +348,8 @@ class BackendSyncTest {
             failure = SyncHttpException("E_AUTH", "unauthorized", 401)
         }
         val settings = signedIn()
-        settings.update { it.copy(backendSyncSeq = 5) }
+        // A cursor this pairing already wrote; only ownership makes it usable.
+        settings.update { it.copy(backendSyncSeq = 5, backendSyncDeviceId = "d1") }
         val sync = BackendSync(settings = settings, store = store, http = server, scope = this)
 
         assertEquals(SyncOutcome.Failed("E_AUTH"), sync.syncNow())

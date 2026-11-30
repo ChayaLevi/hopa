@@ -14,6 +14,7 @@ import com.hopa.app.link.push.PushTokenFetch
 import com.hopa.app.link.push.FirebaseToken
 import com.hopa.app.link.session.BackendLaunchName
 import com.hopa.app.link.sync.BackendSync
+import com.hopa.app.link.sync.LiveSyncTrigger
 import com.hopa.app.link.sync.SyncOutcome
 import com.hopa.app.link.sync.SyncOwner
 import com.hopa.app.link.sync.SyncOwnership
@@ -482,6 +483,13 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
                 if (current.backendDeviceId.isNotBlank()) sync.start() else sync.stop()
             }
         }
+        // A reconnect while the app stays in the foreground must pull too: the
+        // socket replays nothing a peer wrote while it was down and v0 has no
+        // push wake for sync. Only entering `Live` counts, not a re-emit.
+        val liveSync = LiveSyncTrigger { sync.onLinkLive() }
+        appScope.launch {
+            backend.state.collect { liveSync.onState(it) }
+        }
     }
 
     private fun startRunServiceInternal() {
@@ -718,6 +726,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
                     adopted = outcome.applied,
                     tombstoned = 0,
                     skipped = outcome.skippedTurns,
+                    skippedRemote = outcome.skippedRemote,
                 )
                 SyncOutcome.SignedOut -> null
                 is SyncOutcome.Failed -> throw IllegalStateException(outcome.code)

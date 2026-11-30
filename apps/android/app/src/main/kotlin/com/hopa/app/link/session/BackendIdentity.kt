@@ -101,12 +101,27 @@ internal class BackendIdentity(
         settings.setBackendAccessToken(credentials.accessToken)
         settings.setBackendRefreshToken(credentials.refreshToken)
         settings.setBackendPrivateKey(privateKey)
-        settings.update {
-            it.copy(
+        settings.update { current ->
+            val rePaired = current.backendDeviceId != credentials.deviceId ||
+                current.backendHouseholdId != credentials.householdId
+            val next = current.copy(
                 backendUrl = credentials.gatewayUrl,
                 backendDeviceId = credentials.deviceId,
                 backendHouseholdId = credentials.householdId,
             )
+            if (!rePaired) {
+                next
+            } else {
+                // Another household's cursor would sit above this one's earliest
+                // ops, and its title record is not this household's history.
+                next.copy(
+                    backendSyncSeq = 0,
+                    backendSyncHouseholdId = "",
+                    backendSyncDeviceId = "",
+                    backendSyncedTitles = "",
+                    backendSyncedTitlesHouseholdId = "",
+                )
+            }
         }
     }
 }

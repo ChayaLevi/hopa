@@ -126,7 +126,14 @@ class ConversationsViewModel @Inject constructor(
                 } else {
                     ""
                 }
-                "Synced: ${outcome.adopted} chats$deleted$skipped"
+                // A remote op the engine could not use is reported too: the log
+                // moves past it, so silence would look like a clean sync.
+                val dropped = if (outcome.skippedRemote > 0) {
+                    ", ${outcome.skippedRemote} skipped"
+                } else {
+                    ""
+                }
+                "Synced: ${outcome.adopted} chats$deleted$skipped$dropped"
             }.getOrElse { error -> "Sync failed: ${error.message}" }
             load()
             _state.update { it.copy(syncing = false, message = message) }

@@ -57,7 +57,10 @@ class DataStoreSettingsRepository(
             prefs[BACKEND_DEVICE_ID] = next.backendDeviceId
             prefs[BACKEND_HOUSEHOLD_ID] = next.backendHouseholdId
             prefs[BACKEND_SYNC_SEQ] = next.backendSyncSeq
+            prefs[BACKEND_SYNC_HOUSEHOLD_ID] = next.backendSyncHouseholdId
+            prefs[BACKEND_SYNC_DEVICE_ID] = next.backendSyncDeviceId
             prefs[BACKEND_SYNCED_TITLES] = next.backendSyncedTitles
+            prefs[BACKEND_SYNCED_TITLES_HOUSEHOLD_ID] = next.backendSyncedTitlesHouseholdId
             prefs[ACCOUNT_SKIPPED] = next.accountSkipped
             prefs[BACKEND_PHONE] = next.backendPhone
         }
@@ -120,7 +123,10 @@ class DataStoreSettingsRepository(
                 backendDeviceId = "",
                 backendHouseholdId = "",
                 backendSyncSeq = 0,
+                backendSyncHouseholdId = "",
+                backendSyncDeviceId = "",
                 backendSyncedTitles = "",
+                backendSyncedTitlesHouseholdId = "",
                 backendPhone = "",
             )
         }
@@ -161,7 +167,10 @@ class DataStoreSettingsRepository(
             backendDeviceId = prefs[BACKEND_DEVICE_ID] ?: "",
             backendHouseholdId = prefs[BACKEND_HOUSEHOLD_ID] ?: "",
             backendSyncSeq = prefs[BACKEND_SYNC_SEQ] ?: 0,
+            backendSyncHouseholdId = prefs[BACKEND_SYNC_HOUSEHOLD_ID] ?: "",
+            backendSyncDeviceId = prefs[BACKEND_SYNC_DEVICE_ID] ?: "",
             backendSyncedTitles = prefs[BACKEND_SYNCED_TITLES] ?: "",
+            backendSyncedTitlesHouseholdId = prefs[BACKEND_SYNCED_TITLES_HOUSEHOLD_ID] ?: "",
             accountSkipped = prefs[ACCOUNT_SKIPPED] ?: false,
             backendPhone = prefs[BACKEND_PHONE] ?: "",
         )
@@ -196,7 +205,11 @@ class DataStoreSettingsRepository(
         val BACKEND_DEVICE_ID = stringPreferencesKey("backend_device_id")
         val BACKEND_HOUSEHOLD_ID = stringPreferencesKey("backend_household_id")
         val BACKEND_SYNC_SEQ = longPreferencesKey("backend_sync_seq")
+        val BACKEND_SYNC_HOUSEHOLD_ID = stringPreferencesKey("backend_sync_household_id")
+        val BACKEND_SYNC_DEVICE_ID = stringPreferencesKey("backend_sync_device_id")
         val BACKEND_SYNCED_TITLES = stringPreferencesKey("backend_synced_titles")
+        val BACKEND_SYNCED_TITLES_HOUSEHOLD_ID =
+            stringPreferencesKey("backend_synced_titles_household_id")
         val ACCOUNT_SKIPPED = booleanPreferencesKey("account_skipped")
         val BACKEND_PHONE = stringPreferencesKey("backend_phone")
         const val MODEL_KEY = "model_key"
