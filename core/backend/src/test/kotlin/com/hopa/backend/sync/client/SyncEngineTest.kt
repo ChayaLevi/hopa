@@ -28,6 +28,19 @@ class SyncEngineTest {
             baseUrl = { "http://sync.test" },
         )
 
+    /** A pull where this device's own ops are the ones to step over. */
+    private fun ignoringOwn(target: SyncTarget, cursor: SyncCursor): SyncEngine {
+        return SyncEngine(
+            http = http,
+            codec = SyncCodec(key),
+            target = target,
+            cursor = cursor,
+            token = { "tok" },
+            baseUrl = { "http://sync.test" },
+            ignore = { it.fromDevice == "dev-tok" },
+        )
+    }
+
     private suspend fun seed(vararg drafts: SyncDraft) {
         http.push("tok", "http://sync.test", drafts.map { SyncCodec(key).seal(it) })
     }
@@ -69,6 +82,54 @@ class SyncEngineTest {
         },
         clientAt = at,
     )
+
+    @Test
+    fun `an ignored op advances the cursor and is counted apart from skips`() = runBlocking {
+        seed(turn("m-1"))
+        val target = MemoryTarget()
+        val cursor = MemoryCursor()
+
+        val report = ignoringOwn(target = target, cursor = cursor).pull()
+
+        assertEquals(0, report.applied)
+        assertEquals(emptyList<Long>(), report.skipped)
+        assertEquals(1, report.ignored)
+        assertEquals(1L, cursor.read())
+        assertEquals(0, target.turnCount())
+    }
+
+    @Test
+    fun `an ignored op is never opened`() = runBlocking {
+        // A tag the codec would reject: an ignored op must step over it, not
+        // try to decrypt it.
+        http.seedRaw(
+            wireKind = "turn.append",
+            threadId = "c-1",
+            turnId = "m-own",
+            ct = Base64.getEncoder().encodeToString(ByteArray(32) { 7 }),
+            fromDevice = "dev-tok",
+        )
+        val target = MemoryTarget()
+        val cursor = MemoryCursor()
+
+        val report = ignoringOwn(target = target, cursor = cursor).pull()
+
+        assertEquals(1, report.ignored)
+        assertEquals(emptyList<Long>(), report.skipped)
+        assertEquals(1L, cursor.read())
+        assertEquals(0, target.turnCount())
+    }
+
+    @Test
+    fun `a clean sync reports no skips and no ignores`() = runBlocking {
+        seed(turn("m-1"))
+
+        val report = engine().pull()
+
+        assertEquals(1, report.applied)
+        assertEquals(emptyList<Long>(), report.skipped)
+        assertEquals(0, report.ignored)
+    }
 
     @Test
     fun `a turn applies once on the other device`() = runBlocking {
@@ -207,6 +268,7 @@ class SyncEngineTest {
 
         assertEquals(0, report.applied)
         assertEquals(listOf(1L), report.skipped)
+        assertEquals(0, report.ignored)
         assertEquals(0, target.turnCount())
         assertEquals(1L, cursor.read())
     }
@@ -476,9 +538,9 @@ class SyncEngineTest {
             return PullAnswer(page.map(::remote), rest.size > limit, nextSeq)
         }
 
-        fun seedRaw(wireKind: String, threadId: String, turnId: String?, ct: String) {
+        fun seedRaw(wireKind: String, threadId: String, turnId: String?, ct: String, fromDevice: String = "dev-other") {
             val seq = ++nextSeq
-            stored += Stored(seq, "raw-$seq", wireKind, threadId, turnId, ct, 1, "dev-other")
+            stored += Stored(seq, "raw-$seq", wireKind, threadId, turnId, ct, 1, fromDevice)
         }
 
         private fun remote(op: Stored): RemoteSyncOp = RemoteSyncOp(

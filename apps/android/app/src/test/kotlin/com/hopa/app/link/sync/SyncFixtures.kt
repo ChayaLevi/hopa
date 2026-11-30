@@ -122,6 +122,7 @@ internal class FakeSyncSettings(
             backendSyncDeviceId = "",
             backendSyncedTitles = "",
             backendSyncedTitlesHouseholdId = "",
+            backendCredentialEpoch = 0,
         )
     }
 }

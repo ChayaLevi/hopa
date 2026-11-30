@@ -1,10 +1,6 @@
 package com.hopa.app.link.sync
 
 import com.hopa.backend.pairing.BackendUrls
-import com.hopa.backend.sync.client.PullAnswer
-import com.hopa.backend.sync.client.PushAnswer
-import com.hopa.backend.sync.client.RemoteSyncOp
-import com.hopa.backend.sync.client.SealedOp
 import com.hopa.backend.sync.client.SyncBacklog
 import com.hopa.backend.sync.client.SyncCodec
 import com.hopa.backend.sync.client.SyncCursor
@@ -45,19 +41,19 @@ import kotlinx.serialization.json.put
  * The app's half of sync v0: one pull-then-push pass against the household op
  * log, on the same store the chat already uses.
  *
- * A pass is built from one snapshot of the stored identity, so a sign-out or a
- * token rotation takes effect on the next pass without a restart, and a claim
- * that lands mid-pass aborts instead of mixing two households. The engine owns
- * the wire rules; this class only maps [ConversationStore] rows to its target,
- * builds the local backlog and serializes passes.
+ * A pass is built from one credential generation: the epoch is captured before
+ * the identity, token and key reads and checked after them, so a claim or a
+ * sign-up that lands mid-pass aborts instead of mixing two households. The
+ * engine owns the wire rules; this class only maps [ConversationStore] rows to
+ * its target, builds the local backlog and serializes passes.
  *
  * Two local rules matter here:
  * - The titles the last finished pass established are persisted, with the
  *   household they belong to. A thread whose local title differs from that
  *   record is an unsent edit, so a peer's older op cannot silently undo a
  *   rename this phone has not pushed yet.
- * - An op this device wrote is inert when it comes back on a later pull (see
- *   [OwnOpsIgnored]); the cursor still moves past it.
+ * - An op this device wrote is inert when it comes back on a later pull (the
+ *   engine's `ignore` predicate); the cursor still moves past it.
  */
 internal class BackendSync(
     private val settings: SettingsRepository,
@@ -152,7 +148,13 @@ internal class BackendSync(
     }
 
     private suspend fun runPass(): SyncOutcome {
+        // One credential generation for the whole pass. The tuple is written in
+        // pieces (tokens, key, identity, in different orders per flow), so two
+        // identity reads can agree while the token and key come from different
+        // pairings. The epoch is bumped when any part of the tuple lands: if it
+        // moved, the three reads below may belong to two households.
         val current = settings.settings.first()
+        val epoch = current.backendCredentialEpoch
         val token = settings.backendAccessToken()
         if (current.backendDeviceId.isBlank() || current.backendUrl.isBlank() || token.isBlank()) {
             return SyncOutcome.SignedOut
@@ -161,13 +163,12 @@ internal class BackendSync(
         if (storedKey.isBlank()) {
             return SyncOutcome.SignedOut
         }
-        // The identity, the token and the key must describe the same pairing.
-        // A claim that lands between the reads would seal household A's ops
-        // under household B's key and send them with A's token; A's devices
-        // could never open them, and the engine would refuse to move past them,
-        // wedging the member's log. Take the identity again after the secrets
-        // and give up the pass when it changed.
         val confirmed = settings.settings.first()
+        if (confirmed.backendCredentialEpoch != epoch) {
+            return SyncOutcome.SignedOut
+        }
+        // A sign-out clears the epoch back to 0, so the marker alone cannot see
+        // it; the identity still can.
         if (confirmed.backendDeviceId != current.backendDeviceId ||
             confirmed.backendHouseholdId != current.backendHouseholdId ||
             confirmed.backendUrl != current.backendUrl
@@ -205,12 +206,16 @@ internal class BackendSync(
         }
         val baseUrl = BackendUrls.httpBase(current.backendUrl)
         val engine = SyncEngine(
-            http = OwnOpsIgnored(http, deviceId),
+            http = http,
             codec = SyncCodec(key),
             target = target,
             cursor = cursor,
             token = { token },
             baseUrl = { baseUrl },
+            // This device's own ops come back on a pull. The cursor must move
+            // past them, but their content is never merged again: re-applying
+            // our own older title was how a rename could undo itself.
+            ignore = { op -> op.fromDevice == deviceId },
         )
 
         val report = try {
@@ -548,46 +553,5 @@ internal class BackendSync(
         const val NEW_CHAT = "New chat"
 
         val ROLES = setOf("user", "assistant")
-    }
-}
-
-/**
- * Hides this device's own ops from the engine: their seq is still applied to the
- * cursor (kind `null` is a recorded skip), but their content is never merged
- * again. Re-applying our own older title on the next pull was how a rename could
- * be undone by its own echo.
- */
-private class OwnOpsIgnored(
-    private val inner: SyncHttp,
-    private val device: String,
-) : SyncHttp {
-    override suspend fun push(token: String, baseUrl: String, ops: List<SealedOp>): PushAnswer =
-        inner.push(token, baseUrl, ops)
-
-    override suspend fun pull(token: String, baseUrl: String, after: Long, limit: Int): PullAnswer {
-        val page = inner.pull(token, baseUrl, after, limit)
-        if (page.ops.none { it.fromDevice == device }) {
-            return page
-        }
-        return page.copy(
-            ops = page.ops.map { op ->
-                if (op.fromDevice != device) {
-                    op
-                } else {
-                    RemoteSyncOp(
-                        seq = op.seq,
-                        opId = op.opId,
-                        kind = null,
-                        threadId = op.threadId,
-                        turnId = op.turnId,
-                        fromDevice = op.fromDevice,
-                        memberId = op.memberId,
-                        clientAt = op.clientAt,
-                        at = op.at,
-                        ciphertext = op.ciphertext,
-                    )
-                }
-            },
-        )
     }
 }

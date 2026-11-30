@@ -70,6 +70,16 @@ interface SettingsRepository {
     }
 
     /**
+     * Marks the stored credential tuple (identity, tokens, key) as new. A pass
+     * captures the epoch before its reads and checks it after: a bump means a
+     * claim, a sign-up or a sign-out wrote part of the tuple in between, so the
+     * pass would act on a torn identity/token/key and must not send.
+     */
+    suspend fun bumpBackendCredentialEpoch() = update {
+        it.copy(backendCredentialEpoch = it.backendCredentialEpoch + 1)
+    }
+
+    /**
      * The Ed25519 seed that signs this phone's approval answers (ADR-0032),
      * base64. Blank until the first answer creates it. A store that cannot
      * keep it returns blank: each answer then signs with a new key, which the

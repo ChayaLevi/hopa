@@ -123,5 +123,8 @@ internal class BackendIdentity(
                 )
             }
         }
+        // The tokens landed before the identity, so the tuple is only whole now.
+        // Any pass that started before this bump must not use what it read.
+        settings.bumpBackendCredentialEpoch()
     }
 }

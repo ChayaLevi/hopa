@@ -7,9 +7,11 @@ package com.hopa.backend.sync.client
  * so it cannot wedge the member's log.
  *
  * A duplicate turn is not a skip: the store already holds it, so nothing was
- * lost.
+ * lost. [ignored] counts ops the caller told the engine to step over (typically
+ * this device's own ops replayed by the gateway); they are not skips either.
  */
 data class SyncReport(
     val applied: Int,
     val skipped: List<Long>,
+    val ignored: Int = 0,
 )

@@ -39,6 +39,7 @@ class BackendIdentityTest {
                     backendSyncDeviceId = "d1",
                     backendSyncedTitles = """{"c-1":"Trip"}""",
                     backendSyncedTitlesHouseholdId = "h1",
+                    backendCredentialEpoch = 5,
                 )
             }
             val identity = BackendIdentity(settings) { BackendPairing(it) }
@@ -52,6 +53,8 @@ class BackendIdentityTest {
             assertEquals("", settings.snapshot.backendSyncDeviceId)
             assertEquals("", settings.snapshot.backendSyncedTitles)
             assertEquals("", settings.snapshot.backendSyncedTitlesHouseholdId)
+            // The new credential tuple is marked as new.
+            assertEquals(6L, settings.snapshot.backendCredentialEpoch)
         } finally {
             server.shutdown()
         }
@@ -74,6 +77,7 @@ class BackendIdentityTest {
                     backendSyncDeviceId = "d1",
                     backendSyncedTitles = """{"c-1":"Trip"}""",
                     backendSyncedTitlesHouseholdId = "h1",
+                    backendCredentialEpoch = 5,
                 )
             }
             val identity = BackendIdentity(settings) { BackendPairing(it) }
@@ -84,6 +88,8 @@ class BackendIdentityTest {
             assertEquals(4L, settings.snapshot.backendSyncSeq)
             assertEquals("h1", settings.snapshot.backendSyncHouseholdId)
             assertEquals("""{"c-1":"Trip"}""", settings.snapshot.backendSyncedTitles)
+            // A new device credential is a new tuple even in the same household.
+            assertEquals(6L, settings.snapshot.backendCredentialEpoch)
         } finally {
             server.shutdown()
         }

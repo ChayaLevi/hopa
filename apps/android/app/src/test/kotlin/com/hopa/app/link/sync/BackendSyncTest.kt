@@ -294,11 +294,11 @@ class BackendSyncTest {
     }
 
     @Test
-    fun `a remote op the engine skips is reported`() = runBlocking {
+    fun `a pulled own op is not reported as skipped`() = runBlocking {
         val store = InMemoryConversationStore()
         val server = FakeSyncServer()
-        // A turn this device wrote comes back on a pull: the engine records the
-        // seq as a skip and the cursor still moves, but the content is inert.
+        // A turn this device wrote comes back on a pull: the cursor must move
+        // past it, but nothing was lost, so it is not a skip.
         server.seed(
             SyncKind.TURN_APPEND,
             "c-1",
@@ -314,9 +314,52 @@ class BackendSyncTest {
         val outcome = sync.syncNow() as SyncOutcome.Done
 
         assertEquals(0, outcome.applied)
+        assertEquals(0, outcome.skippedRemote)
+        assertEquals(1L, settings.current.backendSyncSeq)
+        assertTrue(store.all().isEmpty())
+    }
+
+    @Test
+    fun `a genuinely unusable remote op is still reported as skipped`() = runBlocking {
+        val store = InMemoryConversationStore()
+        val server = FakeSyncServer()
+        // A peer's role this store cannot hold: the engine records a skip.
+        server.seed(
+            SyncKind.TURN_APPEND,
+            "c-1",
+            "m-bad",
+            turnPayload("system", "hello", 10),
+            opId = "m-bad",
+            clientAt = 10,
+            fromDevice = "pc",
+        )
+        val settings = signedIn("d1")
+        val sync = BackendSync(settings = settings, store = store, http = server, scope = this)
+
+        val outcome = sync.syncNow() as SyncOutcome.Done
+
+        assertEquals(0, outcome.applied)
         assertEquals(1, outcome.skippedRemote)
         assertEquals(1L, settings.current.backendSyncSeq)
         assertTrue(store.all().isEmpty())
+    }
+
+    @Test
+    fun `a credential write between the token and key reads aborts the pass`() = runBlocking {
+        val store = InMemoryConversationStore()
+        val chat = store.create()
+        store.append(chat.id, ChatMessage("m-1", "user", "hello", 10))
+        val server = FakeSyncServer()
+        val settings = signedIn("d1")
+        settings.update { it.copy(backendCredentialEpoch = 5) }
+        // A claim finishes between the token and the key read: the tuple the
+        // pass holds is no longer the stored one, even if the identity agrees.
+        settings.afterTokenRead = { settings.bumpBackendCredentialEpoch() }
+        val sync = BackendSync(settings = settings, store = store, http = server, scope = this)
+
+        assertEquals(SyncOutcome.SignedOut, sync.syncNow())
+        assertEquals(0, server.pulls)
+        assertTrue(server.pushBatches.isEmpty())
     }
 
     @Test

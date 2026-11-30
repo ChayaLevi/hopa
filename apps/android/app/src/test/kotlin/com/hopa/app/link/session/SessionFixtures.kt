@@ -153,6 +153,7 @@ internal object SessionFixtures {
                 backendUrl = "",
                 backendDeviceId = "",
                 backendHouseholdId = "",
+                backendCredentialEpoch = 0,
             )
         }
     }

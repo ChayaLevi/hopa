@@ -96,6 +96,12 @@ data class AppSettings(
      */
     val backendSyncedTitlesHouseholdId: String = "",
     /**
+     * Bumped whenever the stored credential tuple (identity, tokens, household
+     * key) is written. A pass captures it before the reads and checks it again
+     * after: a change means part of the tuple was replaced under it.
+     */
+    val backendCredentialEpoch: Long = 0,
+    /**
      * The person chose "use this phone without an account". It wins over the
      * gateway until a real sign-in clears it, so a reachable gateway cannot
      * trap them on the sign-in screen.

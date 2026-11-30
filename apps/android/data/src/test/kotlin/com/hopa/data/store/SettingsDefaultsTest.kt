@@ -87,4 +87,22 @@ class SettingsDefaultsTest {
         assertEquals("d1", settings.backendSyncDeviceId)
         assertEquals("h1", settings.backendSyncedTitlesHouseholdId)
     }
+
+    @Test
+    fun `a fresh settings file knows no credential generation`() {
+        val settings = DataStoreSettingsRepository.settingsFrom(emptyPreferences())
+
+        assertEquals(0L, settings.backendCredentialEpoch)
+    }
+
+    @Test
+    fun `a stored credential generation is read back`() {
+        val prefs = mutablePreferencesOf(
+            DataStoreSettingsRepository.BACKEND_CREDENTIAL_EPOCH to 3L,
+        )
+
+        val settings = DataStoreSettingsRepository.settingsFrom(prefs)
+
+        assertEquals(3L, settings.backendCredentialEpoch)
+    }
 }

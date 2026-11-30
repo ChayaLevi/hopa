@@ -16,6 +16,11 @@ import kotlinx.serialization.json.longOrNull
  * problem (an unknown kind, a blank turn id, a role other than `user` or
  * `assistant`, a non-string title, a non-numeric `deletedAt`) is a recorded skip:
  * the cursor moves past it so it cannot wedge the member's log.
+ *
+ * Ops the caller asks to [ignore] (typically this device's own ops, which the
+ * gateway replays on pull) are stepped over without being opened, advance the
+ * cursor and are counted apart from skipped ones: nothing was lost, so they must
+ * not look like an unusable op.
  */
 class SyncEngine(
     private val http: SyncHttp,
@@ -24,6 +29,7 @@ class SyncEngine(
     private val cursor: SyncCursor,
     private val token: () -> String,
     private val baseUrl: () -> String,
+    private val ignore: (RemoteSyncOp) -> Boolean = { false },
 ) {
     /**
      * Seals every draft, then sends them in batches bounded by [MAX_BATCH] ops
@@ -74,13 +80,15 @@ class SyncEngine(
     }
 
     /**
-     * Pulls every page after the cursor and reports what was applied and what
-     * was skipped. A skipped op still advances the cursor; an op that cannot be
-     * opened throws and leaves the cursor at the last good seq.
+     * Pulls every page after the cursor and reports what was applied, what was
+     * skipped and what was ignored. A skipped or ignored op still advances the
+     * cursor; an op that cannot be opened throws and leaves the cursor at the
+     * last good seq.
      */
     suspend fun pull(limit: Int = DEFAULT_PULL_LIMIT): SyncReport {
         require(limit > 0) { "limit must be positive" }
         var applied = 0
+        var ignored = 0
         val skipped = mutableListOf<Long>()
         var more: Boolean
         do {
@@ -89,17 +97,22 @@ class SyncEngine(
             var last = before
             for (op in page.ops.sortedBy { it.seq }) {
                 if (op.seq <= last) continue
-                when (apply(op)) {
-                    Outcome.APPLIED -> applied++
-                    Outcome.SKIPPED -> skipped += op.seq
-                    Outcome.DUPLICATE -> Unit
+                if (ignore(op)) {
+                    // Nothing to merge and nothing wrong: step over it.
+                    ignored++
+                } else {
+                    when (apply(op)) {
+                        Outcome.APPLIED -> applied++
+                        Outcome.SKIPPED -> skipped += op.seq
+                        Outcome.DUPLICATE -> Unit
+                    }
                 }
                 cursor.write(op.seq)
                 last = op.seq
             }
             more = page.hasMore && last > before
         } while (more)
-        return SyncReport(applied, skipped)
+        return SyncReport(applied, skipped, ignored)
     }
 
     private suspend fun apply(op: RemoteSyncOp): Outcome = when (op.kind) {
