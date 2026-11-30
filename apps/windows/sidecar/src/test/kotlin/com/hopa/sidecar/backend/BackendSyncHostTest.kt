@@ -108,8 +108,10 @@ class BackendSyncHostTest {
             )
 
             assertEquals(1, harness.host().syncNow())
-            val cursorText = Files.readString(harness.dataDir.resolve(CURSOR_FILE))
-            assertEquals("{\"seq\":1}", cursorText.trim())
+            val cursorPath = harness.dataDir.resolve(CURSOR_FILE)
+            assertEquals(1L, cursorSeq(cursorPath))
+            assertEquals("h1", ownerOf(cursorPath))
+            assertEquals(DEVICE, deviceOf(cursorPath))
 
             // A new process over the same files asks after the applied seq.
             harness.host().syncNow()
@@ -258,6 +260,28 @@ class BackendSyncHostTest {
 
             assertEquals(1, harness.host().syncNow())
             assertTrue(harness.logs.any { it.contains("sync push failed (IllegalStateException)") })
+        }
+    }
+
+    @Test
+    fun `a re-pair to another household starts from zero and forgets the titles`() = runBlocking {
+        Harness().use { harness ->
+            // State left by the previous household in this PC's data dir.
+            Files.writeString(harness.dataDir.resolve(CURSOR_FILE), """{"seq":5}""")
+            Files.writeString(harness.dataDir.resolve(TITLES_FILE), """{"c-1":"Trip"}""")
+            harness.chats.mergeRemote("c-1", "Trip", 0, 1, ChatMessage("m-1", "user", "hi", 1))
+            val second = session(household = "h-new", device = "d-new")
+
+            harness.host(sessionSource = { second }).syncNow()
+
+            assertEquals(listOf(0L), harness.server.pullAfters)
+            assertTrue(
+                harness.server.pushBatches.single().any {
+                    it.kind == SyncKind.THREAD_UPSERT && it.threadId == "c-1"
+                },
+            )
+            assertEquals("h-new", ownerOf(harness.dataDir.resolve(CURSOR_FILE)))
+            assertEquals("d-new", deviceOf(harness.dataDir.resolve(CURSOR_FILE)))
         }
     }
 
@@ -503,6 +527,17 @@ class BackendSyncHostTest {
                 ?.jsonPrimitive
                 ?.longOrNull
                 ?: 0L
+        }
+
+        fun ownerOf(file: Path): String? = cursorField(file, "householdId")
+
+        fun deviceOf(file: Path): String? = cursorField(file, "deviceId")
+
+        private fun cursorField(file: Path, key: String): String? {
+            if (!Files.exists(file)) return null
+            return Json.parseToJsonElement(Files.readString(file)).jsonObject[key]
+                ?.jsonPrimitive
+                ?.contentOrNull
         }
 
         fun session(

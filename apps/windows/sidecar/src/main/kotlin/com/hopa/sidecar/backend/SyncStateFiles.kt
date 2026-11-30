@@ -1,6 +1,5 @@
 package com.hopa.sidecar.backend
 
-import com.hopa.backend.sync.client.SyncCursor
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -9,15 +8,24 @@ import java.nio.file.attribute.PosixFileAttributeView
 import java.nio.file.attribute.PosixFilePermissions
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 
-/** The one number the household op log needs: `{"seq":N}`. */
+/**
+ * The position in one household's op log: `{"seq":N,"householdId":"…","deviceId":"…"}`.
+ * The owner is what makes a stale file harmless after a re-pair.
+ */
 @Serializable
-private data class CursorState(val seq: Long = 0)
+private data class CursorState(
+    val seq: Long = 0,
+    val householdId: String = "",
+    val deviceId: String = "",
+)
+
+/** The titles this PC last synced in one household, with that household's id. */
+@Serializable
+private data class TitlesState(
+    val householdId: String = "",
+    val titles: Map<String, String> = emptyMap(),
+)
 
 private val json = Json {
     ignoreUnknownKeys = true
@@ -25,39 +33,47 @@ private val json = Json {
 
 /**
  * The seq this PC applied up to, written atomically like the session file. It
- * holds no title, message or key, only the position.
+ * holds no title, message or key, only the position and its owner.
  */
-internal class SyncCursorFile(private val file: Path) : SyncCursor {
-    override fun read(): Long {
+internal class SyncCursorFile(private val file: Path) {
+    /**
+     * The stored seq for this household and device, or null when the file
+     * belongs to another pairing — a different household's seq means nothing.
+     */
+    fun read(householdId: String, deviceId: String): Long? {
         if (!Files.exists(file)) return 0
-        return runCatching {
-            json.decodeFromString(CursorState.serializer(), Files.readString(file)).seq.coerceAtLeast(0)
-        }.getOrDefault(0)
+        val state = runCatching {
+            json.decodeFromString(CursorState.serializer(), Files.readString(file))
+        }.getOrNull() ?: return 0
+        if (state.householdId != householdId || state.deviceId != deviceId) return null
+        return state.seq.coerceAtLeast(0)
     }
 
-    override fun write(seq: Long) {
-        writeAtomically(file, json.encodeToString(CursorState.serializer(), CursorState(seq)), ownerOnly = false)
+    fun write(seq: Long, householdId: String, deviceId: String) {
+        val state = CursorState(seq = seq, householdId = householdId, deviceId = deviceId)
+        writeAtomically(file, json.encodeToString(CursorState.serializer(), state), ownerOnly = false)
     }
 }
 
 /**
  * The title this PC last synced per thread. A title that differs from its entry
  * is an unsent local edit; a title applied from the log is recorded here so the
- * next pass does not echo it back.
+ * next pass does not echo it back. Titles from another household are not this
+ * household's history and are ignored.
  */
 internal class SyncedTitlesFile(private val file: Path) {
-    fun read(): Map<String, String> {
+    fun read(householdId: String): Map<String, String> {
         if (!Files.exists(file)) return emptyMap()
-        return runCatching {
-            json.parseToJsonElement(Files.readString(file)).jsonObject
-                .mapValues { (_, value) -> value.jsonPrimitive.contentOrNull.orEmpty() }
-                .filterValues { it.isNotBlank() }
-        }.getOrDefault(emptyMap())
+        val state = runCatching {
+            json.decodeFromString(TitlesState.serializer(), Files.readString(file))
+        }.getOrNull() ?: return emptyMap()
+        if (state.householdId != householdId) return emptyMap()
+        return state.titles.filterValues { it.isNotBlank() }
     }
 
-    fun write(titles: Map<String, String>) {
-        val jsonObject = JsonObject(titles.mapValues { (_, title) -> JsonPrimitive(title) })
-        writeAtomically(file, jsonObject.toString(), ownerOnly = true)
+    fun write(householdId: String, titles: Map<String, String>) {
+        val state = TitlesState(householdId = householdId, titles = titles)
+        writeAtomically(file, json.encodeToString(TitlesState.serializer(), state), ownerOnly = true)
     }
 }
 

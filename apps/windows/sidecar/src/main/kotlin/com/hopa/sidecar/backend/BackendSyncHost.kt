@@ -174,10 +174,27 @@ class BackendSyncHost(
         }
 
         val cursorStore = SyncCursorFile(cursorFile)
-        val start = cursorStore.read()
-        val cursor = PassCursor(start)
         val titlesStore = SyncedTitlesFile(titlesFile)
-        val storedTitles = titlesStore.read()
+        val storedSeq = cursorStore.read(session.householdId, session.deviceId)
+        val start: Long
+        val storedTitles: Map<String, String>
+        if (storedSeq == null) {
+            // A re-pair: the previous household's seq sits on top of this one's
+            // earliest ops, and its titles are not this household's history.
+            start = 0
+            storedTitles = emptyMap()
+            runCatching {
+                cursorStore.write(0, session.householdId, session.deviceId)
+                titlesStore.write(session.householdId, emptyMap())
+            }.onFailure { failed ->
+                log("sync state reset failed (${failed.javaClass.simpleName})")
+            }
+            log("sync state reset: the stored household is not this one")
+        } else {
+            start = storedSeq
+            storedTitles = titlesStore.read(session.householdId)
+        }
+        val cursor = PassCursor(start)
         val recordedTitles = storedTitles.toMutableMap()
 
         val target = ChatTarget(chats) { threadId, title ->
@@ -213,12 +230,14 @@ class BackendSyncHost(
             log("sync merge not saved (${saveFailure.javaClass.simpleName}); state held at $start")
         } else {
             if (cursor.read() != start) {
-                runCatching { cursorStore.write(cursor.read()) }.onFailure { failed ->
+                runCatching {
+                    cursorStore.write(cursor.read(), session.householdId, session.deviceId)
+                }.onFailure { failed ->
                     log("sync cursor write failed (${failed.javaClass.simpleName})")
                 }
             }
             if (recordedTitles != storedTitles) {
-                runCatching { titlesStore.write(recordedTitles) }.onFailure { failed ->
+                runCatching { titlesStore.write(session.householdId, recordedTitles) }.onFailure { failed ->
                     log("sync titles write failed (${failed.javaClass.simpleName})")
                 }
             }
@@ -254,7 +273,7 @@ class BackendSyncHost(
             }
         }
         if (recorded && saveFailure == null) {
-            runCatching { titlesStore.write(recordedTitles) }.onFailure { failed ->
+            runCatching { titlesStore.write(session.householdId, recordedTitles) }.onFailure { failed ->
                 log("sync titles write failed (${failed.javaClass.simpleName})")
             }
         }
