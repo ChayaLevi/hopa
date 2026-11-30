@@ -17,5 +17,9 @@ fun AppCapabilitiesRoute(
         viewModel.refresh()
     }
 
-    AppCapabilitiesScreen(state = state, onBack = onBack)
+    AppCapabilitiesScreen(
+        state = state,
+        onBack = onBack,
+        onOpenApp = viewModel::openApp,
+    )
 }

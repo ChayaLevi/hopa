@@ -1,6 +1,7 @@
 package com.hopa.feature.capabilities
 
 import com.hopa.capabilities.apps.AppFunctionSource
+import com.hopa.capabilities.apps.AppSurface
 import com.hopa.capabilities.apps.HandoffCapability
 import com.hopa.capabilities.display.client.DeclaredFunction
 
@@ -13,11 +14,13 @@ data class AppCapability(
     val functions: List<DeclaredFunction>,
     val handoffs: List<HandoffCapability>,
     val links: List<String>,
+    val surface: AppSurface = AppSurface(),
 )
 
 data class AppCapabilitiesUiState(
     val apps: List<AppCapability> = emptyList(),
     val loading: Boolean = true,
+    val functionsPending: Boolean = false,
     val functionsSource: AppFunctionSource = AppFunctionSource.NONE,
     val functionsReason: String = "",
 )

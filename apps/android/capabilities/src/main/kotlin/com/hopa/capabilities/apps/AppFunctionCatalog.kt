@@ -15,6 +15,7 @@ import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Where the typed actions on this phone were read from. */
 enum class AppFunctionSource { SYSTEM, HELPER, NONE }
@@ -46,8 +47,9 @@ class SystemAppFunctionCatalog(
     override suspend fun snapshot(): AppFunctionsSnapshot {
         // An unprivileged app can get an empty list from the system API even when
         // apps declare functions, so an empty system answer is not final: the
-        // helper is asked before saying there are none.
-        val system = system()
+        // helper is asked before saying there are none. The system call is
+        // bounded, because a binder that never answers must not freeze the list.
+        val system = withTimeoutOrNull(2_500) { system() }
         if (system != null && system.functions.isNotEmpty()) {
             return system
         }
@@ -125,6 +127,17 @@ class SystemAppFunctionCatalog(
         if (packages.isEmpty()) {
             return AppFunctionsSnapshot(reason = "No app on this phone declares typed actions.")
         }
+        // One call for the whole phone; the helper lists every package at once.
+        val (okAll, allJson) = withContext(Dispatchers.IO) { shell.appFunctions("") }
+        if (okAll) {
+            val all = AppFunctions.functions(allJson)
+                .filter { it.packageName.isNotBlank() }
+                .groupBy { it.packageName }
+            if (all.isNotEmpty()) {
+                return AppFunctionsSnapshot(all, AppFunctionSource.HELPER)
+            }
+        }
+        // Older helpers only know one package per call: keep that path working.
         val found = linkedMapOf<String, List<DeclaredFunction>>()
         for (packageName in packages) {
             val (ok, json) = withContext(Dispatchers.IO) {

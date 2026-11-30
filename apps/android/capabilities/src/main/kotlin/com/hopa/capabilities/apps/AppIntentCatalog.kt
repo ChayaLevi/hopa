@@ -103,4 +103,7 @@ object AppIntentCatalog {
                 .setType("vnd.android.cursor.item/person")
         },
     )
+
+    /** Every action the screen probes, in a stable order, for technical views. */
+    val ALL: List<HandoffCapability> = SPECS.map { HandoffCapability(it.label, it.action) }
 }
