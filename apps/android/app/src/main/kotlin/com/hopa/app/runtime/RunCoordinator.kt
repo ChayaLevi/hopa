@@ -7,6 +7,7 @@ import com.hopa.contracts.ports.DevicePort
 import com.hopa.agent.decision.model.ModelStepPolicy
 import com.hopa.observation.source.ScreenSourceDevice
 import com.hopa.stores.AppSettings
+import com.hopa.stores.promptText
 import com.hopa.agent.goal.Checkpoint
 import com.hopa.agent.plan.ModelPlanSource
 import com.hopa.agent.recipe.ReplayAnswer
@@ -105,8 +106,9 @@ class RunCoordinator(
         phoneAccess: Boolean? = null,
     ): TurnRequest {
         val facts = runCatching { container.memory.promptText() }.getOrDefault("")
+        val choices = runCatching { container.usage.promptText() }.getOrDefault("")
         val character = "Character: ${settings.tone} tone, ${settings.chattiness} length."
-        val memory = listOf(extraMemory, facts, character)
+        val memory = listOf(extraMemory, choices, facts, character)
             .filter { it.isNotBlank() }
             .joinToString("\n\n")
         return TurnRequest(

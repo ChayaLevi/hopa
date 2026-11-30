@@ -19,8 +19,17 @@ data class AppCapability(
 
 data class AppCapabilitiesUiState(
     val apps: List<AppCapability> = emptyList(),
+    val choices: List<RememberedChoice> = emptyList(),
     val loading: Boolean = true,
     val functionsPending: Boolean = false,
     val functionsSource: AppFunctionSource = AppFunctionSource.NONE,
     val functionsReason: String = "",
+)
+
+/** A task family and the app the person used for it, with a count. */
+data class RememberedChoice(
+    val task: String,
+    val label: String,
+    val packageName: String,
+    val count: Int,
 )

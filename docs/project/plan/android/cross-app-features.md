@@ -658,10 +658,15 @@ result or a clear store choice, with no install without a tap.
 ### 8.14 App usage memory (partial)
 
 - [x] Memory facts, skills and recipes.
-- [ ] Per-task app choice memory ("taxi → Uber").
-- [ ] Consent and a clear/delete path.
-- [ ] Feedback into routing (see 8.5).
-- [ ] No inference from clipboard or notifications.
+- [x] Per-task app choice memory ("taxi → Uber"): `TaskClass` maps a goal to a
+      task family, and a run that used an app records the choice with a count.
+- [x] Consent and a clear/delete path: the Apps screen shows "Remembered
+      choices" with a per-row forget and Clear all; only runs the person asked
+      for are recorded.
+- [x] Feedback into routing: the turn prompt lists the remembered choices and
+      tells the model to prefer those apps when they fit.
+- [x] No inference from clipboard or notifications: only the app field of a run
+      record is used.
 - [ ] Device test: two task classes, two different preferred apps.
 
 **Definition of done:** routing changes after a consented preference, and the

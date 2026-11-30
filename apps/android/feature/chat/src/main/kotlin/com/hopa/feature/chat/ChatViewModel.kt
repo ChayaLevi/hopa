@@ -568,6 +568,17 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    /** Remember which app this task used, so the next turn can prefer it. */
+    private suspend fun recordUsage(result: TurnOutcome, goal: String) {
+        val task = com.hopa.catalog.routing.TaskClass.of(goal) ?: return
+        val used = result.records
+            .firstOrNull { it.action.kind == "ui.launch" && !it.action.app.isNullOrBlank() }
+            ?.action?.app
+            ?: result.records.firstOrNull { !it.action.app.isNullOrBlank() }?.action?.app
+            ?: return
+        runCatching { container.usage.record(task.label, used) }
+    }
+
     /** Persists the turn result and publishes the final state to the UI. */
     private suspend fun recordTurn(
         result: TurnOutcome,
@@ -586,6 +597,7 @@ class ChatViewModel @Inject constructor(
                 ?: ""
             "${record.step}. ${record.action.kind}${if (target.isBlank()) "" else " $target"}"
         }
+        recordUsage(result, body)
         val proof = com.hopa.contracts.chat.MessageProof(
             path = result.surfaceName,
             executed = result.executed,

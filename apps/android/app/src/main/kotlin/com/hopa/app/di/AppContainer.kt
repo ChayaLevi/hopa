@@ -209,6 +209,11 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     )
     override val memory = com.hopa.data.store.DbMemoryStore(database.memoryDao())
     override val skills = com.hopa.data.store.DbSkillStore(database.skillDao())
+
+    /** Per-task app choices; written after a run, visible on the Apps screen. */
+    override val usage: com.hopa.stores.UsageMemoryStore by lazy {
+        com.hopa.data.store.DataStoreUsageMemory(context)
+    }
     val clock = AndroidClock()
 
     /**

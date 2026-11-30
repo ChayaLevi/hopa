@@ -21,5 +21,7 @@ fun AppCapabilitiesRoute(
         state = state,
         onBack = onBack,
         onOpenApp = viewModel::openApp,
+        onClearChoice = viewModel::clearChoice,
+        onClearChoices = viewModel::clearChoices,
     )
 }

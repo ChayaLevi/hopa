@@ -7,6 +7,7 @@ import com.hopa.runlog.store.RunRecorder
 import com.hopa.stores.MemoryStore
 import com.hopa.stores.SettingsRepository
 import com.hopa.stores.SkillStore
+import com.hopa.stores.UsageMemoryStore
 
 /** What the capabilities page reads. */
 interface CapabilitiesDependencies {
@@ -17,4 +18,5 @@ interface CapabilitiesDependencies {
     val settings: SettingsRepository
     val packages: PackageCatalog
     val appFunctions: AppFunctionCatalog
+    val usage: UsageMemoryStore
 }

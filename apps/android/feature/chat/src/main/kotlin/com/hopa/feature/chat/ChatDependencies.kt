@@ -14,6 +14,7 @@ import com.hopa.stores.AppSettings
 import com.hopa.stores.ConversationStore
 import com.hopa.stores.SettingsRepository
 import com.hopa.stores.SkillStore
+import com.hopa.stores.UsageMemoryStore
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,6 +30,7 @@ interface ChatDependencies {
     val pendingGoals: Channel<String>
     val runHistory: DbRunHistory
     val skills: SkillStore
+    val usage: UsageMemoryStore
     val runGate: RunGate
     val surfaces: suspend (AppSettings) -> ScreenSourceDevice
     val voice: VoiceRecorder

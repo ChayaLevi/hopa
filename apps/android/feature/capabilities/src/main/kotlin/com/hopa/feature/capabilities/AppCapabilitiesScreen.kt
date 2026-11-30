@@ -34,8 +34,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.CallSplit
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Link
@@ -89,6 +91,8 @@ fun AppCapabilitiesScreen(
     state: AppCapabilitiesUiState,
     onBack: () -> Unit,
     onOpenApp: (String) -> Unit = {},
+    onClearChoice: (String) -> Unit = {},
+    onClearChoices: () -> Unit = {},
 ) {
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     val app = state.apps.firstOrNull { it.packageName == selected }
@@ -97,6 +101,8 @@ fun AppCapabilitiesScreen(
             state = state,
             onBack = onBack,
             onOpen = { selected = it.packageName },
+            onClearChoice = onClearChoice,
+            onClearChoices = onClearChoices,
         )
     } else {
         CapabilityDetail(
@@ -122,6 +128,8 @@ private fun CapabilityList(
     state: AppCapabilitiesUiState,
     onBack: () -> Unit,
     onOpen: (AppCapability) -> Unit,
+    onClearChoice: (String) -> Unit,
+    onClearChoices: () -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var channel by rememberSaveable { mutableStateOf(Channel.ALL) }
@@ -165,6 +173,10 @@ private fun CapabilityList(
             )
             Spacer(modifier = Modifier.height(14.dp))
             Stats(apps = state.apps.size, typed = typed, linked = linkable)
+            if (state.choices.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                RememberedChoices(state.choices, onClearChoice, onClearChoices)
+            }
             Spacer(modifier = Modifier.height(14.dp))
             SearchField(query) { query = it }
             Spacer(modifier = Modifier.height(10.dp))
@@ -268,6 +280,99 @@ private fun SearchField(query: String, onQuery: (String) -> Unit) {
                 }
                 inner()
             },
+        )
+    }
+}
+
+@Composable
+private fun RememberedChoices(
+    choices: List<RememberedChoice>,
+    onClear: (String) -> Unit,
+    onClearAll: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(HopaColor.Surface, RoundedCornerShape(20.dp))
+            .border(1.dp, HopaColor.Divider, RoundedCornerShape(20.dp))
+            .padding(vertical = 6.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.Outlined.History,
+                contentDescription = null,
+                tint = HopaColor.Primary,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                "Remembered choices",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = HopaColor.TextPrimary,
+                modifier = Modifier.weight(1f),
+            )
+            Text("${choices.size}", fontSize = 11.sp, color = HopaColor.TextHint)
+        }
+        Text(
+            "HOPA prefers these apps next time.",
+            fontSize = 10.5.sp,
+            color = HopaColor.TextHint,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp),
+        )
+        choices.forEach { choice ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    choice.task.replaceFirstChar { it.uppercase() },
+                    fontSize = 12.sp,
+                    color = HopaColor.TextHint,
+                    modifier = Modifier.width(84.dp),
+                )
+                Text(
+                    choice.label,
+                    fontSize = 13.sp,
+                    color = HopaColor.TextPrimary,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    "${choice.count}\u00D7",
+                    fontSize = 10.5.sp,
+                    color = HopaColor.TextHint,
+                )
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clickable { onClear(choice.task) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Outlined.Close,
+                        contentDescription = "Forget ${choice.task}",
+                        tint = HopaColor.TextHint,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+        }
+        Text(
+            "Clear all",
+            fontSize = 11.sp,
+            color = HopaColor.Primary,
+            modifier = Modifier
+                .clickable(onClick = onClearAll)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
         )
     }
 }

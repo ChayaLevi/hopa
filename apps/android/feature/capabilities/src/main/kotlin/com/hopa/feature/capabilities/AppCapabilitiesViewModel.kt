@@ -45,10 +45,20 @@ class AppCapabilitiesViewModel @Inject constructor(
                     links = AppLinks.linksFor(app.packageName),
                 )
             }
+            val labels = installed.associate { it.packageName to it.label }
+            val choices = runCatching { deps.usage.all() }.getOrDefault(emptyList())
+                .map { choice ->
+                    RememberedChoice(
+                        task = choice.task,
+                        label = labels[choice.packageName] ?: choice.packageName,
+                        packageName = choice.packageName,
+                        count = choice.count,
+                    )
+                }
             // Show the apps before the typed catalogue and the manifest surface:
             // both are slower, and an empty list must not look like "no apps".
             _state.update {
-                it.copy(apps = base, loading = false, functionsPending = true)
+                it.copy(apps = base, choices = choices, loading = false, functionsPending = true)
             }
             val surfaces = withContext(Dispatchers.IO) {
                 runCatching { AppSurfaceCatalog.read(deps.context, packages) }
@@ -80,5 +90,35 @@ class AppCapabilitiesViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             runCatching { deps.packages.launch(packageName) }
         }
+    }
+
+    /** Forget one task's choice. */
+    fun clearChoice(task: String) {
+        viewModelScope.launch {
+            runCatching { deps.usage.clear(task) }
+            refreshChoices()
+        }
+    }
+
+    /** Forget every remembered choice. */
+    fun clearChoices() {
+        viewModelScope.launch {
+            runCatching { deps.usage.clearAll() }
+            refreshChoices()
+        }
+    }
+
+    private suspend fun refreshChoices() {
+        val labels = _state.value.apps.associate { it.packageName to it.label }
+        val choices = runCatching { deps.usage.all() }.getOrDefault(emptyList())
+            .map { choice ->
+                RememberedChoice(
+                    task = choice.task,
+                    label = labels[choice.packageName] ?: choice.packageName,
+                    packageName = choice.packageName,
+                    count = choice.count,
+                )
+            }
+        _state.update { it.copy(choices = choices) }
     }
 }
