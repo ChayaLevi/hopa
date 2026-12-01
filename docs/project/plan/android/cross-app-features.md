@@ -489,6 +489,9 @@ answer, and a protected screen is refused, not guessed.
 - [x] Parameters are validated before the call: `app` and `ref` must be present,
       and `text` must be a JSON object. Deep parameter schemas are validated only
       where the app publishes them; the platform does not expose them for most.
+- [x] The prompt only lists a few functions per app, but a function named in the
+      goal (or matched by its words) is ranked first, so a truncated list cannot
+      hide the function the person asked for.
 - [x] Result card in the receipt: app id, function, status (`ok`/`failed`) and
       the payload the function returned.
 - [x] Two real apps on the phone are in the typed catalogue (Samsung Clock and

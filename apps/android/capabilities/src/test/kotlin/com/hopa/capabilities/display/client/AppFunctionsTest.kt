@@ -57,4 +57,47 @@ class AppFunctionsTest {
         assertEquals("calendar", function.category)
         assertEquals(3L, function.version)
     }
+
+    @Test
+    fun `a function the goal names survives the limit`() {
+        val functions = listOf(
+            DeclaredFunction("com.example.clock", "getAlarms", "com.example.clock#getAlarms", "alarm"),
+            DeclaredFunction("com.example.clock", "createAlarm", "com.example.clock#createAlarm", "alarm"),
+            DeclaredFunction("com.example.clock", "startStopwatch", "com.example.clock#startStopwatch"),
+            DeclaredFunction("com.example.clock", "setTimer", "com.example.clock#setTimer"),
+            DeclaredFunction("com.example.clock", "deleteAlarm", "com.example.clock#deleteAlarm", "alarm"),
+            DeclaredFunction("com.example.clock", "getWorldClock", "com.example.clock#getWorldClock"),
+        )
+
+        val ranked = AppFunctions.ranked(functions, "call the app function startStopwatch", 2)
+
+        assertEquals("startStopwatch", ranked.first().name)
+        assertEquals(2, ranked.size)
+    }
+
+    @Test
+    fun `goal words still pick an alarm function without naming it exactly`() {
+        val functions = listOf(
+            DeclaredFunction("com.example.clock", "startStopwatch", "com.example.clock#startStopwatch"),
+            DeclaredFunction("com.example.clock", "getAlarms", "com.example.clock#getAlarms", "alarm"),
+            DeclaredFunction("com.example.clock", "setTimer", "com.example.clock#setTimer"),
+        )
+
+        val ranked = AppFunctions.ranked(functions, "show my alarms", 1)
+
+        assertEquals("getAlarms", ranked.single().name)
+    }
+
+    @Test
+    fun `a short goal keeps the platform order`() {
+        val functions = listOf(
+            DeclaredFunction("com.example.clock", "getAlarms", "com.example.clock#getAlarms"),
+            DeclaredFunction("com.example.clock", "setTimer", "com.example.clock#setTimer"),
+        )
+
+        assertEquals(
+            listOf("getAlarms", "setTimer"),
+            AppFunctions.ranked(functions, "go", 2).map { it.name },
+        )
+    }
 }

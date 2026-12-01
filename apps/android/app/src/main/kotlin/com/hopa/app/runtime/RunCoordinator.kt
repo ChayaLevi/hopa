@@ -132,7 +132,7 @@ class RunCoordinator(
             installedApps = runCatching { container.packages.installed() }.getOrDefault(emptyList()),
             platform = "android",
             vision = settings.vision,
-            appFunctions = appFunctions ?: typedFunctions(device),
+            appFunctions = appFunctions ?: typedFunctions(device, goal),
             phoneAccess = phoneAccess ?: (device.sourceName != "fallback"),
             routePreferences = routePreferences,
             checkpoints = checkpoints,
@@ -172,7 +172,7 @@ class RunCoordinator(
      * call over a series of taps. The whole catalogue is offered, not only the
      * foreground app: a typed call does not need the app on screen.
      */
-    private suspend fun typedFunctions(device: DevicePort): String = withContext(Dispatchers.IO) {
+    private suspend fun typedFunctions(device: DevicePort, goal: String): String = withContext(Dispatchers.IO) {
         val snapshot = runCatching { container.appFunctions.snapshot() }.getOrNull()
         val all = snapshot?.functions.orEmpty()
         if (all.isNotEmpty()) {
@@ -185,9 +185,9 @@ class RunCoordinator(
                     .forEach { (pkg, functions) ->
                         append(pkg).append(": ")
                         append(
-                            functions.take(MAX_TYPED_FUNCTIONS).joinToString(", ") {
-                                it.functionId.ifBlank { it.name }
-                            },
+                            com.hopa.capabilities.display.client.AppFunctions
+                                .ranked(functions, goal, MAX_TYPED_FUNCTIONS)
+                                .joinToString(", ") { it.functionId.ifBlank { it.name } },
                         )
                         append("\n")
                     }

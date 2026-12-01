@@ -23,6 +23,46 @@ object AppFunctions {
         return found.distinctBy { it.functionId.ifBlank { it.name } }
     }
 
+    /**
+     * The functions to show for [goal], most relevant first.
+     *
+     * The prompt only has room for a few functions per app. When the person names
+     * one ("call getAlarms"), it must survive that cut: a function whose name or
+     * callable id contains a goal word comes before the rest. Ties keep the
+     * platform order, so the result stays stable.
+     */
+    fun ranked(functions: List<DeclaredFunction>, goal: String, limit: Int): List<DeclaredFunction> {
+        if (limit <= 0) {
+            return emptyList()
+        }
+        val words = goal.lowercase()
+            .split(Regex("[^a-z0-9]+"))
+            .filter { it.length >= 4 }
+        if (words.isEmpty()) {
+            return functions.take(limit)
+        }
+        return functions
+            .sortedByDescending { relevance(it, words) }
+            .take(limit)
+    }
+
+    private fun relevance(function: DeclaredFunction, words: List<String>): Int {
+        val name = function.name.lowercase()
+        val id = function.functionId.lowercase()
+        val short = id.substringAfterLast('#').substringAfterLast('.').substringAfterLast('/')
+        var score = 0
+        if (words.any { name.contains(it) || short.contains(it) }) {
+            score += 3
+        }
+        if (function.category.isNotBlank()) {
+            val category = function.category.lowercase()
+            if (words.any { category.contains(it) || it.contains(category) }) {
+                score += 1
+            }
+        }
+        return score
+    }
+
     private fun collect(element: JsonElement, out: MutableList<DeclaredFunction>) {
         when (element) {
             is JsonObject -> {
