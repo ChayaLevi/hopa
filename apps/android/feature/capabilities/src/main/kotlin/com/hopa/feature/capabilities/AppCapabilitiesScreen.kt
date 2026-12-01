@@ -1022,14 +1022,22 @@ private fun LinkList(links: List<String>) {
 private fun WaysToOpen(app: AppCapability) {
     val context = LocalContext.current
     var probed by remember(app.packageName) {
-        mutableStateOf<List<Pair<String, String>>?>(null)
+        mutableStateOf<List<ProbedIntent>?>(null)
     }
     LaunchedEffect(app.packageName) {
         probed = withContext(Dispatchers.IO) { CallableIntents.probe(context, app.packageName) }
     }
+    val probedRows = probed.orEmpty()
+    val covered = probedRows.map { it.action }.toSet()
     val rows = buildList {
-        probed.orEmpty().forEach { add(it) }
+        probedRows.forEach { add(it.label to it.activity) }
+        app.handoffs.filterNot { it.action in covered }.forEach { declared ->
+            add(declared.label to "not checked")
+        }
         app.links.forEach { link -> add("Link" to link) }
+        if (app.surface.mimeTypes.isNotEmpty()) {
+            add("Share types" to app.surface.mimeTypes.joinToString("\u00B7"))
+        }
     }
     SectionHeader(Icons.Outlined.Link, "Ways to open this app", rows.size)
     Column(
@@ -1050,29 +1058,52 @@ private fun WaysToOpen(app: AppCapability) {
             }
         }
     }
+    if (rows.any { it.second == "not checked" }) {
+        Text(
+            "\u201Cnot checked\u201D means the app declares it; HOPA has not " +
+                "verified it on this phone.",
+            fontSize = 11.sp,
+            color = HopaColor.TextHint,
+            modifier = Modifier.padding(start = 4.dp, top = 6.dp),
+        )
+    }
 }
 
 @Composable
 private fun OpenRow(label: String, value: String) {
-    Row(
+    val wide = value.length > 28
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(if (wide) 3.dp else 0.dp),
     ) {
-        Text(
-            label,
-            fontSize = 13.sp,
-            color = HopaColor.TextPrimary,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            value.ifBlank { "\u2014" },
-            fontSize = 11.sp,
-            color = HopaColor.TextHint,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                label,
+                fontSize = 13.sp,
+                color = HopaColor.TextPrimary,
+                modifier = Modifier.weight(1f),
+            )
+            if (!wide) {
+                Text(
+                    value.ifBlank { "\u2014" },
+                    fontSize = 11.sp,
+                    color = HopaColor.TextHint,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (wide) {
+            Text(
+                value,
+                fontSize = 11.sp,
+                color = HopaColor.TextHint,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
