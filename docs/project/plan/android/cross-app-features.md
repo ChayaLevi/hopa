@@ -532,7 +532,9 @@ one returns a denial, and both are visible in the chat and the receipt.
 - [x] Per-step run records and receipts exist.
 - [x] The receipt groups the turn's records by app (`AppRunSummary`: app, steps,
       failed) and shows one line per app above the detailed steps, so a multi-app
-      turn has one result per app instead of an unlabelled pile.
+      turn has one result per app instead of an unlabelled pile. Device proof:
+      Maps 1 step + Calendar 1 step in one receipt. See
+      [evidence/8.4.md](evidence/8.4.md).
 - [x] Recipes/graphs can hold one app's steps.
 - [x] A text plan source exists (`ModelPlanSource`), but it is not app-scoped.
 - [ ] App-scoped plan object with a state field.
@@ -541,7 +543,10 @@ one returns a denial, and both are visible in the chat and the receipt.
 - [ ] Progress UI that names the current app and step.
 - [ ] Failure rule: stop at the app that failed, do not replay earlier ones. The
       prompt now says this; a plan-level stop/checkpoint is still missing.
-- [ ] Two real cross-app scenarios (Maps → booking → calendar).
+- [ ] Two real cross-app scenarios (Maps → booking → calendar). A simple
+      "open Maps then Calendar" turn proves the grouped receipt; a
+      coffee → calendar handoff stopped with an empty model answer at 105k
+      tokens. See [evidence/8.4.md](evidence/8.4.md).
 
 **Definition of done:** a three-app task completes or stops honestly at the
 failing app, with one receipt that lists each app and its result.
