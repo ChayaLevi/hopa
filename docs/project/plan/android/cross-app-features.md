@@ -542,7 +542,11 @@ one returns a denial, and both are visible in the chat and the receipt.
       `FAILED`). The plan gate returns it in `TurnOutcome.appPlan`; a step gets an
       installed package when its line names the app's label. Execution is still
       model-driven, so the state is not yet a loop checkpoint.
-- [ ] Checkpoint/verification after each app switch.
+- [x] Checkpoint/verification after each app switch: every `ui.launch` is a run
+      record, and its executed/verified flags come from the observation after the
+      switch. The Maps → Calendar turn shows 2 steps, 2 confirmed, and the app
+      summary lists both packages. This is a screen-change checkpoint, not a
+      semantic goal checkpoint.
 - [ ] Handoff of data between apps (place, date, confirmation id).
 - [ ] Progress UI that names the current app and step.
 - [ ] Failure rule: stop at the app that failed, do not replay earlier ones. The
@@ -772,7 +776,7 @@ person can see and clear it.
 | Deep links | 11 | — |
 | Screen OCR | 12 | — |
 | Typed actions | 9 | partner apps, deeper schemas |
-| Cross-app orchestration | 6 | checkpoints, handoff, progress UI |
+| Cross-app orchestration | 7 | handoff, progress UI, failure rule, scenarios |
 | App routing | 10 | reviews execution, food app |
 | Share/clipboard | 10 | — |
 | Scenarios and macros | 2 | scenario record, per-step results, per-app check |
