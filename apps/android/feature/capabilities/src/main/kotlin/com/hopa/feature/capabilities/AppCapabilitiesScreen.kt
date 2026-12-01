@@ -545,6 +545,7 @@ private fun CapabilityDetail(
 ) {
     val context = LocalContext.current
     var technical by rememberSaveable { mutableStateOf(false) }
+    var permissionsOpen by rememberSaveable { mutableStateOf(false) }
     var probed by remember(app.packageName) { mutableStateOf<List<ProbedIntent>?>(null) }
     LaunchedEffect(app.packageName) {
         probed = withContext(Dispatchers.IO) { CallableIntents.probe(context, app.packageName) }
@@ -593,15 +594,49 @@ private fun CapabilityDetail(
 
             WaysToOpen(app, probed)
 
-            SectionHeader(
-                Icons.Outlined.Lock,
-                "Permissions",
-                app.surface.permissions.size,
-            )
-            if (app.surface.permissions.isNotEmpty()) {
-                PermissionCard(app.surface.permissions)
-            } else {
-                MutedRowCard("None that change an action")
+            val denied = app.surface.permissions.count { !it.granted }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { permissionsOpen = !permissionsOpen }
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    Icons.Outlined.Lock,
+                    contentDescription = null,
+                    tint = HopaColor.TextHint,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    "Permissions",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = HopaColor.TextPrimary,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    buildString {
+                        append(app.surface.permissions.size)
+                        if (denied > 0) append(" \u00B7 $denied not allowed")
+                    },
+                    fontSize = 11.sp,
+                    color = HopaColor.TextHint,
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    if (permissionsOpen) "Hide" else "Show",
+                    fontSize = 12.sp,
+                    color = HopaColor.TextSecondary,
+                )
+            }
+            if (permissionsOpen) {
+                if (app.surface.permissions.isNotEmpty()) {
+                    PermissionCard(app.surface.permissions)
+                } else {
+                    MutedRowCard("None that change an action")
+                }
             }
 
             Row(
@@ -1030,7 +1065,10 @@ private fun LinkList(links: List<String>) {
 }
 
 @Composable
-private fun WaysToOpen(app: AppCapability, probed: List<ProbedIntent>?) {
+private fun WaysToOpen(
+    app: AppCapability,
+    probed: List<ProbedIntent>?,
+) {
     val probedRows = probed.orEmpty()
     val covered = probedRows.map { it.action }.toSet()
     val rows = buildList {
@@ -1195,6 +1233,8 @@ private fun familyOf(action: String): Int = when (action) {
     "android.intent.action.SET_TIMER",
     -> 6
 
+    "https" -> 8
+
     else -> 7
 }
 
@@ -1206,6 +1246,7 @@ private fun familyName(family: Int): String = when (family) {
     4 -> "Create"
     5 -> "Media and files"
     6 -> "Clock and timers"
+    8 -> "Web links"
     else -> "Other"
 }
 
