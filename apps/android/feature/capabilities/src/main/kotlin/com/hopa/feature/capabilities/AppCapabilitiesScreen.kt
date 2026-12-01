@@ -902,6 +902,7 @@ private fun TechnicalCard(app: AppCapability) {
     val rows = listOf(
         "Screens (activities)" to "${components.activities}",
         "Open to other apps" to "${components.exported}",
+        "Registry actions" to "${RegistryFromApp.entries(app).size}",
         "Android actions" to "${app.handoffs.size} of ${AppIntentCatalog.ALL.size}",
         "Services" to "${components.services}",
         "Receivers" to "${components.receivers}",
