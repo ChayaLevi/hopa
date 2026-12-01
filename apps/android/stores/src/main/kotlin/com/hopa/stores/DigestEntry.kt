@@ -10,4 +10,6 @@ data class DigestEntry(
     val title: String,
     val postedAt: Long,
     val actions: List<String> = emptyList(),
+    /** The notification key, so a tap can find the live action; never its body. */
+    val key: String = "",
 )

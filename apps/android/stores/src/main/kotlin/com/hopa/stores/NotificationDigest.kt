@@ -22,7 +22,14 @@ class NotificationDigest(
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
-    fun record(packageName: String, app: String, title: String, postedAt: Long, actions: List<String> = emptyList()) {
+    fun record(
+        packageName: String,
+        app: String,
+        title: String,
+        postedAt: Long,
+        actions: List<String> = emptyList(),
+        key: String = "",
+    ) {
         if (packageName.isBlank() || title.isBlank()) {
             return
         }
@@ -33,6 +40,7 @@ class NotificationDigest(
             title = title.take(160),
             postedAt = postedAt,
             actions = actions.take(3),
+            key = key,
         )
         write((kept + entry).takeLast(limit))
     }

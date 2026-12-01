@@ -50,6 +50,7 @@ class HopaNotificationListener : NotificationListenerService() {
                 title = title,
                 postedAt = posted.postTime,
                 actions = actions,
+                key = posted.key,
             )
         }
     }
