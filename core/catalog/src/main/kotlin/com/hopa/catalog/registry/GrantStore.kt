@@ -14,6 +14,9 @@ class GrantStore(
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
+    /** Appended next to grants.json; there is no API to clear it from a run. */
+    private val auditFile = File(file.parentFile, "grant-audit.txt")
+
     fun grant(app: String, scopes: List<String>, expiresAt: Long = 0): AuthGrant {
         val cleaned = scopes.map { it.trim() }.filter { it.isNotBlank() }.distinct()
         val grant = AuthGrant(
@@ -39,6 +42,28 @@ class GrantStore(
     }
 
     fun list(): List<AuthGrant> = all().sortedByDescending { it.grantedAt }
+
+    /**
+     * One line per action that a grant allowed. The line carries the app, the
+     * scope, the action id, the run and the step; never a prompt, a token or a
+     * screen body.
+     */
+    fun audit(
+        app: String,
+        scope: String,
+        action: String,
+        runId: String,
+        step: Int,
+        at: Long = now(),
+    ) {
+        if (!may(app, scope)) {
+            return
+        }
+        runCatching {
+            auditFile.parentFile?.mkdirs()
+            auditFile.appendText("$at\t$app\t$scope\t$action\t$runId\t$step\n")
+        }
+    }
 
     /** Fails closed: no record, no scope, expired or revoked means no. */
     fun may(app: String, scope: String): Boolean {
