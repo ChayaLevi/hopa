@@ -105,7 +105,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     }
 
     /** Today's opted-in notifications for the digest; the body is never stored. */
-    val notifications = com.hopa.app.notifications.NotificationDigest(
+    override val notifications = com.hopa.stores.NotificationDigest(
         java.io.File(context.filesDir, "notifications.json"),
     )
     override val localModels: com.hopa.engine.llama.LocalModelStore =

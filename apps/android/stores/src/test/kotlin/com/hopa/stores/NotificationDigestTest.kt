@@ -1,11 +1,11 @@
-package com.hopa.app.notifications
+package com.hopa.stores
 
-import java.io.File
-import java.time.ZoneOffset
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.io.File
+import java.time.ZoneOffset
 
 class NotificationDigestTest {
     @TempDir

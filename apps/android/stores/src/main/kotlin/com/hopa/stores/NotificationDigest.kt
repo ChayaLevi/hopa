@@ -1,21 +1,10 @@
-package com.hopa.app.notifications
+package com.hopa.stores
 
+import kotlinx.serialization.json.Json
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
-
-/** One notification as the digest keeps it: who, when, title and action labels. */
-@Serializable
-data class DigestEntry(
-    val packageName: String,
-    val app: String,
-    val title: String,
-    val postedAt: Long,
-    val actions: List<String> = emptyList(),
-)
 
 /**
  * Today's notifications, for the digest only.
@@ -33,13 +22,7 @@ class NotificationDigest(
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
-    fun record(
-        packageName: String,
-        app: String,
-        title: String,
-        postedAt: Long,
-        actions: List<String> = emptyList(),
-    ) {
+    fun record(packageName: String, app: String, title: String, postedAt: Long, actions: List<String> = emptyList()) {
         if (packageName.isBlank() || title.isBlank()) {
             return
         }
@@ -69,8 +52,7 @@ class NotificationDigest(
         write(all().filterNot { it.postedAt == postedAt })
     }
 
-    private fun dayOf(millis: Long): LocalDate =
-        Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
+    private fun dayOf(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
 
     private fun all(): List<DigestEntry> {
         if (!file.exists()) {

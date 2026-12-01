@@ -52,6 +52,7 @@ fun CapabilitiesScreen(
     onOpenMemory: () -> Unit,
     onOpenSkills: () -> Unit,
     onOpenAppCapabilities: () -> Unit = {},
+    onOpenNotifications: () -> Unit = {},
     accountTitle: String = "Sign in",
     accountHint: String = "Connect this phone with your computer",
     onOpenAccount: () -> Unit = {},
@@ -161,6 +162,12 @@ fun CapabilitiesScreen(
                 title = "Apps",
                 subtitle = "Installed apps: typed actions, links and versions",
                 onClick = onOpenAppCapabilities,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Tile(
+                title = "Notifications",
+                subtitle = "Today's alerts from the apps you allow",
+                onClick = onOpenNotifications,
                 modifier = Modifier.fillMaxWidth(),
             )
 
