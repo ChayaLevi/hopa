@@ -131,6 +131,7 @@ class AgentLoop(
                     notes = notes.toList(),
                     webAvailable = webAvailable,
                     screenshot = frames.firstOrNull(),
+                    launchedApps = launched.toSet(),
                 ),
             )
             usage = usage.plus(outcome.usage)

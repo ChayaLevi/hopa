@@ -10,6 +10,7 @@ import com.hopa.agent.decision.StepPolicy
 import com.hopa.agent.prompt.AppCatalogBlock
 import com.hopa.agent.prompt.ContextBudget
 import com.hopa.agent.prompt.InstalledAppsBlock
+import com.hopa.agent.prompt.PlanBlock
 import com.hopa.agent.prompt.ScreenRenderer
 import com.hopa.agent.prompt.SystemPromptBuilder
 import com.hopa.catalog.routing.AppRouter
@@ -46,17 +47,25 @@ class ModelDecisionPolicy(
         val observation = input.observation
         val tables = knowledge()
         val catalogTargets = CatalogRoutes.targets(context.installedApps, context.platform, tables)
-        val task = TaskClass.of(context.goal)
+        // A plan step routes its own app; without a plan the original goal does.
+        val planStep = PlanBlock.current(
+            steps = context.planSteps,
+            foreground = observation?.app.orEmpty(),
+            launched = input.launchedApps,
+            step = input.step,
+        )
+        val routeGoal = planStep?.goal?.takeIf { it.isNotBlank() } ?: context.goal
+        val task = TaskClass.of(routeGoal)
         val preferred = context.routePreferences
             .filter { it.task.equals(task?.label, ignoreCase = true) }
             .map { it.packageName.lowercase() }
             .toSet()
-        val goalText = context.goal.lowercase()
+        val goalText = routeGoal.lowercase()
         val targets = CatalogRoutes.withInstalled(catalogTargets, context.installedApps) { app ->
             app.packageName.lowercase() in preferred ||
                 goalText.contains(app.label.lowercase())
         }
-        val route = AppRouter.route(context.goal, targets, context.routePreferences)
+        val route = AppRouter.route(routeGoal, targets, context.routePreferences)
         val known = catalogTargets.filter { it.bundle.isNotBlank() }.map { it.bundle.lowercase() }.toSet()
         val installed = if (
             context.platform.equals("android", ignoreCase = true) ||
@@ -74,6 +83,7 @@ class ModelDecisionPolicy(
                 installed,
                 typedFunctions(context.appFunctions),
             ).filter { it.isNotEmpty() }.joinToString("\n\n"),
+            plan = PlanBlock.text(context.planSteps, planStep),
             routerHint = RouterHint.text(route, input.webAvailable),
             surfaceAvailable = observation != null,
             webAvailable = input.webAvailable,

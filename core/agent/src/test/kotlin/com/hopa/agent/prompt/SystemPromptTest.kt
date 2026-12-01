@@ -40,4 +40,13 @@ class SystemPromptTest {
         val prompt = SystemPromptBuilder().build()
         assertTrue(prompt.contains("if a step in one app fails, stop at that app"))
     }
+
+    @Test
+    fun an_approved_plan_is_carried() {
+        val prompt = SystemPromptBuilder().build(
+            plan = "APP PLAN (approved):\n1) Open Calculator  <- current",
+        )
+        assertTrue(prompt.contains("APP PLAN (approved):"))
+        assertTrue(prompt.contains("Open Calculator"))
+    }
 }
