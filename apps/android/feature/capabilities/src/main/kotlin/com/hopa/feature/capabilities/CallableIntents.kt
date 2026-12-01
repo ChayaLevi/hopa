@@ -16,7 +16,7 @@ object CallableIntents {
         val manager = context.packageManager
         val probes = buildList {
             manager.getLaunchIntentForPackage(packageName)?.let {
-                add(Probe("Launch", Intent.ACTION_MAIN, it))
+                add(Probe("Open the app", Intent.ACTION_MAIN, it))
             }
             add(
                 Probe(

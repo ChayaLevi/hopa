@@ -545,6 +545,7 @@ private fun CapabilityDetail(
 ) {
     val context = LocalContext.current
     var technical by rememberSaveable { mutableStateOf(false) }
+    var permissionsOpen by rememberSaveable { mutableStateOf(false) }
     var probed by remember(app.packageName) { mutableStateOf<List<ProbedIntent>?>(null) }
     LaunchedEffect(app.packageName) {
         probed = withContext(Dispatchers.IO) { CallableIntents.probe(context, app.packageName) }
@@ -570,20 +571,6 @@ private fun CapabilityDetail(
                 runCatching { context.startActivity(intent) }
             }
 
-            val covered = probed.orEmpty().map { it.action }.toSet()
-            val extraDeclared = app.handoffs.count { it.action !in covered }
-            val ways = probed?.let { it.size + app.links.size + extraDeclared }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                if (app.functions.isNotEmpty()) {
-                    SummaryPart("${app.functions.size}", "actions")
-                }
-                SummaryPart(ways?.toString() ?: "\u2026", "ways to open")
-                SummaryPart("${app.surface.permissions.size}", "permissions")
-            }
-
             SectionHeader(Icons.Outlined.Bolt, "Actions HOPA can call", app.functions.size)
             if (app.functions.isNotEmpty()) {
                 FunctionList(app.functions)
@@ -593,15 +580,49 @@ private fun CapabilityDetail(
 
             WaysToOpen(app, probed)
 
-            SectionHeader(
-                Icons.Outlined.Lock,
-                "Permissions",
-                app.surface.permissions.size,
-            )
-            if (app.surface.permissions.isNotEmpty()) {
-                PermissionCard(app.surface.permissions)
-            } else {
-                MutedRowCard("None that change an action")
+            val denied = app.surface.permissions.count { !it.granted }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { permissionsOpen = !permissionsOpen }
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    Icons.Outlined.Lock,
+                    contentDescription = null,
+                    tint = HopaColor.TextHint,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    "Permissions",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = HopaColor.TextPrimary,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    buildString {
+                        append(app.surface.permissions.size)
+                        if (denied > 0) append(" \u00B7 $denied not allowed")
+                    },
+                    fontSize = 11.sp,
+                    color = HopaColor.TextHint,
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Icon(
+                    if (permissionsOpen) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                    contentDescription = null,
+                    tint = HopaColor.TextHint,
+                )
+            }
+            if (permissionsOpen) {
+                if (app.surface.permissions.isNotEmpty()) {
+                    PermissionCard(app.surface.permissions)
+                } else {
+                    MutedRowCard("None that change an action")
+                }
             }
 
             Row(
@@ -1030,7 +1051,10 @@ private fun LinkList(links: List<String>) {
 }
 
 @Composable
-private fun WaysToOpen(app: AppCapability, probed: List<ProbedIntent>?) {
+private fun WaysToOpen(
+    app: AppCapability,
+    probed: List<ProbedIntent>?,
+) {
     val probedRows = probed.orEmpty()
     val covered = probedRows.map { it.action }.toSet()
     val rows = buildList {
@@ -1039,6 +1063,9 @@ private fun WaysToOpen(app: AppCapability, probed: List<ProbedIntent>?) {
             add(Triple(declared.label, "not checked", declared.action))
         }
         app.links.forEach { link -> add(Triple("Link", link, "android.intent.action.VIEW")) }
+        if (app.surface.defaults.isNotEmpty()) {
+            add(Triple("Default app", app.surface.defaults.joinToString(", "), "default"))
+        }
     }
     SectionHeader(Icons.Outlined.Link, "Ways to open this app", rows.size)
     Column(
@@ -1061,12 +1088,22 @@ private fun WaysToOpen(app: AppCapability, probed: List<ProbedIntent>?) {
                         modifier = Modifier.padding(start = 14.dp, top = 8.dp, bottom = 2.dp),
                     )
                     items.forEach { (label, value, action) ->
-                        val accepts = if (label == "Share files") {
-                            app.surface.mimeTypes
-                        } else {
-                            emptyList()
+                        OpenRow(label, value, action)
+                    }
+                    if (family == 2 && app.surface.mimeTypes.isNotEmpty()) {
+                        Text(
+                            "Accepts",
+                            fontSize = 10.sp,
+                            color = HopaColor.TextHint,
+                            modifier = Modifier.padding(start = 14.dp, top = 6.dp, bottom = 2.dp),
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.padding(start = 14.dp, bottom = 4.dp),
+                        ) {
+                            app.surface.mimeTypes.forEach { type -> TypeChip(type) }
                         }
-                        OpenRow(label, value, action, accepts)
                     }
                     if (groupIndex != grouped.size - 1) {
                         HorizontalDivider(color = HopaColor.Divider)
@@ -1195,6 +1232,10 @@ private fun familyOf(action: String): Int = when (action) {
     "android.intent.action.SET_TIMER",
     -> 6
 
+    "https" -> 8
+
+    "default" -> 9
+
     else -> 7
 }
 
@@ -1206,6 +1247,8 @@ private fun familyName(family: Int): String = when (family) {
     4 -> "Create"
     5 -> "Media and files"
     6 -> "Clock and timers"
+    8 -> "Web links"
+    9 -> "Default role"
     else -> "Other"
 }
 
