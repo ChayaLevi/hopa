@@ -18,7 +18,8 @@ import kotlinx.serialization.json.longOrNull
  * invented price or a non-web link. A missing time becomes the current time.
  */
 object ComparisonPayload {
-    fun parse(text: String, now: Long = System.currentTimeMillis()): List<ComparisonRow> {        val root = runCatching { Json.parseToJsonElement(text) as? JsonObject }.getOrNull()
+    fun parse(text: String, now: Long = System.currentTimeMillis()): List<ComparisonRow> {
+        val root = runCatching { Json.parseToJsonElement(text) as? JsonObject }.getOrNull()
             ?: return emptyList()
         val array = root["rows"] as? JsonArray ?: return emptyList()
         val rows = array.mapNotNull { element ->
@@ -42,6 +43,5 @@ object ComparisonPayload {
     private fun JsonObject.double(key: String): Double? =
         runCatching { this[key]?.jsonPrimitive?.doubleOrNull }.getOrNull()
 
-    private fun JsonObject.long(key: String): Long? =
-        runCatching { this[key]?.jsonPrimitive?.longOrNull }.getOrNull()
+    private fun JsonObject.long(key: String): Long? = runCatching { this[key]?.jsonPrimitive?.longOrNull }.getOrNull()
 }
