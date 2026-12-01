@@ -5,13 +5,6 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-/** A fully parsed event the system calendar can open in its editor. */
-data class EventDraft(
-    val title: String,
-    val startMillis: Long,
-    val endMillis: Long,
-)
-
 /**
  * Parse `title|when`, where when is an ISO local date-time or `tomorrow 10:00`
  * / `today 15:30`. The model does not need to know epoch milliseconds; the
