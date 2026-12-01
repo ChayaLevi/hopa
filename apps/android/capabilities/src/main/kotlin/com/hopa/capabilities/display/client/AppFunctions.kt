@@ -24,6 +24,29 @@ object AppFunctions {
     }
 
     /**
+     * The full callable id for what the model wrote. A model often sends the
+     * schema name (`showStopwatch`) or a guessed `package#name`; the platform
+     * only accepts the id the app published, so match those short forms against
+     * the catalogue before calling. An unknown value is returned unchanged and
+     * the app's own error explains it.
+     */
+    fun resolve(functions: List<DeclaredFunction>, ref: String): String {
+        val wanted = ref.trim()
+        if (wanted.isEmpty()) {
+            return wanted
+        }
+        functions.firstOrNull { it.functionId == wanted }?.let { return it.functionId }
+        val short = wanted.substringAfterLast('#').substringAfterLast('_')
+        functions.firstOrNull {
+            it.name.equals(wanted, ignoreCase = true) || it.name.equals(short, ignoreCase = true)
+        }?.let { return it.functionId }
+        functions.firstOrNull {
+            it.functionId.endsWith("#$wanted") || it.functionId.endsWith("_$wanted")
+        }?.let { return it.functionId }
+        return wanted
+    }
+
+    /**
      * The functions to show for [goal], most relevant first.
      *
      * The prompt only has room for a few functions per app. When the person names

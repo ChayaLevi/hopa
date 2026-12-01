@@ -497,14 +497,31 @@ answer, and a protected screen is refused, not guessed.
 - [x] Two real apps on the phone are in the typed catalogue (Samsung Clock and
       Calendar); the helper executes `appfn-call` for them. No partner programs
       exist, so these are installed apps, not invented partners.
-- [ ] Denial shown honestly in the chat: the code maps an error to `failed` plus
-      the app's message, but the device turn below never reached it.
+- [x] Denial shown honestly in the chat: the code maps an error to `failed` plus
+      the app's message. On the S24, Calendar `getEvents` with empty parameters
+      produced a red `failed` card naming `eventIds` and code 1001. The model's
+      own sentence timed out after a second attempt; a note now tells it not to
+      retry when the missing value is not in the conversation.
 - [x] Routing: an explicit "app function" request reaches the model instead of
-      the instant-command/anchors layer (`AppFunctionIntent`). On the S24 the
-      turn then executed Clock `getAlarms` and its payload came back; before the
-      fix the same request was answered with "Opened Alarms." at 0 tokens.
-- [ ] Device test with a real function and a refused function, after the surface
-      connectivity is restored (helper running, screen access bound).
+      the instant-command/anchors layer (`AppFunctionIntent`). On the S24 an
+      explicit Clock `showStopwatch` call reached `app.function` and opened the
+      stopwatch page; before the fix the same kind of request was answered with
+      "Opened Alarms." at 0 tokens.
+- [x] Device test with a real function and a refused function, with the hidden
+      screen selected: Clock `showStopwatch` returned `ok` and `{}`, the answer
+      was plain language, and the receipt showed the app/function/status/payload;
+      Calendar `getEvents` returned `failed` with the app's message.
+      Evidence: [evidence/8.3.md](evidence/8.3.md).
+- [x] Typed calls work through the hidden screen: `ScreenSourceDevice` now
+      forwards `appFunction` to the chosen source, so the helper is used instead
+      of the wrapper's "this device does not offer app functions".
+- [x] A model-written short name (`showStopwatch`) or guessed id is resolved
+      against the catalogue to the published `functionId` before the call.
+- [x] The helper socket survives a broken screenshot: an out-of-sync reply
+      closes the stream, and the next command reconnects once.
+- [x] A typed turn gets 180 seconds and, after a failed call, a note that says
+      not to repeat it. A refused call still keeps its receipt even though no
+      step executed.
 
 **Definition of done:** one real app returns a typed result without UI tapping,
 one returns a denial, and both are visible in the chat and the receipt.
@@ -728,7 +745,7 @@ person can see and clear it.
 |---|---:|---|
 | Deep links | 11 | — |
 | Screen OCR | 12 | — |
-| Typed actions | 2 | contract, validation, result card, partners |
+| Typed actions | 9 | partner apps, deeper schemas |
 | Cross-app orchestration | 4 | app-scoped plan, checkpoints, handoff, UI |
 | App routing | 9 | device test |
 | Share/clipboard | 8 | target picker, device test |

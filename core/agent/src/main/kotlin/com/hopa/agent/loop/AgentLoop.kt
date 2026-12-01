@@ -237,9 +237,21 @@ class AgentLoop(
                     status = if (result.record.executed) {
                         "ok"
                     } else {
-                        result.record.error ?: "failed"
+                        "failed"
                     },
                     payload = result.text.take(MAX_FUNCTION_PAYLOAD),
+                )
+                notes += ModelMessage(
+                    "user",
+                    if (result.record.executed) {
+                        "The typed call ${action.ref.orEmpty()} ran. Do not call it again. " +
+                            "Answer in plain language using the payload above."
+                    } else {
+                        "The typed call ${action.ref.orEmpty()} failed: " +
+                            result.text.ifBlank { result.record.error.orEmpty() } +
+                            ". If the missing value is not in this conversation, do not " +
+                            "retry; report the app's message in plain language."
+                    },
                 )
             }
             narration += RunNarrator.line(action, result.record.executed, result.record.error, names)

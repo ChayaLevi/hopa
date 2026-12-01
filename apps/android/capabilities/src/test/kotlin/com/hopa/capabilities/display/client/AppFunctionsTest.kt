@@ -33,6 +33,44 @@ class AppFunctionsTest {
     }
 
     @Test
+    fun `a short function name resolves to the published id`() {
+        val functions = listOf(
+            DeclaredFunction(
+                "com.example.clock",
+                "showStopwatch",
+                "com.example.clock#StopwatchCrossAppFunctions_showStopwatch",
+            ),
+            DeclaredFunction("com.example.clock", "getAlarms", "com.example.clock#Alarm_getAlarms"),
+        )
+
+        assertEquals(
+            "com.example.clock#StopwatchCrossAppFunctions_showStopwatch",
+            AppFunctions.resolve(functions, "showStopwatch"),
+        )
+        assertEquals(
+            "com.example.clock#StopwatchCrossAppFunctions_showStopwatch",
+            AppFunctions.resolve(functions, "com.example.clock#showStopwatch"),
+        )
+        assertEquals(
+            "com.example.clock#Alarm_getAlarms",
+            AppFunctions.resolve(functions, "getAlarms"),
+        )
+    }
+
+    @Test
+    fun `a full id and an unknown id are left alone`() {
+        val functions = listOf(
+            DeclaredFunction("com.example.clock", "getAlarms", "com.example.clock#Alarm_getAlarms"),
+        )
+
+        assertEquals(
+            "com.example.clock#Alarm_getAlarms",
+            AppFunctions.resolve(functions, "com.example.clock#Alarm_getAlarms"),
+        )
+        assertEquals("noSuchFunction", AppFunctions.resolve(functions, "noSuchFunction"))
+    }
+
+    @Test
     fun `a function keeps its callable id and schema version`() {
         val json = """
             {

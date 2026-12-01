@@ -135,6 +135,9 @@ class RunCoordinator(
             appFunctions = appFunctions ?: typedFunctions(device, goal),
             phoneAccess = phoneAccess ?: (device.sourceName != "fallback"),
             routePreferences = routePreferences,
+            // A typed call may need one model decision plus the app's own
+            // round trip; the default turn budget is tight for that.
+            timeoutMillis = if (typed) 180_000 else 120_000,
             checkpoints = checkpoints,
             replay = settings.replaySkills,
             instantCommands = !typed && settings.instantCommands,
@@ -187,10 +190,22 @@ class RunCoordinator(
                         append(
                             com.hopa.capabilities.display.client.AppFunctions
                                 .ranked(functions, goal, MAX_TYPED_FUNCTIONS)
-                                .joinToString(", ") { it.functionId.ifBlank { it.name } },
+                                .joinToString(", ") { function ->
+                                    val id = function.functionId.ifBlank { function.name }
+                                    if (function.name.isBlank() || function.name == id) {
+                                        id
+                                    } else {
+                                        "${function.name} [$id]"
+                                    }
+                                },
                         )
                         append("\n")
                     }
+                if (com.hopa.catalog.routing.AppFunctionIntent.asks(goal)) {
+                    append("\nThe goal explicitly asks for a typed call. Use app.function, ")
+                    append("not a tap. Put the JSON object in text; if the app reports a ")
+                    append("missing parameter, add it and retry once.")
+                }
             }
         }
         // Older helper: fall back to the foreground app only.

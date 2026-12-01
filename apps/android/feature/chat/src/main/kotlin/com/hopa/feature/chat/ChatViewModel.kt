@@ -615,7 +615,13 @@ class ChatViewModel @Inject constructor(
         recordUsage(result, body)
         val proof = com.hopa.contracts.chat.MessageProof(
             path = result.surfaceName,
-            executed = result.executed,
+            // A refused typed call has no successful action, but the receipt
+            // must still say that the call was attempted and failed.
+            executed = if (result.executed == 0 && result.records.isNotEmpty()) {
+                result.records.size
+            } else {
+                result.executed
+            },
             verified = result.verified,
             tokens = result.usage.totalTokens,
             millis = System.currentTimeMillis() - now,
@@ -636,7 +642,7 @@ class ChatViewModel @Inject constructor(
                 role = "assistant",
                 text = answer,
                 timestamp = System.currentTimeMillis(),
-                proof = proof.takeIf { it.executed > 0 },
+                proof = proof.takeIf { it.executed > 0 || it.functionStatus.isNotBlank() },
             ),
         )
         val all = container.conversations.all()

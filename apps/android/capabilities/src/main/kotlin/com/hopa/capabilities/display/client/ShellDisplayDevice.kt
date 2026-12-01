@@ -231,8 +231,21 @@ class ShellDisplayDevice(
         function: String,
         parameters: String,
     ): String {
+        // The model may send the schema name or a guessed id; the platform only
+        // takes the published functionId, so resolve it against the catalogue.
+        val resolved = onIo {
+            val (ok, json) = client.appFunctions(packageName)
+            if (!ok) {
+                function
+            } else {
+                com.hopa.capabilities.display.client.AppFunctions.resolve(
+                    com.hopa.capabilities.display.client.AppFunctions.functions(json),
+                    function,
+                )
+            }
+        }
         val (ok, payload) =
-            onIo { client.appFunctionCall(packageName, function, parameters) }
+            onIo { client.appFunctionCall(packageName, resolved, parameters) }
         if (!ok) {
             throw IllegalStateException(payload)
         }
