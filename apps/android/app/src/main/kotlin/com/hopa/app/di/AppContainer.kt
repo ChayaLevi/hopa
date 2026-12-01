@@ -112,6 +112,10 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     /** The persisted grants the Connected apps screen reads and revokes. */
     override val grants: com.hopa.catalog.registry.GrantStore
         get() = requireNotNull(com.hopa.catalog.registry.Grants.store)
+
+    /** Sends a notification's own action; the live PendingIntent never leaves memory. */
+    override val notificationActions: com.hopa.feature.capabilities.NotificationActionPort =
+        com.hopa.app.notifications.AndroidNotificationActions(context)
     override val localModels: com.hopa.engine.llama.LocalModelStore =
         com.hopa.engine.llama.AndroidLocalModelStore(context)
 

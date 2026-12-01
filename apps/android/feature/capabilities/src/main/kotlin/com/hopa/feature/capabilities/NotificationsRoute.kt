@@ -23,5 +23,6 @@ fun NotificationsRoute(
         onToggle = viewModel::toggle,
         onClearOne = viewModel::clearOne,
         onClearAll = viewModel::clearAll,
+        onRunAction = viewModel::runAction,
     )
 }

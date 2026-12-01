@@ -99,6 +99,17 @@ class ActionExecutor(
             val attempt = attempts[index]
             val outcome = runCatching {
                 val text = executeAction(attempt.action, before)
+                // A granted typed call leaves one audit line; nothing else in
+                // the turn is recorded as a grant use.
+                if (attempt.action.kind == "app.function") {
+                    com.hopa.catalog.registry.Grants.audit(
+                        app = attempt.action.app.orEmpty(),
+                        scope = "act",
+                        action = attempt.action.ref.orEmpty(),
+                        runId = runId,
+                        step = step,
+                    )
+                }
                 val after = runCatching { device.observe() }.getOrDefault(before)
                 val afterHash = ObservationHasher.hashOf(after)
                 val changed = afterHash != beforeHash
@@ -219,7 +230,30 @@ class ActionExecutor(
                 // A revoked or expired grant fails closed on the next step; an
                 // app that never had a grant keeps today's behaviour.
                 if (com.hopa.catalog.registry.Grants.refused(app)) {
-                    throw IllegalStateException(com.hopa.catalog.registry.Grants.reason(app))
+                    // A revoked or expired grant is asked for at the moment it
+                    // is needed, not only in Settings; a yes renews the act
+                    // scope, a no keeps the turn refused. An autonomous run has
+                    // no person to ask, so it stays fail-closed.
+                    if (policy().isAutonomous()) {
+                        throw IllegalStateException(com.hopa.catalog.registry.Grants.reason(app))
+                    }
+                    val renewed = approval.approve(
+                        com.hopa.contracts.approval.ApprovalRequest(
+                            title = "Let HOPA act in $app?",
+                            body = "The grant for this app was revoked or expired.",
+                            amount = "",
+                            merchant = "",
+                            consequence = "HOPA may tap and type in this app until you " +
+                                "revoke it in Connected apps.",
+                            isPayment = false,
+                            action = action,
+                            rememberPackage = app,
+                        ),
+                    )
+                    if (!renewed) {
+                        throw IllegalStateException("$app: the grant was not renewed")
+                    }
+                    com.hopa.catalog.registry.Grants.store?.grant(app, listOf("act"))
                 }
                 val parameters = action.text.orEmpty().ifBlank { "{}" }
                 val parsed = runCatching {

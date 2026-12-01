@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -21,25 +22,54 @@ class NotificationsViewModel @Inject constructor(
     val state: StateFlow<NotificationsUiState> = _state.asStateFlow()
 
     fun refresh() {
+        viewModelScope.launch { load() }
+    }
+
+    private suspend fun load() {
+        val installed = withContext(Dispatchers.IO) {
+            runCatching { deps.packages.installed() }.getOrDefault(emptyList())
+        }
+        val allowed = runCatching { deps.settings.settings.first().notificationApps }
+            .getOrDefault(emptySet())
+        val entries = withContext(Dispatchers.IO) {
+            runCatching { deps.notifications.today() }.getOrDefault(emptyList())
+        }
+        val live: Map<String, List<NotificationAction>> = entries
+            .filter { it.key.isNotBlank() }
+            .mapNotNull { entry ->
+                val actions = deps.notificationActions.actions(entry.key)
+                if (actions.isEmpty()) null else entry.key to actions
+            }
+            .toMap()
+        val apps = installed
+            .filter {
+                it.packageName != deps.context.packageName &&
+                    it.label.isNotBlank() &&
+                    it.packageName.isNotBlank()
+            }
+            .distinctBy { it.packageName }
+            .sortedBy { it.label.lowercase() }
+            .map { AllowedApp(it.packageName, it.label, it.packageName in allowed) }
+        _state.update {
+            it.copy(entries = entries, apps = apps, live = live, loading = false)
+        }
+    }
+
+    fun runAction(entry: com.hopa.stores.DigestEntry, index: Int, text: String?) {
         viewModelScope.launch {
-            val installed = withContext(Dispatchers.IO) {
-                runCatching { deps.packages.installed() }.getOrDefault(emptyList())
+            val result = withContext(Dispatchers.IO) {
+                runCatching { deps.notificationActions.run(entry.key, index, text) }
+                    .getOrElse { NotificationActionResult.Failed(it.message.orEmpty()) }
             }
-            val allowed = runCatching { deps.settings.settings.first().notificationApps }
-                .getOrDefault(emptySet())
-            val entries = withContext(Dispatchers.IO) {
-                runCatching { deps.notifications.today() }.getOrDefault(emptyList())
+            load()
+            val notice = when (result) {
+                NotificationActionResult.Done -> ""
+                NotificationActionResult.RefusedPayment ->
+                    "Payments need approval — open the app to pay."
+                NotificationActionResult.NeedsText -> "This action needs a reply."
+                is NotificationActionResult.Failed -> result.message
             }
-            val apps = installed
-                .filter {
-                    it.packageName != deps.context.packageName &&
-                        it.label.isNotBlank() &&
-                        it.packageName.isNotBlank()
-                }
-                .distinctBy { it.packageName }
-                .sortedBy { it.label.lowercase() }
-                .map { AllowedApp(it.packageName, it.label, it.packageName in allowed) }
-            _state.value = NotificationsUiState(entries = entries, apps = apps, loading = false)
+            _state.update { it.copy(notice = notice) }
         }
     }
 

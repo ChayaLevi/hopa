@@ -18,4 +18,9 @@ object Grants {
 
     fun reason(app: String): String =
         "$app has no active grant for act; grant it again in Connected apps"
+
+    /** Writes the audit line for one granted action; a missing store writes none. */
+    fun audit(app: String, scope: String, action: String, runId: String, step: Int) {
+        store?.audit(app, scope, action, runId, step)
+    }
 }

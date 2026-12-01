@@ -58,4 +58,29 @@ class GrantStoreTest {
         assertTrue(raw.contains("com.example.clock"))
         assertFalse(raw.contains("token", ignoreCase = true))
     }
+
+    @Test
+    fun an_action_that_used_a_grant_writes_an_audit_line() {
+        val store = store()
+        store.grant("com.example.clock", listOf("act"))
+
+        store.audit("com.example.clock", "act", "showStopwatch", "run-1", 2)
+
+        val line = File(folder, "grant-audit.txt").readText()
+        assertTrue(line.contains("com.example.clock"))
+        assertTrue(line.contains("showStopwatch"))
+        assertTrue(line.contains("run-1"))
+        assertFalse(line.contains("token", ignoreCase = true))
+    }
+
+    @Test
+    fun a_revoked_grant_writes_no_audit_line() {
+        val store = store()
+        store.grant("com.example.clock", listOf("act"))
+        store.revoke("com.example.clock")
+
+        store.audit("com.example.clock", "act", "showStopwatch", "run-1", 2)
+
+        assertFalse(File(folder, "grant-audit.txt").exists())
+    }
 }
