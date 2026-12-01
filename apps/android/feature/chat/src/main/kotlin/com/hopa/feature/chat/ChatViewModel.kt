@@ -626,6 +626,7 @@ class ChatViewModel @Inject constructor(
             tokens = result.usage.totalTokens,
             millis = System.currentTimeMillis() - now,
             steps = steps,
+            appSummaries = com.hopa.agent.turn.AppRunSummary.of(result.records).map { it.line },
             fellBack = preferred == ScreenPath.AUTO && result.surfaceName == "accessibility",
             knowledgeVersion = result.knowledgeVersion,
             model = _state.value.receiptModel,

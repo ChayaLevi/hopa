@@ -530,6 +530,9 @@ one returns a denial, and both are visible in the chat and the receipt.
 
 - [x] The loop can launch another app mid-turn (`ui.launch`).
 - [x] Per-step run records and receipts exist.
+- [x] The receipt groups the turn's records by app (`AppRunSummary`: app, steps,
+      failed) and shows one line per app above the detailed steps, so a multi-app
+      turn has one result per app instead of an unlabelled pile.
 - [x] Recipes/graphs can hold one app's steps.
 - [x] A text plan source exists (`ModelPlanSource`), but it is not app-scoped.
 - [ ] App-scoped plan object with a state field.
@@ -759,7 +762,7 @@ person can see and clear it.
 | Deep links | 11 | — |
 | Screen OCR | 12 | — |
 | Typed actions | 9 | partner apps, deeper schemas |
-| Cross-app orchestration | 4 | app-scoped plan, checkpoints, handoff, UI |
+| Cross-app orchestration | 5 | app-scoped plan, checkpoints, handoff, UI |
 | App routing | 10 | reviews execution, food app |
 | Share/clipboard | 10 | — |
 | Scenarios and macros | 2 | scenario record, per-step results, per-app check |

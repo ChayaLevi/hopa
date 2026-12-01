@@ -14,6 +14,8 @@ data class MessageProof(
     val tokens: Int = 0,
     val millis: Long = 0,
     val steps: List<String> = emptyList(),
+    /** One line per app in a cross-app turn: app, steps, failed count. */
+    val appSummaries: List<String> = emptyList(),
     /** True when the phone fell back from the hidden screen to the visible one. */
     val fellBack: Boolean = false,
     /** The knowledge bundle the turn routed with, so two runs are comparable. */

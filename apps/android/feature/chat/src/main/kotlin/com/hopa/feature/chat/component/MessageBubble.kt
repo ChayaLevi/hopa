@@ -320,6 +320,17 @@ private fun ProofReceipt(
                         color = HopaColor.TextHint,
                     )
                 }
+                if (proof.appSummaries.isNotEmpty()) {
+                    Text(
+                        "Apps",
+                        fontSize = 10.sp,
+                        color = HopaColor.TextHint,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                    proof.appSummaries.forEach { line ->
+                        Text(line, fontSize = 11.sp, color = HopaColor.TextSecondary)
+                    }
+                }
                 proof.steps.forEach { step ->
                     Text(step, fontSize = 12.sp, color = HopaColor.TextSecondary)
                 }
