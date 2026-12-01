@@ -26,50 +26,19 @@ enum class TaskClass(val label: String) {
     ;
 
     companion object {
-        private val KEYWORDS: Map<TaskClass, List<String>> = mapOf(
-            TAXI to listOf("taxi", "cab", "ride", "uber", "lyft", "такси", "מונית"),
-            FOOD to listOf(
-                "food", "eat", "dinner", "lunch", "restaurant", "pizza", "sushi",
-                "еда", "доставка", "אוכל", "מסעדה",
-            ),
-            GROCERY to listOf(
-                "grocery", "groceries", "supermarket", "продукты", "супермаркет",
-                "קניות", "סופרמרקט",
-            ),
-            HOTEL to listOf("hotel", "stay", "booking", "отель", "гостиница", "מלון"),
-            FLIGHT to listOf(
-                "flight", "fly", "airline", "airport", "самолет", "билет", "рейс",
-                "טיסה", "שדה תעופה",
-            ),
-            CALENDAR to listOf(
-                "calendar", "event", "meeting", "appointment", "календарь", "встреча",
-                "יומן", "פגישה",
-            ),
-            MESSAGE to listOf(
-                "message", "text", "whatsapp", "telegram", "sms", "написать",
-                "сообщение", "הודעה", "וואטסאפ",
-            ),
-            MUSIC to listOf("music", "song", "playlist", "spotify", "музыка", "מוזיקה"),
-            NAVIGATION to listOf(
-                "navigate", "directions", "address", "route", "маршрут", "адрес",
-                "ניווט", "כתובת",
-            ),
-            NOTES to listOf("note", "notes", "заметка", "записка", "פתק", "הערה"),
-            REMINDER to listOf("remind", "reminder", "напоминание", "תזכורת"),
-            PHOTO to listOf("photo", "picture", "camera", "фото", "снимок", "תמונה"),
-            FILES to listOf("file", "document", "pdf", "файл", "документ", "קובץ"),
-            SHOP to listOf(
-                "buy", "shop", "shopping", "store", "купить",
-                "קניות", "לקנות",
-            ),
-        )
+        private val keywords: Map<TaskClass, List<String>> by lazy {
+            entries.associateWith { TaskKeywords[it.name.lowercase()] }
+        }
+
+        /** The words this class matches; tests and screens read the same data. */
+        fun keywords(task: TaskClass): List<String> = keywords[task].orEmpty()
 
         /** The best class for [goal], or null when no keyword matches. */
         fun of(goal: String): TaskClass? {
             val text = goal.lowercase()
             var best: TaskClass? = null
             var bestLength = 0
-            for ((task, words) in KEYWORDS) {
+            for ((task, words) in keywords) {
                 for (word in words) {
                     if (word.length > bestLength && text.contains(word)) {
                         best = task
