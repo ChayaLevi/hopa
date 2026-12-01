@@ -212,11 +212,18 @@ class ActionExecutor(
             }
 
             "app.function" -> {
-                return device.appFunction(
-                    action.app.orEmpty(),
-                    action.ref.orEmpty(),
-                    action.text.orEmpty().ifBlank { "{}" },
-                )
+                val app = action.app.orEmpty()
+                val function = action.ref.orEmpty()
+                require(app.isNotBlank()) { "app.function needs an app" }
+                require(function.isNotBlank()) { "app.function needs a function" }
+                val parameters = action.text.orEmpty().ifBlank { "{}" }
+                val parsed = runCatching {
+                    kotlinx.serialization.json.Json.parseToJsonElement(parameters)
+                }.getOrNull()
+                require(parsed is kotlinx.serialization.json.JsonObject) {
+                    "app.function parameters must be a JSON object"
+                }
+                return device.appFunction(app, function, parameters)
             }
 
             "ui.stop" -> device.stop(action.app.orEmpty())
@@ -245,11 +252,18 @@ class ActionExecutor(
             "system.openLink" -> {
                 val port = system ?: throw UnsupportedOperationException("no system port")
                 port.openLink(action.url ?: action.text.orEmpty())
+                return "opened, not confirmed"
             }
 
             "system.share" -> {
                 val port = system ?: throw UnsupportedOperationException("no system port")
-                port.share(action.text.orEmpty())
+                val text = action.text.orEmpty()
+                val app = action.app.orEmpty()
+                if (app.isNotBlank()) {
+                    port.shareTo(app, text)
+                } else {
+                    port.share(text)
+                }
             }
 
             "system.sendMessage" -> {
@@ -266,6 +280,24 @@ class ActionExecutor(
                 val port = system ?: throw UnsupportedOperationException("no system port")
                 val clockTime = parseClock(action.text.orEmpty())
                 port.setAlarm(clockTime[0], clockTime[1], "")
+            }
+
+            "system.addEvent" -> {
+                val port = system ?: throw UnsupportedOperationException("no system port")
+                val event = EventText.parse(action.text.orEmpty())
+                    ?: throw IllegalArgumentException(
+                        "system.addEvent needs title|time, e.g. Coffee|tomorrow 10:00",
+                    )
+                port.addEvent(event.title, event.startMillis, event.endMillis)
+                return "event editor opened, not saved"
+            }
+
+            "system.setTimer" -> {
+                val port = system ?: throw UnsupportedOperationException("no system port")
+                val timer = TimerText.parse(action.text.orEmpty())
+                    ?: throw IllegalArgumentException("system.setTimer needs a duration in text")
+                port.setTimer(timer.seconds, timer.label)
+                return "timer set: ${timer.seconds}s"
             }
 
             "system.uninstall" -> {

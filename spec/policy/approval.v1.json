@@ -75,9 +75,9 @@
     "sandbox.run"
   ],
   "trustedAppKinds": [
-    "app.function",
     "ui.stop",
-    "system.sendMessage"
+    "system.sendMessage",
+    "app.function"
   ],
   "payment": {
     "currencyPattern": "(?:[¥$€£]|CNY|USD|EUR|GBP)\\s?\\d[\\d,]*(?:\\.\\d{1,2})?",

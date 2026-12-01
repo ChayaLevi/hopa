@@ -75,9 +75,9 @@ export const ALLOWED_KINDS: string[] = [
   "sandbox.run",
 ];
 export const TRUSTED_APP_KINDS: string[] = [
-  "app.function",
   "ui.stop",
   "system.sendMessage",
+  "app.function",
 ];
 export const MERCHANT_PREFIXES: string[] = [
   "merchant:",

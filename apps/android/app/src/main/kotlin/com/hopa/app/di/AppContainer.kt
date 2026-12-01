@@ -221,6 +221,8 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     /** A file shared into the app, waiting in the composer. */
     override val pendingAttachment = MutableStateFlow<com.hopa.contracts.chat.Attachment?>(null)
     override val pendingNotice = MutableStateFlow<String?>(null)
+    /** The last answer an app sent to `hopa://callback`; shown, not acted on. */
+    val linkCallbacks = com.hopa.app.link.callback.LinkCallbackStore()
     /** Work that must outlive an Activity, such as a one-shot launch pairing. */
     val appScope = kotlinx.coroutines.CoroutineScope(
         kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO,
@@ -229,6 +231,11 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     override val backendNotice = MutableStateFlow<String?>(null)
     val intake = com.hopa.share.AttachmentIntake(context)
     override val packages = AndroidPackageCatalog(context)
+
+    /** Typed actions on this phone: the system catalogue first, the helper second. */
+    override val appFunctions: com.hopa.capabilities.apps.AppFunctionCatalog by lazy {
+        com.hopa.capabilities.apps.SystemAppFunctionCatalog(context, shell)
+    }
     override val recorder = DbRunRecorder(database.runRecordDao())
     override val runHistory = com.hopa.data.store.DbRunHistory(database.runHistoryDao())
     val pendingApprovals = com.hopa.data.store.DbPendingApprovalStore(
@@ -236,6 +243,11 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     )
     override val memory = com.hopa.data.store.DbMemoryStore(database.memoryDao())
     override val skills = com.hopa.data.store.DbSkillStore(database.skillDao())
+
+    /** Per-task app choices; written after a run, visible on the Apps screen. */
+    override val usage: com.hopa.stores.UsageMemoryStore by lazy {
+        com.hopa.data.store.DataStoreUsageMemory(context)
+    }
     val clock = AndroidClock()
 
     /**
@@ -347,7 +359,15 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
 
     val approval = UiApprovalGateway(pendingApprovals)
     val factory = RunRecordFactory(clock)
-    val device = AccessibilityDevice(context)
+    val device = AccessibilityDevice(context) { settings.settings.first().ocr }
+
+    /**
+     * The off-screen browser behind `web.*` actions. One per process: a page
+     * opened in one turn can be read in the next, and a redirect is visible.
+     */
+    val browser: com.hopa.contracts.ports.BrowserPort by lazy {
+        com.hopa.capabilities.browser.AndroidBrowser(context)
+    }
     override val voice = com.hopa.capabilities.voice.VoiceRecorder(context)
     val speaker = com.hopa.capabilities.voice.Speaker(context)
     /** Goals that run at the same time, each on its own hidden display. */
@@ -533,6 +553,21 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
             } else {
                 lastBackgroundError = device.error.ifBlank { "the helper refused a display" }
                 null
+            }
+        }
+
+    /**
+     * A device for typed calls when the helper already answers. It starts no
+     * display: app functions go through the shell socket, so a run on the
+     * visible screen can call them without opening a hidden screen.
+     */
+    suspend fun typedCallsDevice(): DevicePort? =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val answers = runCatching { shell.connect() }.getOrDefault(false)
+            if (!answers) {
+                null
+            } else {
+                com.hopa.capabilities.display.client.ShellDisplayDevice(shell, context)
             }
         }
 
@@ -846,8 +881,19 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         runId: String,
         traceId: String,
         history: List<com.hopa.contracts.model.ModelMessage>,
+        onProgress: ((String) -> Unit)?,
+        appPlan: com.hopa.agent.plan.AppPlan?,
     ): com.hopa.agent.turn.TurnRequest =
-        runs.request(goal, device, settings, runId, traceId, history)
+        runs.request(
+            goal = goal,
+            device = device,
+            settings = settings,
+            runId = runId,
+            traceId = traceId,
+            history = history,
+            onProgress = onProgress,
+            appPlan = appPlan,
+        )
 
     override suspend fun runTurn(
         request: com.hopa.agent.turn.TurnRequest,
@@ -871,7 +917,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     /** One executor per device path, sharing the gate snapshot, approval and recorder. */
     fun executorFor(device: DevicePort): ActionExecutor = ActionExecutor(
         device = device,
-        browser = null,
+        browser = browser,
         system = AndroidSystemPort(context),
         sandbox = null,
         policy = { gatePolicy },

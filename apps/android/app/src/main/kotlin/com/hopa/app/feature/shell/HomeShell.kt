@@ -59,6 +59,7 @@ fun HomeShell(
     onOpenActMode: () -> Unit,
     onOpenBrowser: () -> Unit,
     onOpenAccount: () -> Unit,
+    onOpenAppCapabilities: () -> Unit = {},
     initialGoal: String = "",
     banner: String? = null,
 ) {
@@ -102,6 +103,7 @@ fun HomeShell(
             onOpenActMode = onOpenActMode,
             onOpenBrowser = onOpenBrowser,
             onOpenAccount = onOpenAccount,
+            onOpenAppCapabilities = onOpenAppCapabilities,
             accountTitle = accountTitle,
             accountHint = accountHint,
             initialGoal = initialGoal,
@@ -147,6 +149,7 @@ fun HomeShell(
                 accountTitle = accountTitle,
                 accountHint = accountHint,
                 onOpenAccount = onOpenAccount,
+                onOpenAppCapabilities = onOpenAppCapabilities,
             )
 
             else -> ChatRoute(
@@ -227,6 +230,7 @@ private fun PowerShell(
     onOpenActMode: () -> Unit,
     onOpenBrowser: () -> Unit,
     onOpenAccount: () -> Unit,
+    onOpenAppCapabilities: () -> Unit = {},
     accountTitle: String,
     accountHint: String,
     initialGoal: String,
@@ -277,6 +281,7 @@ private fun PowerShell(
                 accountTitle = accountTitle,
                 accountHint = accountHint,
                 onOpenAccount = onOpenAccount,
+                onOpenAppCapabilities = onOpenAppCapabilities,
             )
 
             chatStarted -> ChatRoute(

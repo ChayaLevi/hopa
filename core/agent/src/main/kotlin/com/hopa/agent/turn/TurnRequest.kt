@@ -4,6 +4,7 @@ import com.hopa.agent.goal.Checkpoint
 import com.hopa.contracts.model.ModelMessage
 import com.hopa.contracts.ports.DevicePort
 import com.hopa.contracts.ports.InstalledApp
+import com.hopa.contracts.routing.RoutePreference
 
 /**
  * One turn, as every client sees it: a goal, the screen to work on, and what the
@@ -30,6 +31,12 @@ data class TurnRequest(
     val appFunctions: String = "",
     /** True when the client can see and act on this device right now. */
     val phoneAccess: Boolean? = null,
+    /** One line after each app action, for the live label; null in a headless run. */
+    val onProgress: ((String) -> Unit)? = null,
+    /** The approved app-scoped plan, when the person approved one. */
+    val appPlan: com.hopa.agent.plan.AppPlan? = null,
+    /** App choices the person made before; they only break a task tie. */
+    val routePreferences: List<RoutePreference> = emptyList(),
     /** Whether this client has a browser surface for `web.*` actions. */
     val webAvailable: Boolean = false,
 

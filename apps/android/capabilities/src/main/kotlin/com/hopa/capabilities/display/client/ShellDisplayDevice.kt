@@ -6,6 +6,7 @@ import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
 import com.hopa.capabilities.accessibility.state.HopaAccessibilityService
 import com.hopa.capabilities.accessibility.tree.NodeTreeReader
+import com.hopa.capabilities.accessibility.tree.ScreenOcr
 import com.hopa.capabilities.accessibility.tree.GestureDispatcher
 import com.hopa.contracts.wire.Observation
 import com.hopa.contracts.wire.ObservationNode
@@ -219,13 +220,32 @@ class ShellDisplayDevice(
 
     override suspend fun screenshot(): ByteArray? = onIo { client.shot() }
 
+    /** A hidden-screen frame still gets the same pixel redaction as the visible one. */
+    override suspend fun screenshotForVision(): ByteArray? {
+        val shot = screenshot() ?: return null
+        return ScreenOcr.redact(shot, producer::redactText)
+    }
+
     override suspend fun appFunction(
         packageName: String,
         function: String,
         parameters: String,
     ): String {
+        // The model may send the schema name or a guessed id; the platform only
+        // takes the published functionId, so resolve it against the catalogue.
+        val resolved = onIo {
+            val (ok, json) = client.appFunctions(packageName)
+            if (!ok) {
+                function
+            } else {
+                com.hopa.capabilities.display.client.AppFunctions.resolve(
+                    com.hopa.capabilities.display.client.AppFunctions.functions(json),
+                    function,
+                )
+            }
+        }
         val (ok, payload) =
-            onIo { client.appFunctionCall(packageName, function, parameters) }
+            onIo { client.appFunctionCall(packageName, resolved, parameters) }
         if (!ok) {
             throw IllegalStateException(payload)
         }

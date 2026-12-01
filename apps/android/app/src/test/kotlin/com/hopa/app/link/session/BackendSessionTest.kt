@@ -38,9 +38,10 @@ import com.hopa.app.link.push.FirebaseToken
 
 /**
  * A bound on a hang, not a latency assertion: a loaded CI runner can take
- * seconds to claim and open the MockWebServer link.
+ * seconds to claim and open the MockWebServer link. 10 s was reached under the
+ * full suite, so the bound is generous while still failing a real hang.
  */
-private const val WAIT_MS = 10_000L
+private const val WAIT_MS = 30_000L
 
 class BackendSessionTest {
     @Test

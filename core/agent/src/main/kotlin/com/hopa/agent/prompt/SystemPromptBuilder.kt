@@ -30,13 +30,23 @@ class SystemPromptBuilder {
                 "it with {\"kind\":\"app.function\",\"app\":\"<package>\"," +
                 "\"ref\":\"<function id>\",\"text\":\"<json parameters>\"} instead of " +
                 "tapping through the screen.",
+            "To send text to one named installed app, use " +
+                "{\"kind\":\"system.share\",\"app\":\"<package>\",\"text\":\"...\"}. " +
+                "Without app it opens the system chooser; if the app does not accept text, say so.",
             "Never reply with tool-call or XML syntax such as DSML: plain text or one " +
                 "JSON object, nothing else.",
             "Action examples: {\"schemaVersion\":\"1\",\"kind\":\"ui.launch\"," +
                 "\"app\":\"<package>\",\"timeoutMs\":8000}; " +
                 "{\"schemaVersion\":\"1\",\"kind\":\"ui.tap\",\"ref\":\"<ref>\",\"timeoutMs\":3000}; " +
-                "{\"schemaVersion\":\"1\",\"kind\":\"ui.type\",\"ref\":\"<ref>\",\"text\":\"...\",\"timeoutMs\":3000}.",
+                "{\"schemaVersion\":\"1\",\"kind\":\"ui.type\",\"ref\":\"<ref>\"," +
+                "\"text\":\"...\",\"timeoutMs\":3000}; " +
+                "{\"schemaVersion\":\"1\",\"kind\":\"system.setTimer\"," +
+                "\"text\":\"20m Tea\",\"timeoutMs\":3000}.",
             "A successful ui.launch already brings the app to the front; never launch the same app twice in one task.",
+            "A successful system.openLink already brings its app to the front; read the screen " +
+                "and never launch or navigate to the same app again in that task.",
+            "On a task that uses several apps, if a step in one app fails, stop at that " +
+                "app and name it; do not redo steps in apps that already worked.",
             "Tap a text field before typing into it, so the field has focus. If " +
                 "typing fails, send ui.type with no ref: the focused field receives " +
                 "the text. Never open and close the same field twice.",
@@ -58,6 +68,9 @@ class SystemPromptBuilder {
             "If the screen says phone access is off, answer in one short sentence and " +
                 "give the path Settings, Accessibility, HOPA. Do not repeat it in later turns.",
             "Payments and irreversible actions stop for user approval.",
+            "To add a calendar event, use {\"kind\":\"system.addEvent\"," +
+                "\"text\":\"<title>|tomorrow 10:00\"} (or an ISO time). It opens the " +
+                "event editor prefilled; the person saves it, never claim it was saved.",
         )
         if (memory.isNotEmpty()) {
             parts += memory

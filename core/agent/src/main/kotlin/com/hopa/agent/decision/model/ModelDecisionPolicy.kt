@@ -1,5 +1,7 @@
 package com.hopa.agent.decision.model
 
+import com.hopa.agent.action.AddEventToTyped
+import com.hopa.agent.action.MapsLink
 import com.hopa.agent.decision.Decision
 import com.hopa.agent.decision.DecisionInput
 import com.hopa.agent.decision.DecisionOutcome
@@ -13,6 +15,7 @@ import com.hopa.agent.prompt.SystemPromptBuilder
 import com.hopa.catalog.routing.AppRouter
 import com.hopa.catalog.routing.CatalogRoutes
 import com.hopa.catalog.routing.RouterHint
+import com.hopa.catalog.routing.TaskClass
 import com.hopa.catalog.store.CatalogSnapshot
 import com.hopa.contracts.error.ErrorCodes
 import com.hopa.contracts.error.HopaError
@@ -42,9 +45,19 @@ class ModelDecisionPolicy(
         val context = input.context
         val observation = input.observation
         val tables = knowledge()
-        val targets = CatalogRoutes.targets(context.installedApps, context.platform, tables)
-        val route = AppRouter.route(context.goal, targets)
-        val known = targets.filter { it.bundle.isNotBlank() }.map { it.bundle.lowercase() }.toSet()
+        val catalogTargets = CatalogRoutes.targets(context.installedApps, context.platform, tables)
+        val task = TaskClass.of(context.goal)
+        val preferred = context.routePreferences
+            .filter { it.task.equals(task?.label, ignoreCase = true) }
+            .map { it.packageName.lowercase() }
+            .toSet()
+        val goalText = context.goal.lowercase()
+        val targets = CatalogRoutes.withInstalled(catalogTargets, context.installedApps) { app ->
+            app.packageName.lowercase() in preferred ||
+                goalText.contains(app.label.lowercase())
+        }
+        val route = AppRouter.route(context.goal, targets, context.routePreferences)
+        val known = catalogTargets.filter { it.bundle.isNotBlank() }.map { it.bundle.lowercase() }.toSet()
         val installed = if (
             context.platform.equals("android", ignoreCase = true) ||
             context.installedApps.isNotEmpty()
@@ -95,7 +108,15 @@ class ModelDecisionPolicy(
             )
         }
 
-        val outcome = parser.parse(reply.text)
+        val outcome = parser.parse(reply.text) { action ->
+            val screenText = observation?.let(screenRenderer::render).orEmpty()
+            AddEventToTyped.rewrite(
+                MapsLink.rewrite(action, context.goal),
+                context.goal,
+                screenText,
+                context.installedApps.map { it.packageName.lowercase() }.toSet(),
+            )
+        }
         outcome.error?.let {
             return DecisionOutcome(Decision.Failed(it), usage, raw = reply.text, policy = name)
         }
@@ -162,7 +183,9 @@ class ModelDecisionPolicy(
             return ""
         }
         return "TYPED FUNCTIONS OF THE CURRENT APP (call these instead of tapping):\n" +
-            text.take(1_500)
+            text.take(3_000) +
+            "\nAfter an app.function returns, answer in plain language; " +
+            "never return its JSON as the next action."
     }
 
     private companion object {
