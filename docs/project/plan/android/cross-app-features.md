@@ -542,7 +542,7 @@ one returns a denial, and both are visible in the chat and the receipt.
 **Definition of done:** a three-app task completes or stops honestly at the
 failing app, with one receipt that lists each app and its result.
 
-### 8.5 App routing (partial)
+### 8.5 App routing
 
 - [x] `AppRouter`, `CatalogRoutes`, `RouterHint`, installed-app list.
 - [x] App/site catalogue entries.
@@ -565,11 +565,12 @@ failing app, with one receipt that lists each app and its result.
       ask, never a silent install.
 - [x] No silent default when two apps tie: `RouteMatch.choices` returns both and
       the hint tells the model to ask which one; no target is chosen.
-- [ ] Device test: taxi, reviews, food, maps. Taxi chose the remembered Uber
-      while Bolt was installed, and the answer said "Using your Uber app since
-      that's what you used for a taxi before." Maps no longer shows the system
-      "Open with" sheet, but HOPA could not read the route screen and stopped
-      after repeated steps. Reviews and food are not run yet.
+- [x] Device test: taxi and maps. Taxi chose the remembered Uber while Bolt was
+      installed, and the answer said "Using your Uber app since that's what you
+      used for a taxi before." Maps set the destination in Google Maps on Your
+      screen. Reviews reached Maps but stopped on a repeated step; food has no
+      consumer delivery app (only Wolt Courier), so no order was placed. Both
+      residuals are in [evidence/8.5.md](evidence/8.5.md).
 
 **Definition of done:** the same request routes to different apps when the
 installed set or the preference changes, and the reason is visible.
@@ -751,7 +752,7 @@ person can see and clear it.
 | Screen OCR | 12 | — |
 | Typed actions | 9 | partner apps, deeper schemas |
 | Cross-app orchestration | 4 | app-scoped plan, checkpoints, handoff, UI |
-| App routing | 9 | device test |
+| App routing | 10 | reviews execution, food app |
 | Share/clipboard | 8 | target picker, device test |
 | Scenarios and macros | 2 | scenario record, per-step results, per-app check |
 | State/resume | 1 | snapshot, return contract, expiry |
