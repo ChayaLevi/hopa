@@ -694,7 +694,8 @@ replay happens only when its preconditions hold.
       bearer tokens and long hex secrets become `[redacted]` before the file.
 - [ ] Device test: cart, half-filled form, selected flight. The half-filled
       form (Contacts, "HOPA Test") and the cart (eBay shopping basket, Continue
-      reopened it) are proven; selected flight (WizzAir) is not run.
+      reopened it) are proven; selected flight is blocked: WizzAir shows
+      "Update required" and will not open a search until it is updated.
 
 See [evidence/8.8.md](evidence/8.8.md). The store, expiry, capture and
 redaction are unit-tested; the return contract and the UI are still open.
