@@ -62,6 +62,7 @@ fun HomeShell(
     onOpenAppCapabilities: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
     onOpenConnectedApps: () -> Unit = {},
+    onOpenComparison: () -> Unit = {},
     initialGoal: String = "",
     banner: String? = null,
 ) {
@@ -108,6 +109,7 @@ fun HomeShell(
             onOpenAppCapabilities = onOpenAppCapabilities,
             onOpenNotifications = onOpenNotifications,
             onOpenConnectedApps = onOpenConnectedApps,
+            onOpenComparison = onOpenComparison,
             accountTitle = accountTitle,
             accountHint = accountHint,
             initialGoal = initialGoal,
@@ -156,6 +158,7 @@ fun HomeShell(
                 onOpenAppCapabilities = onOpenAppCapabilities,
                 onOpenNotifications = onOpenNotifications,
                 onOpenConnectedApps = onOpenConnectedApps,
+                onOpenComparison = onOpenComparison,
             )
 
             else -> ChatRoute(
@@ -239,6 +242,7 @@ private fun PowerShell(
     onOpenAppCapabilities: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
     onOpenConnectedApps: () -> Unit = {},
+    onOpenComparison: () -> Unit = {},
     accountTitle: String,
     accountHint: String,
     initialGoal: String,
@@ -292,6 +296,7 @@ private fun PowerShell(
                 onOpenAppCapabilities = onOpenAppCapabilities,
                 onOpenNotifications = onOpenNotifications,
                 onOpenConnectedApps = onOpenConnectedApps,
+                onOpenComparison = onOpenComparison,
             )
 
             chatStarted -> ChatRoute(

@@ -23,4 +23,5 @@ interface CapabilitiesDependencies {
     val notifications: NotificationDigest
     val grants: com.hopa.catalog.registry.GrantStore
     val notificationActions: NotificationActionPort
+    val comparisons: com.hopa.stores.ComparisonStore
 }

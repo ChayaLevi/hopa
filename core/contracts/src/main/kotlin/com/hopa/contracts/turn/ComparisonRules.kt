@@ -1,4 +1,4 @@
-package com.hopa.stores
+package com.hopa.contracts.turn
 
 /**
  * What a comparison may carry.

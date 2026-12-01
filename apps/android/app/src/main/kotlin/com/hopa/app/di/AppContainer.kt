@@ -109,6 +109,17 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         java.io.File(context.filesDir, "notifications.json"),
     )
 
+    /** The latest read-only comparisons the table shows. */
+    override val comparisons = com.hopa.stores.ComparisonStore(
+        java.io.File(context.filesDir, "comparisons.json"),
+    )
+
+    private val comparisonPort = object : com.hopa.contracts.turn.ComparisonPort {
+        override fun show(rows: List<com.hopa.contracts.turn.ComparisonRow>) {
+            comparisons.save("", rows)
+        }
+    }
+
     /** The persisted grants the Connected apps screen reads and revokes. */
     override val grants: com.hopa.catalog.registry.GrantStore
         get() = requireNotNull(com.hopa.catalog.registry.Grants.store)
@@ -940,6 +951,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         browser = browser,
         system = AndroidSystemPort(context),
         sandbox = null,
+        comparisons = comparisonPort,
         policy = { gatePolicy },
         approval = approval,
         recorder = recorder,

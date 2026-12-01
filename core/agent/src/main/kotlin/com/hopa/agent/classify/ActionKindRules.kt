@@ -106,6 +106,9 @@ object ActionKindRules {
         ActionKind.SANDBOX_RUN ->
             if (action.text.isNullOrBlank()) "needs the code in text" else null
 
+        ActionKind.COMPARE_SHOW ->
+            if (action.text.isNullOrBlank()) "needs the rows in text" else null
+
         ActionKind.UI_OBSERVE,
         ActionKind.UI_BACK,
         ActionKind.UI_HOME,

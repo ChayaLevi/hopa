@@ -38,6 +38,7 @@
         "system.uninstall",
         "system.reset",
         "sandbox.run",
+        "compare.show",
         "payment.pay",
         "payment.confirm",
         "payment.checkout",
@@ -80,7 +81,7 @@
       "then": { "required": ["url"] }
     },
     {
-      "if": { "properties": { "kind": { "enum": ["system.call", "system.sendMessage", "system.delete", "sandbox.run", "system.setTimer"] } }, "required": ["kind"] },
+      "if": { "properties": { "kind": { "enum": ["system.call", "system.sendMessage", "system.delete", "sandbox.run", "compare.show", "system.setTimer"] } }, "required": ["kind"] },
       "then": { "required": ["text"] }
     }
   ]

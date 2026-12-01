@@ -73,6 +73,7 @@ export const ALLOWED_KINDS: string[] = [
   "system.addEvent",
   "system.openLink",
   "sandbox.run",
+  "compare.show",
 ];
 export const TRUSTED_APP_KINDS: string[] = [
   "ui.stop",
