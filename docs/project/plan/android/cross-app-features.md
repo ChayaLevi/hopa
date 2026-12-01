@@ -556,6 +556,19 @@ one returns a denial, and both are visible in the chat and the receipt.
       The prompt states it, and an approved multi-app `AppPlan` sets
       `stopOnAppFailure`: the first failed action ends the turn with
       `Stopped at <app>: ...`; unit-tested in `AgentLoopTest`.
+- [ ] Step-scoped router hint: `RouterHint` is computed from the original goal
+      on every step, so a three-app comparison keeps suggesting the same app.
+      Recompute it from the current step/subgoal (or the plan step) so each
+      step can suggest its own app, and keep the tie rule (two equal apps ask
+      the person).
+- [ ] Approved plan reaches the prompt: `AppPlan` is used only for
+      `stopOnAppFailure` today; the loop never shows the approved steps to the
+      model. Add one `APP PLAN: 1) ... 2) ...` note (or a step index in the
+      prompt) so a multi-app task follows the approved order instead of
+      re-planning from the first app.
+- [ ] Device test: one comparison task across three hotel apps (Booking,
+      Hotels.com, third), each step naming its app, rows feeding 8.12. The
+      router suggestion must follow the step, not the original goal.
 - [x] Two real cross-app scenarios. "Open Uber, then Google Maps" proves the
       grouped receipt (2 steps, one line per app). "Find a coffee shop in Maps,
       then add it to my calendar tomorrow at 10" completes on the device: Maps
@@ -767,6 +780,9 @@ revocable grant; after revoke the next action fails closed.
 - [x] Browser surface on Android: `AndroidBrowser` implements `BrowserPort`
       with an off-screen WebView, so `web.read`/`web.navigate` no longer throw.
 - [ ] Structured comparison model (source, price, time, availability).
+- [ ] Three-source collection in one turn: depends on 8.4's step-scoped router
+      hint and the approved plan in the prompt; without them the model keeps
+      returning to the first app.
 - [ ] Multi-source UI table with an "open" button (not a buy button).
 - [ ] Read-only by default; no auto-purchase.
 - [ ] Source and timestamp on every row.

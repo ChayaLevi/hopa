@@ -103,6 +103,15 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         com.hopa.catalog.registry.Grants.store =
             com.hopa.catalog.registry.GrantStore(java.io.File(context.filesDir, "grants.json"))
     }
+
+    /** Today's opted-in notifications for the digest; the body is never stored. */
+    override val notifications = com.hopa.stores.NotificationDigest(
+        java.io.File(context.filesDir, "notifications.json"),
+    )
+
+    /** The persisted grants the Connected apps screen reads and revokes. */
+    override val grants: com.hopa.catalog.registry.GrantStore
+        get() = requireNotNull(com.hopa.catalog.registry.Grants.store)
     override val localModels: com.hopa.engine.llama.LocalModelStore =
         com.hopa.engine.llama.AndroidLocalModelStore(context)
 

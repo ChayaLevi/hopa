@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import com.hopa.agent.plan.AppPlan
 import com.hopa.app.HopaApplication
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
@@ -34,6 +35,17 @@ class DebugGoal : BroadcastReceiver() {
                 container.useGate(settings.trustedApps.toList(), autonomous = true)
                 val device = container.surfaces(settings)
                 try {
+                    val planLines = intent.getStringExtra("plan").orEmpty()
+                        .split(';')
+                        .map { it.trim() }
+                        .filter { it.isNotEmpty() }
+                    val plan = if (planLines.isEmpty()) {
+                        null
+                    } else {
+                        val installed = runCatching { container.packages.installed() }
+                            .getOrDefault(emptyList())
+                        AppPlan.of(goal, planLines, installed)
+                    }
                     val request = container.request(
                         goal = goal,
                         device = device,
@@ -42,9 +54,16 @@ class DebugGoal : BroadcastReceiver() {
                         traceId = UUID.randomUUID().toString(),
                         history = emptyList(),
                         onProgress = null,
-                        appPlan = null,
+                        appPlan = plan,
                     )
                     val outcome = container.runTurn(request) { false }
+                    outcome.records.forEach { record ->
+                        Log.i(
+                            TAG,
+                            "step ${record.step} ${record.action.kind} " +
+                                "${record.action.app.orEmpty()} executed=${record.executed}",
+                        )
+                    }
                     Log.i(
                         TAG,
                         "done steps=${outcome.records.size} usage=${outcome.usage} " +

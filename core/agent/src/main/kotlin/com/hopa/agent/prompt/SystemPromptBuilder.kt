@@ -5,6 +5,7 @@ class SystemPromptBuilder {
         memory: String = "",
         skills: String = "",
         apps: String = "",
+        plan: String = "",
         routerHint: String = "",
         surfaceAvailable: Boolean = true,
         webAvailable: Boolean = true,
@@ -80,6 +81,9 @@ class SystemPromptBuilder {
         }
         if (apps.isNotEmpty()) {
             parts += apps
+        }
+        if (plan.isNotEmpty()) {
+            parts += plan
         }
         if (routerHint.isNotEmpty()) {
             parts += routerHint

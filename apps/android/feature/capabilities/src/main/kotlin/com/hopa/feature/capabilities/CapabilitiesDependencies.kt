@@ -5,6 +5,7 @@ import com.hopa.capabilities.apps.AppFunctionCatalog
 import com.hopa.contracts.ports.PackageCatalog
 import com.hopa.runlog.store.RunRecorder
 import com.hopa.stores.MemoryStore
+import com.hopa.stores.NotificationDigest
 import com.hopa.stores.SettingsRepository
 import com.hopa.stores.SkillStore
 import com.hopa.stores.UsageMemoryStore
@@ -19,4 +20,6 @@ interface CapabilitiesDependencies {
     val packages: PackageCatalog
     val appFunctions: AppFunctionCatalog
     val usage: UsageMemoryStore
+    val notifications: NotificationDigest
+    val grants: com.hopa.catalog.registry.GrantStore
 }

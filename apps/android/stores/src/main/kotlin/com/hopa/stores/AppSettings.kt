@@ -58,6 +58,8 @@ data class AppSettings(
     val mascotFramed: Boolean = false,
     /** Packages whose typed calls, messages and closing skip the question. */
     val trustedApps: Set<String> = emptySet(),
+    /** Packages whose notifications may appear in today's digest; empty means none. */
+    val notificationApps: Set<String> = emptySet(),
     /**
      * Which decision layer decides: `off` (the model, as before), `auto` (the
      * best allowed layer per action class) or a layer id. An unknown id falls

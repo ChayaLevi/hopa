@@ -22,6 +22,7 @@ import com.hopa.contracts.error.ErrorCodes
 import com.hopa.contracts.error.HopaError
 import com.hopa.contracts.ports.Clock
 import com.hopa.contracts.ports.DevicePort
+import com.hopa.contracts.turn.PlanStep
 import com.hopa.contracts.turn.TurnContext
 import com.hopa.contracts.turn.TurnResult
 import com.hopa.decision.classifier.IntentClassifier
@@ -216,6 +217,9 @@ class TurnRunner(
                     phoneAccess = request.phoneAccess,
                     routePreferences = request.routePreferences,
                     stopOnAppFailure = (request.appPlan?.steps?.count { it.app.isNotBlank() } ?: 0) > 1,
+                    planSteps = request.appPlan?.steps
+                        ?.map { PlanStep(goal = it.goal, app = it.app) }
+                        .orEmpty(),
                 ),
                 isCancelled = isCancelled,
                 onProgress = request.onProgress,

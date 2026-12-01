@@ -28,6 +28,8 @@ import com.hopa.ui.component.HopaMascot
 import com.hopa.ui.theme.HopaColor
 import com.hopa.feature.browser.BrowserRoute
 import com.hopa.feature.capabilities.AppCapabilitiesRoute
+import com.hopa.feature.capabilities.ConnectedAppsRoute
+import com.hopa.feature.capabilities.NotificationsRoute
 import com.hopa.feature.execution.ComputerRoute
 import com.hopa.app.feature.execution.DecisionsRoute
 import com.hopa.feature.execution.HowHopaActsRoute
@@ -116,6 +118,12 @@ fun HopaNavHost(container: AppContainer, initialGoal: String = "") {
                 onOpenAccount = { navController.navigate(HopaDestination.SignIn) },
                 onOpenAppCapabilities = {
                     navController.navigate(HopaDestination.AppCapabilities)
+                },
+                onOpenNotifications = {
+                    navController.navigate(HopaDestination.Notifications)
+                },
+                onOpenConnectedApps = {
+                    navController.navigate(HopaDestination.ConnectedApps)
                 },
                 initialGoal = initialGoal,
                 banner = resolved.decision.banner,
@@ -262,6 +270,12 @@ fun HopaNavHost(container: AppContainer, initialGoal: String = "") {
         }
         composable<HopaDestination.AppCapabilities> {
             AppCapabilitiesRoute(onBack = { navController.popBackStack() })
+        }
+        composable<HopaDestination.Notifications> {
+            NotificationsRoute(onBack = { navController.popBackStack() })
+        }
+        composable<HopaDestination.ConnectedApps> {
+            ConnectedAppsRoute(onBack = { navController.popBackStack() })
         }
         composable<HopaDestination.AppCard> { entry ->
             AppCardRoute(
