@@ -1082,6 +1082,131 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/ScopeRefused" }
         "413": { $ref: "#/components/responses/PayloadTooLarge" }
+  /v1/sync/ops:
+    post:
+      summary: Push a batch of sealed ops to the caller's member log
+      description: |
+        Appends up to 100 ops for the bearer device's member, in order, at the
+        household's next seqs. The server attests `fromDevice` and `memberId` from
+        the token and never reads a body: `ct` is base64 of IV(12) ||
+        ciphertext || tag(16), 28 bytes to 64 KiB. A replayed `opId` that names
+        the same op (`kind`, `threadId`, `turnId`) is acked with its stored seq
+        and `duplicate: true` and burns no seq, whatever its sealed bytes —
+        resealing a retry is expected. The same `opId` naming another op, or a
+        second `turn.append` for a turn already in its thread, is 409
+        `E_CONFLICT`. A rejected batch writes nothing. The cursor is
+        client-owned (there is no server cursor table); `seq` order is
+        authoritative and `clientAt` is advisory.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ops]
+              properties:
+                ops:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: object
+                    required: [opId, kind, threadId, ct, clientAt]
+                    properties:
+                      opId: { type: string, description: "Client-chosen id, unique per household." }
+                      kind: { $ref: "#/components/schemas/SyncKind" }
+                      threadId: { type: string, description: "Client thread id (`c-…`)." }
+                      turnId:
+                        type: string
+                        nullable: true
+                        description: Required by `turn.append`, absent from `thread.upsert`.
+                      ct: { type: string, format: byte, description: "Base64 of IV(12) || ciphertext || tag(16)." }
+                      clientAt: { type: integer, format: int64, minimum: 0, description: The author's clock, advisory. }
+      responses:
+        "200":
+          description: The batch's seqs and the household head after it
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [head, accepted]
+                properties:
+                  head: { type: integer, format: int64, minimum: 0 }
+                  accepted:
+                    type: array
+                    items:
+                      type: object
+                      required: [opId, seq, duplicate]
+                      properties:
+                        opId: { type: string }
+                        seq: { type: integer, format: int64, minimum: 1 }
+                        duplicate: { type: boolean, description: Already stored; nothing was written and no seq burned. }
+        "400":
+          description: An empty batch, a bad kind or shape, a bad `ct` or an oversize ciphertext (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409":
+          description: The op id is stored naming another kind, thread or turn, or the turn is already in its thread (`E_CONFLICT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+    get:
+      summary: Pull the caller's member log after a seq, ascending
+      description: |
+        The ops of the bearer device's member with a seq above `after`, oldest
+        first, at most `limit` (default and cap 200). Seqs are the household's, so
+        a member sees gaps where other members wrote; a member never reads another
+        member's ops. `head` is the household's latest seq. The cursor lives on the
+        client and travels as `after`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: after
+          in: query
+          required: false
+          schema: { type: integer, format: int64, minimum: 0, default: 0 }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 0, maximum: 200, default: 200 }
+      responses:
+        "200":
+          description: One page of ops
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ops, hasMore, head]
+                properties:
+                  hasMore: { type: boolean, description: More ops follow the last one on this page. }
+                  head: { type: integer, format: int64, minimum: 0 }
+                  ops:
+                    type: array
+                    items:
+                      type: object
+                      required: [seq, opId, kind, threadId, fromDevice, memberId, clientAt, at, ct]
+                      properties:
+                        seq: { type: integer, format: int64, minimum: 1 }
+                        opId: { type: string }
+                        kind: { $ref: "#/components/schemas/SyncKind" }
+                        threadId: { type: string }
+                        turnId: { type: string, nullable: true }
+                        fromDevice: { type: string, format: uuid }
+                        memberId: { type: string, format: uuid }
+                        clientAt: { type: integer, format: int64, minimum: 0 }
+                        at: { type: string, format: date-time, description: When the server stored the op. }
+                        ct: { type: string, format: byte, description: "Base64 of IV(12) || ciphertext || tag(16)." }
+        "400":
+          description: A negative `after` or a non-numeric `limit` (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
   /v1/scope-keys/{scope}:
     parameters:
       - name: scope
@@ -1334,6 +1459,10 @@ components:
       type: string
       enum: [shared, private]
       description: "shared reads with the household key; private only with the current private-scope key (ADR-0033)."
+    SyncKind:
+      type: string
+      enum: [thread.upsert, turn.append]
+      description: "thread.upsert seals a thread's metadata (deletedAt > 0 is a tombstone); turn.append adds one turn to a thread."
     Permission:
       type: string
       enum: [board.private, group.manage]

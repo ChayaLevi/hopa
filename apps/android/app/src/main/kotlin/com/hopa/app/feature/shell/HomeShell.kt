@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -73,6 +74,8 @@ fun HomeShell(
         settings.accountSkipped -> "This phone only — tap to connect"
         else -> "Connect this phone with your computer"
     }
+    // The one composer in this direction: only a signed-in phone has a peer.
+    val signedIn = settings.backendDeviceId.isNotBlank()
     if (settings.profile == "easy") {
         EasyShell(
             container = container,
@@ -81,6 +84,7 @@ fun HomeShell(
             initialGoal = initialGoal,
             shared = incoming,
             banner = banner,
+            signedIn = signedIn,
         )
         return
     }
@@ -103,6 +107,7 @@ fun HomeShell(
             initialGoal = initialGoal,
             shared = incoming,
             banner = banner,
+            signedIn = signedIn,
         )
         return
     }
@@ -154,6 +159,7 @@ fun HomeShell(
         banner?.let { text ->
             AccountBanner(text, modifier = Modifier.align(Alignment.TopCenter))
         }
+        SendTaskOverlay(signedIn)
     }
 }
 
@@ -165,6 +171,7 @@ private fun EasyShell(
     initialGoal: String,
     shared: Boolean,
     banner: String?,
+    signedIn: Boolean,
 ) {
     var tab by rememberSaveable { mutableStateOf("talk") }
     androidx.compose.runtime.LaunchedEffect(shared) {
@@ -202,6 +209,7 @@ private fun EasyShell(
         banner?.let { text ->
             AccountBanner(text, modifier = Modifier.align(Alignment.TopCenter))
         }
+        SendTaskOverlay(signedIn)
     }
 }
 
@@ -224,6 +232,7 @@ private fun PowerShell(
     initialGoal: String,
     shared: Boolean,
     banner: String?,
+    signedIn: Boolean,
 ) {
     var tab by rememberSaveable { mutableStateOf("chat") }
     var chatStarted by rememberSaveable { mutableStateOf(false) }
@@ -290,6 +299,24 @@ private fun PowerShell(
         banner?.let { text ->
             AccountBanner(text, modifier = Modifier.align(Alignment.TopCenter))
         }
+        SendTaskOverlay(signedIn)
+    }
+}
+
+/**
+ * The signed-in shell's one composer for the other direction: a small chip
+ * under the header, and the sheet it opens. It lives in the shell rather than
+ * the account card because that card belongs to the capabilities feature
+ * module; a signed-in phone is the shell's own state.
+ */
+@Composable
+private fun BoxScope.SendTaskOverlay(signedIn: Boolean) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    if (signedIn) {
+        SendTaskTrigger(modifier = Modifier.align(Alignment.TopEnd), onOpen = { open = true })
+    }
+    if (open) {
+        SendTaskSheet(onDismiss = { open = false })
     }
 }
 

@@ -101,12 +101,36 @@ internal class BackendIdentity(
         settings.setBackendAccessToken(credentials.accessToken)
         settings.setBackendRefreshToken(credentials.refreshToken)
         settings.setBackendPrivateKey(privateKey)
-        settings.update {
-            it.copy(
+        settings.update { current ->
+            val rePaired = current.backendDeviceId != credentials.deviceId ||
+                current.backendHouseholdId != credentials.householdId
+            val next = current.copy(
                 backendUrl = credentials.gatewayUrl,
                 backendDeviceId = credentials.deviceId,
                 backendHouseholdId = credentials.householdId,
             )
+            if (!rePaired) {
+                next
+            } else {
+                // Another household's cursor would sit above this one's earliest
+                // ops, and its title record is not this household's history.
+                next.copy(
+                    backendSyncSeq = 0,
+                    backendSyncHouseholdId = "",
+                    backendSyncDeviceId = "",
+                    backendSyncedTitles = "",
+                    backendSyncedTitlesHouseholdId = "",
+                )
+            }
         }
+        // The tokens landed before the identity, so the tuple is only whole now.
+        // The bump closes the common tear: a pass that read the old tokens and
+        // checks after this line aborts. It does not close two windows — a pass
+        // whose whole read falls between the identity write and this line, and a
+        // process kill in that same gap, which leaves the tear on disk with an
+        // unchanged epoch. Both are a few store writes wide and need a
+        // coincident trigger; the cost if hit is a pass sealed under the old
+        // household key, which peers cannot open and which wedges that log.
+        settings.bumpBackendCredentialEpoch()
     }
 }

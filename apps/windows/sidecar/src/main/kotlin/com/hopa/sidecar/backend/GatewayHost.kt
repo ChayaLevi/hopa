@@ -3,6 +3,9 @@ package com.hopa.sidecar.backend
 import com.hopa.backend.link.BackendClient
 import com.hopa.backend.link.BackendLink
 import com.hopa.backend.link.BackendState
+import com.hopa.backend.link.TaskDraft
+import com.hopa.backend.devices.DeviceListClient
+import com.hopa.backend.devices.HouseholdDevice
 import com.hopa.backend.pairing.BackendCredentials
 import com.hopa.backend.pairing.BackendPairing
 import com.hopa.sidecar.protocol.Protocol
@@ -66,6 +69,9 @@ internal fun interface GatewayStarter {
  * also owns the gateway flags: a collector on the link's [BackendLink.state]
  * resolves the phone and writes [RuntimeConfig.setGatewayState] on every change,
  * so the engine — not the window — reports pairing and phone presence.
+ *
+ * It also owns the sync triggers: the first `Live` starts one pull-then-push
+ * pass, and every `sync.changed` frame from a peer asks for another.
  */
 internal class GatewayHost(
     private val io: Stdio,
@@ -76,9 +82,11 @@ internal class GatewayHost(
     private val scope: CoroutineScope,
     private val config: RuntimeConfig,
     private val phones: PhoneDirectory,
+    private val sync: BackendSyncHost? = null,
     private val onStatus: (JsonObject) -> Unit = {},
+    private val directory: DeviceListClient = DeviceListClient(),
     private val boards: BoardRuntime? = null,
-) : GatewayStarter {
+) : GatewayStarter, TaskSender, DeviceLister {
     private var current: CoroutineScope? = null
 
     /** The session [start] was given; null until then, so `paired` stays false. */
@@ -101,12 +109,18 @@ internal class GatewayHost(
     @Volatile
     private var activePhoneId: String? = null
 
+    /** The household key this link was started with; a sealed send needs it. */
+    @Volatile
+    private var activeContentKey: ByteArray? = null
+
     @Synchronized
     override fun start(session: BackendSession, contentKey: ByteArray) {
         require(contentKey.size == CONTENT_KEY_BYTES) { "content key must be $CONTENT_KEY_BYTES bytes" }
         current?.cancel()
+        sync?.stop()
         activeSession = session
         activePhoneId = null
+        activeContentKey = contentKey
         var credentials = BackendCredentials(
             deviceId = session.deviceId,
             householdId = session.householdId,
@@ -152,6 +166,7 @@ internal class GatewayHost(
             appVersion = Protocol.VERSION.toString(),
         )
         activeLink = link
+        link.onSyncChanged = { sync?.onRemoteChanged() }
         val gateway = BackendGateway(
             link = link,
             contentKey = contentKey,
@@ -172,6 +187,7 @@ internal class GatewayHost(
         // scope, so replacing a link also stops the old one reporting.
         val live = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]))
         current = live
+        val syncTrigger = LiveSyncTrigger { sync?.start() }
         live.launch {
             collectGatewayState(
                 states = link.state,
@@ -184,6 +200,7 @@ internal class GatewayHost(
                 },
                 config = config,
                 onStatus = onStatus,
+                onState = syncTrigger::onState,
             )
         }
         startBoard(link, session, contentKey, { credentials.accessToken }, live)
@@ -237,6 +254,37 @@ internal class GatewayHost(
     }
 
     /**
+     * Seals one goal and sends it to [toDeviceId], returning the server's task
+     * id once the acceptance ack names it. The goal never leaves the sealed
+     * body, and nothing logs it.
+     *
+     * A refusal is the server's own code; silence is `E_TIMEOUT`. A create is
+     * never reported as accepted before the server says so.
+     */
+    override suspend fun send(toDeviceId: String, goal: String): String {
+        val gateway = activeGateway ?: throw TaskSendException("E_AUTH", "this PC is not paired")
+        val session = activeSession ?: throw TaskSendException("E_AUTH", "this PC is not paired")
+        val contentKey = activeContentKey ?: throw TaskSendException("E_AUTH", "this PC has no household key")
+        val frame = try {
+            TaskDraft.create(contentKey, toDeviceId, session.deviceId, goal)
+        } catch (invalid: IllegalArgumentException) {
+            throw TaskSendException("E_SCHEMA", "the goal must be 1..${TaskDraft.MAX_GOAL_CHARS} characters")
+        }
+        return when (val outcome = gateway.sendTask(frame)) {
+            is TaskSendOutcome.Accepted -> outcome.taskId
+            is TaskSendOutcome.Refused -> throw TaskSendException(outcome.code, "the task was not accepted")
+            TaskSendOutcome.TimedOut ->
+                throw TaskSendException("E_TIMEOUT", "the server did not accept the task")
+        }
+    }
+
+    /** The household's devices, with the stored bearer; a refusal keeps its code. */
+    override suspend fun list(): List<HouseholdDevice> {
+        val credentials = activeCredentials ?: throw TaskSendException("E_AUTH", "this PC is not paired")
+        return directory.list(credentials.gatewayUrl, credentials.accessToken)
+    }
+
+    /**
      * The family board rides this link (WD2): its frames come through `onBoard`, its HTTP calls use
      * the same rotating token. A board that cannot start leaves tasks and diagnostics untouched.
      */
@@ -280,6 +328,26 @@ internal class GatewayHost(
 }
 
 /**
+ * Starts a sync pass whenever the gateway enters `Live`.
+ *
+ * A reconnect must pull again: the server does not replay what a peer wrote
+ * while this PC was offline, so a pass that ran only on the first connection
+ * would leave those ops invisible until someone happens to send `sync.changed`.
+ * A presence re-emit of `Live` is not a reconnect and does not add a pass.
+ */
+internal class LiveSyncTrigger(private val onConnected: () -> Unit) {
+    private var wasLive = false
+
+    fun onState(state: BackendState) {
+        val live = state is BackendState.Live
+        if (live && !wasLive) {
+            onConnected()
+        }
+        wasLive = live
+    }
+}
+
+/**
  * Follows the link's [StateFlow], resolving the phone on `Live` and writing the
  * gateway flags and a `backend.status` event on every change. `paired` is always
  * true here: this collector only runs once a session was stored and the gateway
@@ -291,8 +359,10 @@ internal suspend fun collectGatewayState(
     resolvePhone: suspend (peers: List<String>) -> String?,
     config: RuntimeConfig,
     onStatus: (JsonObject) -> Unit,
+    onState: (BackendState) -> Unit = {},
 ) {
     states.collect { state ->
+        onState(state)
         val phoneId = if (state is BackendState.Live) resolvePhone(state.peers) else null
         config.setGatewayState(paired = true, phoneOnline = phoneId != null)
         onStatus(Protocol.backendStatus(status = gatewayStatus(session, state, phoneId)))

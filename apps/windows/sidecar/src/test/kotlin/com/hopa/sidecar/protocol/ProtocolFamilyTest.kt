@@ -24,6 +24,7 @@ class ProtocolFamilyTest {
             "log" to Protocol.log("hello"),
             "session" to Protocol.session("token", "refresh"),
             "backend.pair" to Protocol.backendPair("pair-1", accepted = true),
+            "chat.changed" to Protocol.chatChanged("c-1"),
             "backend.status" to Protocol.backendStatus(
                 id = "status-1",
                 status = GatewayStatus(
@@ -85,6 +86,8 @@ class ProtocolFamilyTest {
             ),
             "device.request" to Protocol.deviceRequest("d-1", "observe") {},
             "browser.request" to Protocol.browserRequest("b-1", "read") {},
+            "task.send" to Protocol.taskSent("r-1", "t-1"),
+            "devices.list" to Protocol.devicesList("d-1", emptyList()),
             "board.state" to Protocol.boardState("bs-1", JsonObject(emptyMap())),
             "board.proposed" to Protocol.boardProposed("bp-1", "op-1"),
             "board.members" to Protocol.boardMembers("bm-1", null, kotlinx.serialization.json.JsonArray(emptyList())),
@@ -104,7 +107,7 @@ class ProtocolFamilyTest {
         )
 
         val withoutId = setOf(
-            "ready", "log", "session",
+            "ready", "log", "session", "chat.changed",
             // Board events: no request is waiting for them.
             "board.changed", "board.dropped", "alert.show", "alert.cancel", "secret.put",
         )

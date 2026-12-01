@@ -20,6 +20,8 @@ import com.hopa.backend.pairing.PendingPairingService
 import com.hopa.backend.pairing.TokenIssuer
 import com.hopa.backend.push.PushPort
 import com.hopa.backend.store.DbProbe
+import com.hopa.backend.sync.InMemorySyncStore
+import com.hopa.backend.sync.SyncStore
 import com.hopa.backend.tasks.DeviceDirectory
 import com.hopa.backend.tasks.InMemoryTaskStore
 import com.hopa.backend.tasks.TaskStore
@@ -64,6 +66,8 @@ data class ServerConfig(
     val tasks: TaskStore = InMemoryTaskStore(),
     /** The board log and scope-key wraps (ADR-0033); Postgres in production. */
     val boardStore: BoardStore = InMemoryBoardStore(),
+    /** The per-member sync op log (V10); Postgres in production. */
+    val syncStore: SyncStore = InMemorySyncStore(),
     /** The group's members and their permissions (V7); Postgres in production. */
     val members: MemberStore = MemberStore.Empty,
     val messageLimit: RateLimiter = RateLimiter(20, 1_000),

@@ -33,6 +33,7 @@
         "board.op",
         "board.op.ack",
         "board.changed",
+        "sync.changed",
         "error",
         "ping",
         "pong"
@@ -65,7 +66,7 @@
     },
     "body": {
       "type": "object",
-      "description": "Type-specific payload. Ciphertext from week 2 for task types; the server never renders those. The three diag types (diag.ping, diag.state, diag.reset) are the only plaintext payloads, authored by the admin console and capped at 32 KiB. The board types carry plaintext routing metadata only (scope, seq, keyEpoch, duplicate) next to the op ciphertext ct (ADR-0033).",
+      "description": "Type-specific payload. Ciphertext from week 2 for task types; the server never renders those. The three diag types (diag.ping, diag.state, diag.reset) are the only plaintext payloads, authored by the admin console and capped at 32 KiB. The board types carry plaintext routing metadata only (scope, seq, keyEpoch, duplicate) next to the op ciphertext ct (ADR-0033); sync.changed carries only seq.",
       "default": {}
     }
   },
@@ -109,6 +110,16 @@
       "then": {
         "required": ["body"],
         "properties": { "body": { "$ref": "#/$defs/boardChanged" } }
+      }
+    },
+    {
+      "if": {
+        "required": ["type"],
+        "properties": { "type": { "const": "sync.changed" } }
+      },
+      "then": {
+        "required": ["body"],
+        "properties": { "body": { "$ref": "#/$defs/syncChanged" } }
       }
     }
   ],
@@ -154,6 +165,14 @@
       "properties": {
         "scope": { "$ref": "#/$defs/boardScope" },
         "seq": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "syncChanged": {
+      "type": "object",
+      "description": "Server to every other online device of the same household and member: the member's log has an op up to seq (issue #32 Phase 2, sync v0). Never sent to the pusher. The client pulls after its own cursor; the frame carries no op.",
+      "required": ["seq"],
+      "properties": {
+        "seq": { "type": "integer", "minimum": 0 }
       }
     }
   }

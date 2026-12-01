@@ -23,6 +23,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -35,10 +36,10 @@ import java.util.concurrent.TimeUnit
  * `device.hello` as the first frame, `Live` once the ack arrives. A frame that
  * cannot be decoded is ignored so a malformed message never costs the socket.
  * A delivered `task.create` is handed to [onTask], a plaintext `diag.*` to
- * [onDiagnostic], `task.needs_approval` to [onApproval], and a task reply
- * (`task.ack`, `task.progress`, `task.result`, `task.error`) to [onReply] on the
- * session's coroutine scope, so a slow handler neither stalls the reader nor
- * dies when the socket reconnects.
+ * [onDiagnostic], `task.needs_approval` to [onApproval], a task reply
+ * (`task.ack`, `task.progress`, `task.result`, `task.error`) to [onReply] and a
+ * `sync.changed` seq to [onSyncChanged] on the session's coroutine scope, so a
+ * slow handler neither stalls the reader nor dies when the socket reconnects.
  *
  * A `1008 E_AUTH` close refreshes the credentials once; a null refresh asks for
  * pairing instead of retrying, because a rotated token may never be presented
@@ -69,6 +70,9 @@ class BackendClient(
 
     @Volatile
     override var onBoard: (suspend (BackendEnvelope) -> Unit)? = null
+
+    @Volatile
+    override var onSyncChanged: (suspend (Long) -> Unit)? = null
 
     @Volatile
     override var onReply: (suspend (BackendEnvelope) -> Unit)? = null
@@ -207,6 +211,7 @@ class BackendClient(
             "task.needs_approval" -> dispatchApproval(frame)
             "diag.ping", "diag.state", "diag.reset" -> dispatch(frame, onDiagnostic)
             "board.op.ack", "board.changed", "error" -> dispatch(frame, onBoard)
+            "sync.changed" -> dispatchSyncChanged(frame)
             "task.ack", "task.progress", "task.result", "task.error" -> dispatch(frame, onReply)
         }
     }
@@ -271,6 +276,28 @@ class BackendClient(
                 throw cancelled
             } catch (error: Exception) {
                 // A failed approval must not close the link.
+            }
+        }
+    }
+
+    /**
+     * A `sync.changed` frame carries only a seq. A frame with no seq, a
+     * non-integer seq or a negative one is ignored: a malformed notification
+     * must not cost the socket, and the next pull still reconciles. Nothing
+     * about the body is logged.
+     */
+    private fun dispatchSyncChanged(frame: BackendEnvelope) {
+        val handler = onSyncChanged ?: return
+        val seq = (frame.body["seq"] as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull ?: return
+        if (seq < 0) return
+        val live = session ?: return
+        live.launch {
+            try {
+                handler(seq)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                // A failed sync handler must not close the link.
             }
         }
     }

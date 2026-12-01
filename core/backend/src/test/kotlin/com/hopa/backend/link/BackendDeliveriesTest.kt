@@ -328,6 +328,48 @@ class BackendDeliveriesTest {
     }
 
     @Test
+    fun `a sync changed frame reaches onSyncChanged with its seq`() = runBlocking {
+        val seen = CompletableDeferred<Long>()
+        val server = MockWebServer()
+        server.enqueue(
+            MockResponse().withWebSocketUpgrade(object : FakeGateway() {
+                override fun onOpen(webSocket: WebSocket, response: Response) {
+                    webSocket.send(helloAck(id = "a1", queued = 0))
+                    webSocket.send(syncChanged(seq = 7))
+                }
+            }),
+        )
+        val client = clientFor(server)
+        client.onSyncChanged = { seq -> seen.complete(seq) }
+        client.start(this)
+        assertEquals(7L, withTimeout(5_000) { seen.await() })
+        client.stop()
+        server.shutdown()
+    }
+
+    @Test
+    fun `a sync changed frame without a seq never calls onSyncChanged`() = runBlocking {
+        val calls = AtomicInteger()
+        val server = MockWebServer()
+        server.enqueue(
+            MockResponse().withWebSocketUpgrade(object : FakeGateway() {
+                override fun onOpen(webSocket: WebSocket, response: Response) {
+                    webSocket.send(helloAck(id = "a1", queued = 0))
+                    webSocket.send(syncChanged(seq = null))
+                }
+            }),
+        )
+        val client = clientFor(server)
+        client.onSyncChanged = { calls.incrementAndGet() }
+        client.start(this)
+        withTimeout(5_000) { client.state.first { it is BackendState.Live } }
+        delay(300) // a localhost frame is read in microseconds; this is ample
+        assertEquals(0, calls.get())
+        client.stop()
+        server.shutdown()
+    }
+
+    @Test
     fun `a slow handler does not stall the socket reader`() = runBlocking {
         val gate = CompletableDeferred<Unit>()
         val handled = CompletableDeferred<Unit>()
@@ -542,6 +584,11 @@ class BackendDeliveriesTest {
         """{"v":1,"id":"msg-$task","type":"$type","ts":2,"from":"server","to":"dev-1",
         "task":"$task","trace":"$TRACE","body":{}}
         """.trimIndent()
+
+    private fun syncChanged(seq: Int?): String {
+        val body = seq?.let { """{"seq":$it}""" } ?: "{}"
+        return """{"v":1,"id":"s1","type":"sync.changed","ts":2,"to":"dev-1","body":$body}"""
+    }
 
     private fun deliveryFrame(): BackendEnvelope = BackendEnvelope(
         id = "m1",

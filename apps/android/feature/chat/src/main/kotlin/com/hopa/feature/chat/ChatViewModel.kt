@@ -87,6 +87,28 @@ class ChatViewModel @Inject constructor(
                 }
             }
         }
+        // A pass elsewhere changed the store. Refresh the open thread and the
+        // list, but never touch `busy`: a sync must not clear a running turn.
+        viewModelScope.launch {
+            container.conversationChanges.collect { threadId ->
+                val currentId = _state.value.current?.id
+                val all = container.conversations.all()
+                val touchesCurrent = threadId.isBlank() || threadId == currentId
+                val refreshed = if (touchesCurrent) {
+                    all.firstOrNull { it.id == currentId }
+                } else {
+                    null
+                }
+                _state.update { state ->
+                    state.copy(
+                        conversations = all,
+                        // A remote tombstone removes the thread from `all()`; the
+                        // open chat must close rather than stay writable.
+                        current = if (touchesCurrent) refreshed else state.current,
+                    )
+                }
+            }
+        }
     }
 
     fun onInput(value: String) {
@@ -198,6 +220,12 @@ class ChatViewModel @Inject constructor(
             return
         }
         viewModelScope.launch {
+            // v0 has no turn.delete op: a local undo would be re-delivered by
+            // the next pull, so the action is refused while the log owns chats.
+            if (container.backendOwnsChats()) {
+                _state.update { it.copy(error = UNDO_TURN_WHILE_SYNCED) }
+                return@launch
+            }
             container.conversations.dropLastExchange(conversation.id)
             val all = container.conversations.all()
             _state.update {
@@ -680,5 +708,11 @@ class ChatViewModel @Inject constructor(
                 busy = false,
             )
         }
+    }
+
+    companion object {
+        /** Shown when undo-turn is refused because the backend log owns chats. */
+        const val UNDO_TURN_WHILE_SYNCED =
+            "Undo is unavailable while chats sync across your devices"
     }
 }

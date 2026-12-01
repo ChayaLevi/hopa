@@ -2,6 +2,7 @@ package com.hopa.app.link.remote
 
 import com.hopa.runtime.RunGate
 import com.hopa.runtime.RunSource
+import com.hopa.backend.link.TaskDraft
 import com.hopa.backend.wire.BackendEnvelope
 import com.hopa.backend.link.BackendLink
 import com.hopa.backend.link.BackendState
@@ -355,7 +356,62 @@ class RemoteTaskRunnerTest {
         assertFalse(fixture.runGate.state.value.busy)
         assertEquals(1, fixture.runs)
     }
+
+    @Test
+    fun `a sealed task runs with the goal it opened`() = runBlocking {
+        val fixture = Fixture(locked = false, contentKey = HOUSEHOLD_KEY)
+        val frame = TaskDraft.create(
+            HOUSEHOLD_KEY,
+            toDeviceId = "d1",
+            fromDeviceId = "pc-1",
+            goal = "open the settings app",
+        ).copy(task = "t-sealed")
+
+        fixture.runner.handle(frame)
+
+        assertEquals(
+            listOf("task.ack", "task.progress", "task.result"),
+            fixture.link.frames.map { it.type },
+        )
+        assertEquals("open the settings app", fixture.goalSeen)
+        assertEquals("Done.", fixture.link.frames.last().body["summary"]?.jsonPrimitive?.contentOrNull)
+        assertFalse(fixture.log.claim("t-sealed"))
+    }
+
+    @Test
+    fun `a plaintext task still runs when the phone holds a content key`() = runBlocking {
+        val fixture = Fixture(locked = false, contentKey = HOUSEHOLD_KEY)
+
+        fixture.runner.handle(delivery("t-plain"))
+
+        assertEquals(1, fixture.runs)
+        assertEquals("open settings", fixture.goalSeen)
+    }
+
+    @Test
+    fun `a sealed task under another key is refused and stays unprocessed`() = runBlocking {
+        val fixture = Fixture(locked = false, contentKey = HOUSEHOLD_KEY)
+        val frame = TaskDraft.create(
+            ByteArray(32) { (it + 40).toByte() },
+            toDeviceId = "d1",
+            fromDeviceId = "pc-1",
+            goal = "open settings",
+        ).copy(task = "t-wrong")
+
+        fixture.runner.handle(frame)
+
+        assertEquals(listOf("task.ack", "task.error"), fixture.link.frames.map { it.type })
+        val error = fixture.link.frames[1]
+        assertEquals("E_SCHEMA", error.body["code"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("the task could not be opened", error.body["message"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("false", error.body["retryable"]?.jsonPrimitive?.contentOrNull)
+        assertEquals(0, fixture.runs)
+        // The id is not claimed, so the person can send it again after a re-pair.
+        assertTrue(fixture.log.claim("t-wrong"))
+    }
 }
+
+private val HOUSEHOLD_KEY = ByteArray(32) { (it + 1).toByte() }
 
 private fun delivery(id: String): BackendEnvelope = BackendEnvelope(
     id = "e-$id",
@@ -402,6 +458,7 @@ private class Fixture(
     private val result: TurnResult? = TurnResult("Done."),
     surfaceTimeoutMs: Long = 25_000L,
     private val runOverride: (suspend () -> TurnResult?)? = null,
+    contentKey: ByteArray? = null,
 ) {
     val link = RecordingLink()
     val log = log()
@@ -418,12 +475,14 @@ private class Fixture(
     var finished = 0
     var services = 0
     var busySeen = false
+    var goalSeen = ""
 
     val runner = RemoteTaskRunner(
         deviceId = { "d1" },
         link = { link },
         processed = log,
         settings = { AppSettings(screenPath = "auto", accessibilityAllowed = true) },
+        contentKey = { contentKey },
         surfaces = {
             resolutions += 1
             events += "surface"
@@ -446,10 +505,11 @@ private class Fixture(
         stopService = {},
         postApproval = { approvals += 1 },
         releaseSurface = {},
-        run = {
+        run = { request ->
             runs += 1
             busySeen = runGate.state.value.busy
             events += "run"
+            goalSeen = request.goal
             runOverride?.invoke() ?: result
         },
         taskStarted = {
