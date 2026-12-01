@@ -529,11 +529,22 @@ failing app, with one receipt that lists each app and its result.
 - [x] Availability tie-break and longest-alias matching in `AppRouter`.
 - [x] Task-class hint (taxi, food, hotel, message, maps, music) reaches an app
       through its purpose or actions even when the goal does not name it.
-- [ ] Task and preference ranking, with a reason line.
-- [ ] Per-task preference from usage memory (see 8.14).
-- [ ] Explain the choice in one line ("using Uber because you used it last").
-- [ ] Fallback to web/store when no candidate is installed.
-- [ ] No silent default when two apps tie.
+- [x] Task and preference ranking, with a reason line: a named app wins, then
+      an installed app for the task, then a website, then a store page. A
+      remembered app only breaks a tie between apps that already fit.
+- [x] Per-task preference from usage memory (see 8.14): `RunCoordinator` passes
+      the remembered `AppChoice` rows into the turn as `RoutePreference`, and
+      `AppRouter` uses them for the task family of the goal.
+- [x] Explain the choice in one line ("using Uber because you used it last"):
+      `RouteMatch.reason` carries the one line and `RouterHint` asks the model to
+      say it before the first action. The line is factual: "used for taxi before
+      (3x)".
+- [x] Fallback to web/store when no candidate is installed: a task guess never
+      prefers a site over an installed app; a ready site is the web fallback, and
+      an unconfirmed catalogue app offers its Play store page with an explicit
+      ask, never a silent install.
+- [x] No silent default when two apps tie: `RouteMatch.choices` returns both and
+      the hint tells the model to ask which one; no target is chosen.
 - [ ] Device test: taxi, reviews, food, maps.
 
 **Definition of done:** the same request routes to different apps when the
@@ -674,8 +685,9 @@ result or a clear store choice, with no install without a tap.
 - [x] Consent and a clear/delete path: the Apps screen shows "Remembered
       choices" with a per-row forget and Clear all; only runs the person asked
       for are recorded.
-- [x] Feedback into routing: the turn prompt lists the remembered choices and
-      tells the model to prefer those apps when they fit.
+- [x] Feedback into routing: the turn prompt lists the remembered choices, and
+      the router receives them as `RoutePreference`, so the preferred app breaks
+      a tie for its task family instead of the prompt merely suggesting it.
 - [x] No inference from clipboard or notifications: only the app field of a run
       record is used.
 - [ ] Device test: two task classes, two different preferred apps.
@@ -693,7 +705,7 @@ person can see and clear it.
 | Screen OCR | 12 | — |
 | Typed actions | 2 | contract, validation, result card, partners |
 | Cross-app orchestration | 4 | app-scoped plan, checkpoints, handoff, UI |
-| App routing | 4 | preference ranking, explanation, fallback |
+| App routing | 9 | device test |
 | Share/clipboard | 4 | target picker, files, audit, device test |
 | Scenarios and macros | 2 | scenario record, per-step results, per-app check |
 | State/resume | 1 | snapshot, return contract, expiry |

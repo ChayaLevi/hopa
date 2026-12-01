@@ -15,13 +15,13 @@ class AppRouterTaskTest {
             bundle = "com.ubercab",
             actions = listOf("book a taxi"),
         )
-        val bolt = RouteTarget(
-            name = "bolt",
-            display = "Bolt",
+        val metro = RouteTarget(
+            name = "metro",
+            display = "Metro",
             kind = "app",
-            bundle = "ee.mtakso.client",
+            bundle = "com.example.metro",
         )
-        val match = AppRouter.route("get me a taxi home", listOf(uber, bolt))
+        val match = AppRouter.route("get me a taxi home", listOf(uber, metro))
         assertEquals("Uber", match.target?.display)
         assertEquals("taxi", match.term)
     }

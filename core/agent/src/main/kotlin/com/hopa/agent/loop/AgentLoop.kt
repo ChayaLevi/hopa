@@ -296,7 +296,8 @@ class AgentLoop(
         const val MAX_FUNCTION_PAYLOAD = 800
     }
 
-    private fun emptyObservation(): Observation = Observation(        id = "obs-empty",
+    private fun emptyObservation(): Observation = Observation(
+        id = "obs-empty",
         timestamp = clock.nowMillis(),
         screenSize = ScreenSize(width = 0, height = 0),
         tree = ObservationNode(type = "root"),

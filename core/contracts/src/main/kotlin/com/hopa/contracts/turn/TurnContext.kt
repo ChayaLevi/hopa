@@ -2,6 +2,7 @@ package com.hopa.contracts.turn
 
 import com.hopa.contracts.model.ModelMessage
 import com.hopa.contracts.ports.InstalledApp
+import com.hopa.contracts.routing.RoutePreference
 
 data class TurnContext(
     val goal: String,
@@ -20,4 +21,7 @@ data class TurnContext(
 
     /** True when the client can actually see and act on this device right now. */
     val phoneAccess: Boolean? = null,
+
+    /** App choices the person made before; they only break a task tie. */
+    val routePreferences: List<RoutePreference> = emptyList(),
 )

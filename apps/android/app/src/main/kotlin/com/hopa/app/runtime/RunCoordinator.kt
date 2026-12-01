@@ -4,6 +4,7 @@ import com.hopa.app.di.AppContainer
 import com.hopa.capabilities.device.UnavailableDevicePort
 import com.hopa.contracts.model.ModelMessage
 import com.hopa.contracts.ports.DevicePort
+import com.hopa.contracts.routing.RoutePreference
 import com.hopa.agent.decision.model.ModelStepPolicy
 import com.hopa.observation.source.ScreenSourceDevice
 import com.hopa.stores.AppSettings
@@ -110,6 +111,9 @@ class RunCoordinator(
     ): TurnRequest {
         val facts = runCatching { container.memory.promptText() }.getOrDefault("")
         val choices = runCatching { container.usage.promptText() }.getOrDefault("")
+        val routePreferences = runCatching { container.usage.all() }
+            .getOrDefault(emptyList())
+            .map { RoutePreference(it.task, it.packageName, it.count, it.lastUsed) }
         // An explicit "call the app function" request must reach the model with
         // the typed catalogue; a graph that opens the app cannot return a value.
         val typed = com.hopa.catalog.routing.AppFunctionIntent.asks(goal)
@@ -130,6 +134,7 @@ class RunCoordinator(
             vision = settings.vision,
             appFunctions = appFunctions ?: typedFunctions(device),
             phoneAccess = phoneAccess ?: (device.sourceName != "fallback"),
+            routePreferences = routePreferences,
             checkpoints = checkpoints,
             replay = settings.replaySkills,
             instantCommands = !typed && settings.instantCommands,

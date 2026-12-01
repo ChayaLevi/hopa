@@ -208,6 +208,7 @@ class TurnRunner(
                     vision = request.vision,
                     appFunctions = request.appFunctions,
                     phoneAccess = request.phoneAccess,
+                    routePreferences = request.routePreferences,
                 ),
                 isCancelled = isCancelled,
                 beforeStep = beforeStep,

@@ -43,7 +43,7 @@ class ModelDecisionPolicy(
         val observation = input.observation
         val tables = knowledge()
         val targets = CatalogRoutes.targets(context.installedApps, context.platform, tables)
-        val route = AppRouter.route(context.goal, targets)
+        val route = AppRouter.route(context.goal, targets, context.routePreferences)
         val known = targets.filter { it.bundle.isNotBlank() }.map { it.bundle.lowercase() }.toSet()
         val installed = if (
             context.platform.equals("android", ignoreCase = true) ||
