@@ -48,6 +48,19 @@ class AppLinksTest {
     }
 
     @Test
+    fun google_maps_links_open_the_maps_app() {
+        assertEquals(
+            "com.google.android.apps.maps",
+            AppLinks.targetPackage("https://www.google.com/maps/dir/?api=1&destination=1600+Amphitheatre+Parkway"),
+        )
+        assertEquals(
+            "com.google.android.apps.maps",
+            AppLinks.targetPackage("https://maps.google.com/?q=coffee"),
+        )
+        assertEquals(null, AppLinks.targetPackage("https://www.google.com/search?q=maps"))
+    }
+
+    @Test
     fun unknown_links_use_the_system_chooser() {
         assertEquals(null, AppLinks.targetPackage("https://example.com/booking"))
         assertEquals(null, AppLinks.targetPackage("tel:+972501234567"))

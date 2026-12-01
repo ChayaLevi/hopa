@@ -61,10 +61,13 @@ object AppLinks {
         val scheme = trimmed.substringBefore(':', "").lowercase()
         PACKAGES[scheme]?.let { return it }
         if (scheme != "http" && scheme != "https") return null
-        val host = runCatching { java.net.URI(trimmed).host }.getOrNull()
-            ?.lowercase()
-            ?: return null
-        return PACKAGES[host] ?: PACKAGES[host.removePrefix("www.")]
+        val uri = runCatching { java.net.URI(trimmed) }.getOrNull() ?: return null
+        val host = uri.host?.lowercase()?.removePrefix("www.") ?: return null
+        // A Maps directions link is still a web URL, but it belongs to Maps.
+        if (host == "maps.google.com" || (host == "google.com" && uri.path?.startsWith("/maps") == true)) {
+            return "com.google.android.apps.maps"
+        }
+        return PACKAGES[host]
     }
 
     /**
