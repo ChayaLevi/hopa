@@ -660,7 +660,10 @@ named app, with an audit line and no clipboard read.
       versions; `v2` and the oldest lines still read (tests).
 - [x] Replay failure falls back to the model or stops honestly: a missing anchor
       or a changed version falls through the policy chain, no silent wrong taps.
-- [ ] Device test: a bank template and a marketplace price check.
+- [ ] Device test: a marketplace macro replay and a template run instead of the
+      bank. The bank is dropped: it needs a logged-in account and may ask for
+      2FA. The replacement is the eBay cart goal run twice: the first run stores
+      the recipe, the second must replay it (Skill · few steps · low tokens).
 
 See [evidence/8.7.md](evidence/8.7.md). The scenario record, the version guard,
 the list, migration and the fallback are covered by unit tests and the screen.
@@ -685,10 +688,11 @@ replay happens only when its preconditions hold.
       HOPA reopens the app and reads the screen and sends nothing.
 - [x] No secrets in the snapshot; redaction at write time: card numbers, OTPs,
       bearer tokens and long hex secrets become `[redacted]` before the file.
-- [ ] Device test: cart, half-filled form, selected flight. The half-filled
-      form (Contacts, "HOPA Test") and the cart (eBay shopping basket, Continue
-      reopened it) are proven; selected flight is blocked: WizzAir shows
-      "Update required" and will not open a search until it is updated.
+- [ ] Device test: cart, half-filled form, selected item. The half-filled form
+      (Contacts, "HOPA Test") and the cart (eBay shopping basket, Continue
+      reopened it) are proven. The selected item replaces the flight case, which
+      is blocked by WizzAir's "Update required": open an eBay listing and resume
+      it.
 
 See [evidence/8.8.md](evidence/8.8.md). The store, expiry, capture and
 redaction are unit-tested; the return contract and the UI are still open.
