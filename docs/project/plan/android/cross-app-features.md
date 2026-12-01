@@ -684,8 +684,12 @@ replay happens only when its preconditions hold.
 - [x] State snapshot store (cart, form, selected item) with expiry: a snapshot
       keeps a `state` field and `expiresAt` (24 h default), prunes expired rows
       and keeps the last ten; extracting cart/form state is the next step.
-- [ ] Deep link/callback or explicit intent to return to the screen.
-- [ ] Resume UI and a consent line.
+- [x] Deep link/callback or explicit intent to return to the screen: Continue
+      reopens the app with its launch intent, and Android restores that app's
+      task/screen; a per-app deep link is the next refinement.
+- [x] Resume UI and a consent line: Activity shows up to three fresh snapshots
+      ("Pick up where you left off") with the goal, app and time; the card says
+      HOPA reopens the app and reads the screen and sends nothing.
 - [x] No secrets in the snapshot; redaction at write time: card numbers, OTPs,
       bearer tokens and long hex secrets become `[redacted]` before the file.
 - [ ] Device test: cart, half-filled form, selected flight.
@@ -822,7 +826,7 @@ person can see and clear it.
 | App routing | 10 | reviews execution, food app |
 | Share/clipboard | 10 | — |
 | Scenarios and macros | 9 | device test, packaged macro |
-| State/resume | 4 | return contract, resume UI, device test |
+| State/resume | 6 | device test |
 | Notifications | 0 | permission, digest, actions, privacy |
 | Capability registry | 1 | schema, version check, shared reads |
 | Auth/consent | 0 | OAuth, scopes, revoke, audit |
