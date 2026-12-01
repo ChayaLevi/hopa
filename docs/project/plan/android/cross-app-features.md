@@ -752,7 +752,9 @@ are refused with a reason from the registry.
 - [ ] Audit line per action that used a grant.
 - [ ] Consent screen that says what the app will do.
 - [ ] Grant requested in the context of a real action, not only in Settings.
-- [ ] Threat model: token theft, confused deputy, replay.
+- [x] Threat model: token theft, confused deputy, replay. Written in
+      [evidence/8.11.md](evidence/8.11.md): scopes only, app+scope per action,
+      current time and current grant on every check.
 - [ ] Device test: link, act, revoke.
 
 **Definition of done:** HOPA can act for the person in one app with a scoped,
@@ -835,7 +837,7 @@ person can see and clear it.
 | State/resume | 6 | device test |
 | Notifications | 0 | permission, digest, actions, privacy |
 | Capability registry | 6 | adapters, wiring, fixtures, device test |
-| Auth/consent | 0 | OAuth, scopes, revoke, audit |
+| Auth/consent | 1 | OAuth, keystore, consent UI, audit wiring, device test |
 | Comparison | 1 | structured table, choose, device test |
 | Web/install fallback | 5 | — |
 | Usage memory | 6 | — |
