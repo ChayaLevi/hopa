@@ -110,7 +110,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     )
 
     /** The latest read-only comparisons the table shows. */
-    val comparisons = com.hopa.stores.ComparisonStore(
+    override val comparisons = com.hopa.stores.ComparisonStore(
         java.io.File(context.filesDir, "comparisons.json"),
     )
 

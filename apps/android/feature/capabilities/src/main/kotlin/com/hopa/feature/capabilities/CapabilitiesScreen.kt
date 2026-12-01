@@ -54,6 +54,7 @@ fun CapabilitiesScreen(
     onOpenAppCapabilities: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
     onOpenConnectedApps: () -> Unit = {},
+    onOpenComparison: () -> Unit = {},
     accountTitle: String = "Sign in",
     accountHint: String = "Connect this phone with your computer",
     onOpenAccount: () -> Unit = {},
@@ -175,6 +176,12 @@ fun CapabilitiesScreen(
                 title = "Connected apps",
                 subtitle = "Apps HOPA may act in; revoke any time",
                 onClick = onOpenConnectedApps,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Tile(
+                title = "Comparison",
+                subtitle = "The last read-only table of sources",
+                onClick = onOpenComparison,
                 modifier = Modifier.fillMaxWidth(),
             )
 

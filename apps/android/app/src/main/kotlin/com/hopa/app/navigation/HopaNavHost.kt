@@ -29,6 +29,7 @@ import com.hopa.ui.theme.HopaColor
 import com.hopa.feature.browser.BrowserRoute
 import com.hopa.feature.capabilities.AppCapabilitiesRoute
 import com.hopa.feature.capabilities.ConnectedAppsRoute
+import com.hopa.feature.capabilities.ComparisonRoute
 import com.hopa.feature.capabilities.NotificationsRoute
 import com.hopa.feature.execution.ComputerRoute
 import com.hopa.app.feature.execution.DecisionsRoute
@@ -124,6 +125,9 @@ fun HopaNavHost(container: AppContainer, initialGoal: String = "") {
                 },
                 onOpenConnectedApps = {
                     navController.navigate(HopaDestination.ConnectedApps)
+                },
+                onOpenComparison = {
+                    navController.navigate(HopaDestination.Comparison)
                 },
                 initialGoal = initialGoal,
                 banner = resolved.decision.banner,
@@ -276,6 +280,9 @@ fun HopaNavHost(container: AppContainer, initialGoal: String = "") {
         }
         composable<HopaDestination.ConnectedApps> {
             ConnectedAppsRoute(onBack = { navController.popBackStack() })
+        }
+        composable<HopaDestination.Comparison> {
+            ComparisonRoute(onBack = { navController.popBackStack() })
         }
         composable<HopaDestination.AppCard> { entry ->
             AppCardRoute(
