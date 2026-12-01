@@ -565,46 +565,32 @@ private fun CapabilityDetail(
                 runCatching { context.startActivity(intent) }
             }
 
-            SectionHeader(Icons.Outlined.Bolt, "App functions", app.functions.size)
-            if (app.functions.isEmpty()) {
-                Hint(
-                    if (pending) "Reading app functions\u2026"
-                    else reason.ifBlank { "No app functions declared. HOPA can still open the app." },
-                )
-            } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                SummaryPart("${app.functions.size}", "actions")
+                SummaryPart("${app.surface.permissions.size}", "permissions")
+            }
+
+            SectionHeader(Icons.Outlined.Bolt, "Actions HOPA can call", app.functions.size)
+            if (app.functions.isNotEmpty()) {
                 FunctionList(app.functions)
-            }
-
-            SectionHeader(
-                Icons.Outlined.CallSplit,
-                "Android actions",
-                app.handoffs.size,
-            )
-            if (app.handoffs.isEmpty()) {
-                Hint("No standard action is declared.")
             } else {
-                HandoffCard(app.handoffs, app.surface.mimeTypes)
+                MutedRowCard(if (pending) "Reading app functions\u2026" else "None declared")
             }
 
-            val links = app.links
-            SectionHeader(Icons.Outlined.Link, "Links that open this app", links.size)
-            if (links.isEmpty()) {
-                Hint("No link is known. HOPA opens the app normally.")
-            } else {
-                LinkList(links)
-            }
-
-            CallableDirectly(app.packageName)
+            WaysToOpen(app)
 
             SectionHeader(
                 Icons.Outlined.Lock,
-                "Permissions it asks for",
+                "Permissions",
                 app.surface.permissions.size,
             )
-            if (app.surface.permissions.isEmpty()) {
-                Hint("No permission that changes an action is declared.")
-            } else {
+            if (app.surface.permissions.isNotEmpty()) {
                 PermissionCard(app.surface.permissions)
+            } else {
+                MutedRowCard("None that change an action")
             }
 
             Row(
@@ -1033,50 +1019,73 @@ private fun LinkList(links: List<String>) {
 }
 
 @Composable
-private fun CallableDirectly(packageName: String) {
+private fun WaysToOpen(app: AppCapability) {
     val context = LocalContext.current
-    var rows by remember(packageName) { mutableStateOf<List<Pair<String, String>>?>(null) }
-    LaunchedEffect(packageName) {
-        rows = withContext(Dispatchers.IO) { CallableIntents.probe(context, packageName) }
+    var probed by remember(app.packageName) {
+        mutableStateOf<List<Pair<String, String>>?>(null)
     }
-    val found: List<Pair<String, String>> = rows.orEmpty()
-    SectionHeader(Icons.Outlined.CallSplit, "Callable directly", found.size)
-    when {
-        rows == null -> Hint("Checking which intents open this app\u2026")
-        found.isEmpty() -> Hint("No standard intent resolves to this app.")
-        else -> Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(HopaColor.Surface, RoundedCornerShape(18.dp))
-                .border(1.dp, HopaColor.Divider, RoundedCornerShape(18.dp))
-                .padding(vertical = 4.dp),
-        ) {
-            found.forEachIndexed { index, (label, activity) ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        label,
-                        fontSize = 12.sp,
-                        color = HopaColor.TextPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        activity,
-                        fontSize = 11.sp,
-                        color = HopaColor.TextHint,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (index != found.lastIndex) {
+    LaunchedEffect(app.packageName) {
+        probed = withContext(Dispatchers.IO) { CallableIntents.probe(context, app.packageName) }
+    }
+    val rows = buildList {
+        probed.orEmpty().forEach { add(it) }
+        app.links.forEach { link -> add("Link" to link) }
+    }
+    SectionHeader(Icons.Outlined.Link, "Ways to open this app", rows.size)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(HopaColor.Surface, RoundedCornerShape(18.dp))
+            .border(1.dp, HopaColor.Divider, RoundedCornerShape(18.dp))
+            .padding(vertical = 4.dp),
+    ) {
+        when {
+            probed == null -> OpenRow("Checking what opens this app\u2026", "")
+            rows.isEmpty() -> OpenRow("None", "")
+            else -> rows.forEachIndexed { index, (label, value) ->
+                OpenRow(label, value)
+                if (index != rows.lastIndex) {
                     HorizontalDivider(color = HopaColor.Divider)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun OpenRow(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            fontSize = 13.sp,
+            color = HopaColor.TextPrimary,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            value.ifBlank { "\u2014" },
+            fontSize = 11.sp,
+            color = HopaColor.TextHint,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun MutedRowCard(text: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(HopaColor.Surface, RoundedCornerShape(18.dp))
+            .border(1.dp, HopaColor.Divider, RoundedCornerShape(18.dp))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+    ) {
+        Text(text, fontSize = 12.sp, color = HopaColor.TextHint)
     }
 }
 
