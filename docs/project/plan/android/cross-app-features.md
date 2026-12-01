@@ -688,11 +688,11 @@ replay happens only when its preconditions hold.
       HOPA reopens the app and reads the screen and sends nothing.
 - [x] No secrets in the snapshot; redaction at write time: card numbers, OTPs,
       bearer tokens and long hex secrets become `[redacted]` before the file.
-- [ ] Device test: cart, half-filled form, selected item. The half-filled form
-      (Contacts, "HOPA Test") and the cart (eBay shopping basket, Continue
-      reopened it) are proven. The selected item replaces the flight case, which
-      is blocked by WizzAir's "Update required": open an eBay listing and resume
-      it.
+- [x] Device test: cart, half-filled form, selected item. All three are proven:
+      Contacts "HOPA Test" (Continue restored the editor), eBay shopping basket
+      (Continue reopened it) and an eBay item page (Continue restored the same
+      listing). The flight case is replaced by the selected item because WizzAir
+      blocks on "Update required".
 
 See [evidence/8.8.md](evidence/8.8.md). The store, expiry, capture and
 redaction are unit-tested; the return contract and the UI are still open.
@@ -829,7 +829,7 @@ person can see and clear it.
 | App routing | 10 | reviews execution, food app |
 | Share/clipboard | 10 | — |
 | Scenarios and macros | 9 | device test, packaged macro |
-| State/resume | 6 | device test |
+| State/resume | 7 | — |
 | Notifications | 0 | permission, digest, actions, privacy |
 | Capability registry | 6 | adapters, wiring, fixtures, device test |
 | Auth/consent | 1 | OAuth, keystore, consent UI, audit wiring, device test |
