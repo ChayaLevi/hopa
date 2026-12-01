@@ -113,6 +113,8 @@ class RunCoordinator(
     ): TurnRequest {
         val facts = runCatching { container.memory.promptText() }.getOrDefault("")
         val choices = runCatching { container.usage.promptText() }.getOrDefault("")
+        val clock = java.time.ZonedDateTime.now()
+            .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm z"))
         val routePreferences = runCatching { container.usage.all() }
             .getOrDefault(emptyList())
             .map { RoutePreference(it.task, it.packageName, it.count, it.lastUsed) }
@@ -120,7 +122,7 @@ class RunCoordinator(
         // the typed catalogue; a graph that opens the app cannot return a value.
         val typed = com.hopa.catalog.routing.AppFunctionIntent.asks(goal)
         val character = "Character: ${settings.tone} tone, ${settings.chattiness} length."
-        val memory = listOf(extraMemory, choices, facts, character)
+        val memory = listOf(extraMemory, "Current time: $clock", choices, facts, character)
             .filter { it.isNotBlank() }
             .joinToString("\n\n")
         return TurnRequest(
@@ -204,6 +206,16 @@ class RunCoordinator(
                                 },
                         )
                         append("\n")
+                        if (
+                            pkg == "com.samsung.android.calendar" &&
+                            goal.lowercase().let {
+                                it.contains("calendar") || it.contains("event") || it.contains("tomorrow")
+                            }
+                        ) {
+                            append("  createEvent params example: ")
+                            append(calendarEventExample())
+                            append("\n")
+                        }
                     }
                 if (com.hopa.catalog.routing.AppFunctionIntent.asks(goal)) {
                     append("\nThe goal explicitly asks for a typed call. Use app.function, ")
@@ -221,5 +233,18 @@ class RunCoordinator(
             return@withContext ""
         }
         runCatching { container.shell.appFunctions(foreground).second }.getOrDefault("")
+    }
+
+    /** One concrete schema the Calendar app does not publish through the platform. */
+    private fun calendarEventExample(): String {
+        val day = java.time.LocalDate.now().plusDays(1)
+        val zone = java.time.ZoneId.systemDefault().id
+        fun date(hour: Int) = "\"date\":{\"year\":${day.year}," +
+            "\"month\":${day.monthValue},\"day\":${day.dayOfMonth}}," +
+            "\"timeOfDay\":{\"hours\":$hour,\"minutes\":0,\"seconds\":0,\"nanos\":0}"
+        return "{\"createEventParams\":{\"title\":\"<place>\"," +
+            "\"description\":\"<address>\",\"location\":\"<address>\"," +
+            "\"startDate\":{\"timeZone\":\"$zone\",${date(10)}}," +
+            "\"endDate\":{\"timeZone\":\"$zone\",${date(11)}}}}"
     }
 }
