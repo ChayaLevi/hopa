@@ -931,7 +931,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     override val recipes by lazy { com.hopa.agent.recipe.RecipeStore(java.io.File(context.filesDir, "recipes.txt")) }
 
     /** Where a turn stopped, so the person can be offered that screen later. */
-    val snapshots by lazy {
+    override val snapshots by lazy {
         com.hopa.agent.snapshot.SnapshotStore(java.io.File(context.filesDir, "snapshots.json"))
     }
 

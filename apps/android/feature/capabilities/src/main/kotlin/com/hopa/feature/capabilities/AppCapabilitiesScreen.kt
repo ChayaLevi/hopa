@@ -57,8 +57,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -82,6 +84,8 @@ import com.hopa.ui.theme.HopaColor
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Every installed app and what it declares: app functions, Android actions, links,
@@ -590,6 +594,8 @@ private fun CapabilityDetail(
                 LinkList(links)
             }
 
+            CallableDirectly(app.packageName)
+
             SectionHeader(
                 Icons.Outlined.Lock,
                 "Permissions it asks for",
@@ -1020,6 +1026,54 @@ private fun LinkList(links: List<String>) {
             }
             if (index != links.lastIndex) {
                 HorizontalDivider(color = HopaColor.Divider)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CallableDirectly(packageName: String) {
+    val context = LocalContext.current
+    var rows by remember(packageName) { mutableStateOf<List<Pair<String, String>>?>(null) }
+    LaunchedEffect(packageName) {
+        rows = withContext(Dispatchers.IO) { CallableIntents.probe(context, packageName) }
+    }
+    val found: List<Pair<String, String>> = rows.orEmpty()
+    SectionHeader(Icons.Outlined.CallSplit, "Callable directly", found.size)
+    when {
+        rows == null -> Hint("Checking which intents open this app\u2026")
+        found.isEmpty() -> Hint("No standard intent resolves to this app.")
+        else -> Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(HopaColor.Surface, RoundedCornerShape(18.dp))
+                .border(1.dp, HopaColor.Divider, RoundedCornerShape(18.dp))
+                .padding(vertical = 4.dp),
+        ) {
+            found.forEachIndexed { index, (label, activity) ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        label,
+                        fontSize = 12.sp,
+                        color = HopaColor.TextPrimary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        activity,
+                        fontSize = 11.sp,
+                        color = HopaColor.TextHint,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (index != found.lastIndex) {
+                    HorizontalDivider(color = HopaColor.Divider)
+                }
             }
         }
     }
