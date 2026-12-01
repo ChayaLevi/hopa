@@ -52,6 +52,25 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // A known window/inset bug can leave the Compose root at zero height,
+        // which shows a blank screen until the app is force-stopped. Rebuild the
+        // Activity once instead; the cooldown stops a loop if that does not help.
+        window.decorView.post {
+            val windowHeight = window.decorView.height
+            val content = findViewById<android.view.ViewGroup>(android.R.id.content)
+            val child = content?.getChildAt(0)
+            if (windowHeight > 0 && (child == null || child.height < windowHeight / 2)) {
+                val now = System.currentTimeMillis()
+                if (now - lastEmptyWindowHeal > HEAL_COOLDOWN_MS) {
+                    lastEmptyWindowHeal = now
+                    recreate()
+                }
+            }
+        }
+    }
+
     override fun onStop() {
         com.hopa.app.service.AppVisibility.foreground = false
         (application as HopaApplication).container.backend.onBackground()
@@ -224,5 +243,9 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_BACKEND_URL = "hopa.backendUrl"
         const val EXTRA_BACKEND_PAIR = "hopa.backendPair"
         const val EXTRA_BACKEND_NAME = "hopa.backendName"
+
+        /** When the last blank-window rebuild happened, so a failure cannot loop. */
+        var lastEmptyWindowHeal = 0L
+        const val HEAL_COOLDOWN_MS = 10_000L
     }
 }
