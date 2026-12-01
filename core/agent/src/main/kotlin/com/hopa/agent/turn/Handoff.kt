@@ -21,10 +21,13 @@ data class Handoff(
 
     companion object {
         private val ADDRESS = Regex(
-            """\b\d{1,5}\s+[A-Za-z][A-Za-z0-9 .'\-]{2,40}?\s""" +
+            """(?i)(?:\b\d{1,5}\s+[A-Za-z][A-Za-z0-9 .'\-]{2,40}?\s""" +
                 """(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|""" +
-                """Way|Court|Ct|Parkway|Pkwy|Highway|Hwy|Plaza|Square)\b""",
-            RegexOption.IGNORE_CASE,
+                """Way|Court|Ct|Parkway|Pkwy|Highway|Hwy|Plaza|Square)\b""" +
+                """|\b[A-Za-z][A-Za-z0-9 .'\-]{2,40}?\s""" +
+                """(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|""" +
+                """Way|Court|Ct|Parkway|Pkwy|Highway|Hwy|Plaza|Square)\s+\d{1,5}\b)""" +
+                """(?:,\s*[A-Za-z][A-Za-z' .\-]{1,30})?""",
         )
         private val DATE = Regex(
             """\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}[./]\d{2,4}|""" +

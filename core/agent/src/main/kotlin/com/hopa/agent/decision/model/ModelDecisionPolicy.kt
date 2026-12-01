@@ -1,5 +1,7 @@
 package com.hopa.agent.decision.model
 
+import com.hopa.agent.action.AddEventToTyped
+import com.hopa.agent.action.MapsLink
 import com.hopa.agent.decision.Decision
 import com.hopa.agent.decision.DecisionInput
 import com.hopa.agent.decision.DecisionOutcome
@@ -106,7 +108,15 @@ class ModelDecisionPolicy(
             )
         }
 
-        val outcome = parser.parse(reply.text)
+        val outcome = parser.parse(reply.text) { action ->
+            val screenText = observation?.let(screenRenderer::render).orEmpty()
+            AddEventToTyped.rewrite(
+                MapsLink.rewrite(action, context.goal),
+                context.goal,
+                screenText,
+                context.installedApps.map { it.packageName.lowercase() }.toSet(),
+            )
+        }
         outcome.error?.let {
             return DecisionOutcome(Decision.Failed(it), usage, raw = reply.text, policy = name)
         }

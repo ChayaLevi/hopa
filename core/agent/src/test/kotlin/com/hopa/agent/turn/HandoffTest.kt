@@ -18,6 +18,13 @@ class HandoffTest {
     }
 
     @Test
+    fun `a street number after the name is also an address`() {
+        val handoff = Handoff.of("Baracchino Caffe\nHaGa'on Eliyahu St 4, Ramat Gan")
+
+        assertEquals("HaGa'on Eliyahu St 4, Ramat Gan", handoff.address)
+    }
+
+    @Test
     fun `a confirmation code is kept, not the word around it`() {
         val handoff = Handoff.of("Booking confirmation #AB12CD34 for the room")
 

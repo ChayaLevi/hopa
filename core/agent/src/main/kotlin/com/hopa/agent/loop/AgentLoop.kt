@@ -1,6 +1,9 @@
 package com.hopa.agent.loop
 
 import com.hopa.agent.action.ActionExecutor
+import com.hopa.agent.action.AddEventToTyped
+import com.hopa.agent.action.CalendarPayload
+import com.hopa.agent.action.MapsLink
 import com.hopa.agent.classify.ActionKindRules
 import com.hopa.agent.decision.Decision
 import com.hopa.agent.decision.DecisionInput
@@ -153,7 +156,20 @@ class AgentLoop(
                 is Decision.Act -> Unit
             }
 
-            val action = outcome.decision.action
+            val screenText = observation?.let(screenRenderer::render).orEmpty()
+            val action = MapsLink.rewrite(
+                CalendarPayload.rewrite(
+                    AddEventToTyped.rewrite(
+                        outcome.decision.action,
+                        context.goal,
+                        screenText,
+                        context.installedApps.map { it.packageName.lowercase() }.toSet(),
+                    ),
+                    context.goal,
+                    screenText,
+                ),
+                context.goal,
+            )
             val then = outcome.decision.then
 
             // Every active layer votes here. The selected one applies only for

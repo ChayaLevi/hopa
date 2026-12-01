@@ -77,6 +77,7 @@ export const ALLOWED_KINDS: string[] = [
 export const TRUSTED_APP_KINDS: string[] = [
   "ui.stop",
   "system.sendMessage",
+  "app.function",
 ];
 export const MERCHANT_PREFIXES: string[] = [
   "merchant:",

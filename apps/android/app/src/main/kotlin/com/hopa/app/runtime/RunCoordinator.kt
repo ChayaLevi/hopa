@@ -142,8 +142,9 @@ class RunCoordinator(
             onProgress = onProgress,
             appPlan = appPlan,
             // A typed call may need one model decision plus the app's own
-            // round trip; the default turn budget is tight for that.
-            timeoutMillis = if (typed) 180_000 else 120_000,
+            // round trip, and a chained goal changes apps mid-turn, so both get
+            // more than the single-app budget.
+            timeoutMillis = if (typed || chained(goal)) 180_000 else 120_000,
             checkpoints = checkpoints,
             replay = settings.replaySkills,
             instantCommands = !typed && settings.instantCommands,
@@ -233,6 +234,13 @@ class RunCoordinator(
             return@withContext ""
         }
         runCatching { container.shell.appFunctions(foreground).second }.getOrDefault("")
+    }
+
+    /** A goal that names a second step after the first app needs more time. */
+    private fun chained(goal: String): Boolean {
+        val lower = goal.lowercase()
+        return lower.contains(" then ") || lower.contains(" and then ") ||
+            lower.contains("after that")
     }
 
     /** One concrete schema the Calendar app does not publish through the platform. */

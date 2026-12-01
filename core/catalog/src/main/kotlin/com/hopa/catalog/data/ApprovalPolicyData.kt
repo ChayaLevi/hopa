@@ -79,6 +79,7 @@ object ApprovalPolicyData {
     val TRUSTED_APP_KINDS: List<String> = listOf(
         "ui.stop",
         "system.sendMessage",
+        "app.function",
     )
     val MERCHANT_PREFIXES: List<String> = listOf(
         "merchant:",

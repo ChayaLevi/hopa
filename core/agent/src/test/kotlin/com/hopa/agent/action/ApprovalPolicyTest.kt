@@ -59,10 +59,10 @@ class ApprovalPolicyTest {
     }
 
     @Test
-    fun trust_covers_closing_but_typed_calls_and_payments_ask() {
+    fun trust_covers_typed_calls_but_payments_still_ask() {
         val policy = ApprovalPolicy().withTrustedApps(listOf("com.example.maps"))
-        // A typed call can spend money; it is never covered by package trust.
-        assertTrue(
+        // The app card says "typed calls" are covered by this switch.
+        assertFalse(
             policy.requiresApproval(
                 Action(kind = "app.function", app = "com.example.maps"),
             ),
