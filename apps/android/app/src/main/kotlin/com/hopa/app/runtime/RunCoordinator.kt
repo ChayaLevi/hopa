@@ -191,9 +191,15 @@ class RunCoordinator(
                 "HopaSnapshot",
                 "app=$app screenChars=${screen?.length ?: 0} records=${outcome.records.size}",
             )
-            if (app.isNotBlank() && !screen.isNullOrBlank()) {
+            val foreground = runCatching { request.device.foreground() }.getOrDefault("")
+            android.util.Log.i("HopaSnapshot", "foreground=$foreground")
+            val onScreen = app.isNotBlank() &&
+                (foreground.isBlank() || foreground.equals(app, ignoreCase = true))
+            if (onScreen && !screen.isNullOrBlank()) {
                 container.snapshots.save(goal = request.goal, app = app, screen = screen)
                 android.util.Log.i("HopaSnapshot", "saved ${container.snapshots.fresh().size} total")
+            } else if (!onScreen) {
+                android.util.Log.i("HopaSnapshot", "skipped: the app is not on screen")
             }
         }.onFailure {
             android.util.Log.i("HopaSnapshot", "save failed: ${it.message}")

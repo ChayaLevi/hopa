@@ -693,8 +693,9 @@ replay happens only when its preconditions hold.
 - [x] No secrets in the snapshot; redaction at write time: card numbers, OTPs,
       bearer tokens and long hex secrets become `[redacted]` before the file.
 - [ ] Device test: cart, half-filled form, selected flight. The half-filled
-      form is proven: Contacts, "HOPA Test", Continue restored the editor with
-      that state and nothing was saved; cart and selected flight are not run.
+      form (Contacts, "HOPA Test") and the cart (eBay shopping basket, Continue
+      reopened it) are proven; selected flight is blocked: WizzAir shows
+      "Update required" and will not open a search until it is updated.
 
 See [evidence/8.8.md](evidence/8.8.md). The store, expiry, capture and
 redaction are unit-tested; the return contract and the UI are still open.
