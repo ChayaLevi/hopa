@@ -216,6 +216,11 @@ class ActionExecutor(
                 val function = action.ref.orEmpty()
                 require(app.isNotBlank()) { "app.function needs an app" }
                 require(function.isNotBlank()) { "app.function needs a function" }
+                // A revoked or expired grant fails closed on the next step; an
+                // app that never had a grant keeps today's behaviour.
+                if (com.hopa.catalog.registry.Grants.refused(app)) {
+                    throw IllegalStateException(com.hopa.catalog.registry.Grants.reason(app))
+                }
                 val parameters = action.text.orEmpty().ifBlank { "{}" }
                 val parsed = runCatching {
                     kotlinx.serialization.json.Json.parseToJsonElement(parameters)

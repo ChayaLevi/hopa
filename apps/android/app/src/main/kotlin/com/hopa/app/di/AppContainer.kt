@@ -96,6 +96,13 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     EasyDependencies, PowerDependencies, LaunchpadDependencies, CapabilitiesDependencies,
     ExecutionDependencies, LocalModelHost {
     override val context: Context = context.applicationContext
+
+    init {
+        // One persisted grant store for this process; the action path reads it
+        // per call so a revoke takes effect on the next step.
+        com.hopa.catalog.registry.Grants.store =
+            com.hopa.catalog.registry.GrantStore(java.io.File(context.filesDir, "grants.json"))
+    }
     override val localModels: com.hopa.engine.llama.LocalModelStore =
         com.hopa.engine.llama.AndroidLocalModelStore(context)
 
