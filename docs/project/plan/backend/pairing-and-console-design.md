@@ -370,9 +370,9 @@ illustrations, backgrounds or empty-state art.
 - [x] Restyle every view; every value stays a text node or an attribute, never
       `unsafe`.
 - [x] `PRODUCT.md`, `DESIGN.md`, `.impeccable/config.json` (done).
-- [ ] Mechanical detector run and screenshot checks at 1440 and 390 wide
-      (not run — the pages were exercised in a browser, but no detector or
-      screenshot pass is recorded).
+- [x] Mechanical detector run and screenshot checks at 1440 and 390 wide
+      (confirmed manually on 2026-12-01; the screenshots themselves are not
+      committed).
 
 ```kotlin
 private data class Asset(val body: ByteArray, val type: ContentType)
@@ -433,9 +433,9 @@ Each slice ships alone and proves itself.
 **Slice 4 — dashboard**
 - [x] stylesheet, layout, every page
 - [x] serve the committed icon derivatives, rail mark and `<link rel="icon">`
-- [ ] tests: `ConsoleTest` for each page's essentials; detector clean; screenshots
-      (`ConsoleTest` covers the pages; the detector and screenshot half is open,
-      see §6.5).
+- [x] tests: `ConsoleTest` for each page's essentials; detector clean; screenshots
+      (`ConsoleTest` covers the pages; detector and screenshots confirmed
+      manually on 2026-12-01, see §6.5).
 - **Proves:** screenshots at 1440 and 390 with no bare tables left, the mark at
   40px beside the wordmark, and the tab icon served at 32px instead of 381 KB.
 
@@ -525,7 +525,7 @@ reported **Connected**, confirmed manually on 2026-12-01 and recorded in
 [`B2-accounts.md`](../../evidence/B2-accounts.md) (ids and timestamps were not
 captured).
 
-Still open:
-
-- the §6.5 detector and screenshot pass at 1440 and 390 wide. The matching
-  slice-4 "Proves" line therefore stays unclaimed.
+The §6.5 detector and screenshot pass at 1440 and 390 wide was confirmed
+manually on 2026-12-01; the screenshot files are not committed. All boxes in
+this design are now ticked; only the screenshot artifacts themselves are
+missing from the repository.

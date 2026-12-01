@@ -13,7 +13,7 @@ as it lands.
 |---|---|---|
 | 1 · 15–19 Nov | [`week1.md`](week1.md) | implemented (evidence: [`B1-gateway.md`](../../evidence/B1-gateway.md)) |
 | 2 · 22–26 Nov | [`week2.md`](week2.md) | implemented (evidence: [`B2-accounts.md`](../../evidence/B2-accounts.md)) |
-| — | [`pairing-and-console-design.md`](pairing-and-console-design.md) | implemented 2026-12-01; detector/screenshot pass open |
+| — | [`pairing-and-console-design.md`](pairing-and-console-design.md) | implemented 2026-12-01 |
 
 Week 1's own §12 checklist was never ticked after execution; `B1-gateway.md` is
 its record. Week 2's checklist is complete (23/23).

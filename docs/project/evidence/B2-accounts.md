@@ -408,7 +408,9 @@ Manual check of slice 1 of
 a real phone scanned the QR rendered by the Windows app's Settings → Phone link
 (the engine-owned admission), and the app reached **Connected**. Confirmed
 interactively by the user on 2026-12-01. Device ids and timestamps were not
-captured at the time, so this row carries the confirmation but no id trail.
+captured at the time, so this row carries the confirmation but no id trail. The
+design's §6.5 detector and screenshot pass at 1440/390 was confirmed in the same
+session; the screenshot files are not committed.
 
 ## Pre-demo
 
