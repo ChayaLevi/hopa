@@ -169,6 +169,11 @@ class TurnRunner(
         return TurnOutcome(
             source = TurnSource.PLAN,
             pendingPlan = steps,
+            appPlan = com.hopa.agent.plan.AppPlan.of(
+                goal = request.goal,
+                lines = steps,
+                installed = request.installedApps,
+            ),
             error = if (steps.isEmpty()) HopaError(ErrorCodes.MODEL, "No plan came back") else null,
             surfaceName = request.surfaceName,
             millis = clock.nowMillis() - started,

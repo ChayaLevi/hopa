@@ -537,7 +537,11 @@ one returns a denial, and both are visible in the chat and the receipt.
       [evidence/8.4.md](evidence/8.4.md).
 - [x] Recipes/graphs can hold one app's steps.
 - [x] A text plan source exists (`ModelPlanSource`), but it is not app-scoped.
-- [ ] App-scoped plan object with a state field.
+- [x] App-scoped plan object with a state field: `AppPlan` holds `AppPlanStep`
+      (goal, app) and a `PlanState` (`PROPOSED`, `APPROVED`, `RUNNING`, `DONE`,
+      `FAILED`). The plan gate returns it in `TurnOutcome.appPlan`; a step gets an
+      installed package when its line names the app's label. Execution is still
+      model-driven, so the state is not yet a loop checkpoint.
 - [ ] Checkpoint/verification after each app switch.
 - [ ] Handoff of data between apps (place, date, confirmation id).
 - [ ] Progress UI that names the current app and step.
@@ -768,7 +772,7 @@ person can see and clear it.
 | Deep links | 11 | — |
 | Screen OCR | 12 | — |
 | Typed actions | 9 | partner apps, deeper schemas |
-| Cross-app orchestration | 5 | app-scoped plan, checkpoints, handoff, UI |
+| Cross-app orchestration | 6 | checkpoints, handoff, progress UI |
 | App routing | 10 | reviews execution, food app |
 | Share/clipboard | 10 | — |
 | Scenarios and macros | 2 | scenario record, per-step results, per-app check |
