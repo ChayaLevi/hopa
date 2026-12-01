@@ -649,14 +649,27 @@ named app, with an audit line and no clipboard read.
 - [x] Recipes (`RecipeStore`) and known-app graphs.
 - [x] App id, graph revision and edge guards exist in `NavGraph`/`EdgeGuard`.
 - [x] A plan source exists (`ModelPlanSource`), but it is not scenario-scoped.
-- [ ] A scenario record: steps, reasons, per-step results and one summary.
-- [ ] Saved scenario reusable across runs; a one-off plan is not saved silently.
-- [ ] Installed app version check and a per-app macro package.
-- [ ] Support check before replay ("this app version changed").
-- [ ] Per-app macro list in Settings/Act.
-- [ ] Versioning and migration of a macro.
-- [ ] Replay failure falls back to the model or stops honestly.
+- [x] A scenario record: steps, reasons, per-step results and one summary.
+      `Recipe` keeps the goal, every action, the answer as `summary`, one result
+      per step and the app versions; the Saved repetitions card lists them.
+- [x] Saved scenario reusable across runs; a one-off plan is not saved silently.
+      A recipe is stored only for a clean, verified turn (never for a proposed
+      plan) and the same goal replays it.
+- [ ] Installed app version check and a per-app macro package. The version check
+      is in (`Recipe.supports`); a packaged per-app macro bundle is still open.
+- [x] Support check before replay ("this app version changed"): a saved version
+      that no longer matches sends the goal back to the model, and the card says
+      so in red.
+- [x] Per-app macro list in Settings/Act: Settings -> Saved repetitions shows
+      the app, its saved version, each step with its result and the summary.
+- [x] Versioning and migration of a macro: `v3` lines add summary/results/
+      versions; `v2` and the oldest lines still read (tests).
+- [x] Replay failure falls back to the model or stops honestly: a missing anchor
+      or a changed version falls through the policy chain, no silent wrong taps.
 - [ ] Device test: a bank template and a marketplace price check.
+
+See [evidence/8.7.md](evidence/8.7.md). The scenario record, the version guard,
+the list, migration and the fallback are covered by unit tests and the screen.
 
 **Definition of done:** a scenario lists its steps with a reason and a result
 for each, a saved macro is scoped to an app and refuses on a mismatch, and a
@@ -801,7 +814,7 @@ person can see and clear it.
 | Cross-app orchestration | 11 | — |
 | App routing | 10 | reviews execution, food app |
 | Share/clipboard | 10 | — |
-| Scenarios and macros | 2 | scenario record, per-step results, per-app check |
+| Scenarios and macros | 9 | device test, packaged macro |
 | State/resume | 1 | snapshot, return contract, expiry |
 | Notifications | 0 | permission, digest, actions, privacy |
 | Capability registry | 1 | schema, version check, shared reads |
