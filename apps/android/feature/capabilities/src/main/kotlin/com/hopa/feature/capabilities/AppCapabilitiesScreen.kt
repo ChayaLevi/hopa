@@ -544,6 +544,10 @@ private fun CapabilityDetail(
 ) {
     val context = LocalContext.current
     var technical by rememberSaveable { mutableStateOf(false) }
+    var probed by remember(app.packageName) { mutableStateOf<List<ProbedIntent>?>(null) }
+    LaunchedEffect(app.packageName) {
+        probed = withContext(Dispatchers.IO) { CallableIntents.probe(context, app.packageName) }
+    }
 
     Scaffold(
         containerColor = HopaColor.Bg,
@@ -565,11 +569,17 @@ private fun CapabilityDetail(
                 runCatching { context.startActivity(intent) }
             }
 
+            val covered = probed.orEmpty().map { it.action }.toSet()
+            val extraDeclared = app.handoffs.count { it.action !in covered }
+            val ways = probed?.let { it.size + app.links.size + extraDeclared }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                SummaryPart("${app.functions.size}", "actions")
+                if (app.functions.isNotEmpty()) {
+                    SummaryPart("${app.functions.size}", "actions")
+                }
+                SummaryPart(ways?.toString() ?: "\u2026", "ways to open")
                 SummaryPart("${app.surface.permissions.size}", "permissions")
             }
 
@@ -580,7 +590,7 @@ private fun CapabilityDetail(
                 MutedRowCard(if (pending) "Reading app functions\u2026" else "None declared")
             }
 
-            WaysToOpen(app)
+            WaysToOpen(app, probed)
 
             SectionHeader(
                 Icons.Outlined.Lock,
@@ -1019,25 +1029,15 @@ private fun LinkList(links: List<String>) {
 }
 
 @Composable
-private fun WaysToOpen(app: AppCapability) {
-    val context = LocalContext.current
-    var probed by remember(app.packageName) {
-        mutableStateOf<List<ProbedIntent>?>(null)
-    }
-    LaunchedEffect(app.packageName) {
-        probed = withContext(Dispatchers.IO) { CallableIntents.probe(context, app.packageName) }
-    }
+private fun WaysToOpen(app: AppCapability, probed: List<ProbedIntent>?) {
     val probedRows = probed.orEmpty()
     val covered = probedRows.map { it.action }.toSet()
     val rows = buildList {
-        probedRows.forEach { add(it.label to it.activity) }
+        probedRows.forEach { add(Triple(it.label, it.activity, it.action)) }
         app.handoffs.filterNot { it.action in covered }.forEach { declared ->
-            add(declared.label to "not checked")
+            add(Triple(declared.label, "not checked", declared.action))
         }
-        app.links.forEach { link -> add("Link" to link) }
-        if (app.surface.mimeTypes.isNotEmpty()) {
-            add("Share types" to app.surface.mimeTypes.joinToString("\u00B7"))
-        }
+        app.links.forEach { link -> add(Triple("Link", link, "android.intent.action.VIEW")) }
     }
     SectionHeader(Icons.Outlined.Link, "Ways to open this app", rows.size)
     Column(
@@ -1050,8 +1050,15 @@ private fun WaysToOpen(app: AppCapability) {
         when {
             probed == null -> OpenRow("Checking what opens this app\u2026", "")
             rows.isEmpty() -> OpenRow("None", "")
-            else -> rows.forEachIndexed { index, (label, value) ->
-                OpenRow(label, value)
+            else -> rows.forEachIndexed { index, (label, value, action) ->
+                val accepts = if (
+                    label == "Share several files" && app.surface.mimeTypes.isNotEmpty()
+                ) {
+                    "Accepts: " + app.surface.mimeTypes.joinToString(" \u00B7 ")
+                } else {
+                    ""
+                }
+                OpenRow(label, value, action, accepts)
                 if (index != rows.lastIndex) {
                     HorizontalDivider(color = HopaColor.Divider)
                 }
@@ -1070,7 +1077,7 @@ private fun WaysToOpen(app: AppCapability) {
 }
 
 @Composable
-private fun OpenRow(label: String, value: String) {
+private fun OpenRow(label: String, value: String, action: String = "", note: String = "") {
     val wide = value.length > 28
     Column(
         modifier = Modifier
@@ -1095,9 +1102,25 @@ private fun OpenRow(label: String, value: String) {
                 )
             }
         }
+        if (action.isNotBlank()) {
+            Text(
+                action.substringAfterLast('.'),
+                fontSize = 10.sp,
+                color = HopaColor.TextHint,
+            )
+        }
         if (wide) {
             Text(
                 value,
+                fontSize = 11.sp,
+                color = HopaColor.TextHint,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (note.isNotBlank()) {
+            Text(
+                note,
                 fontSize = 11.sp,
                 color = HopaColor.TextHint,
                 maxLines = 2,
