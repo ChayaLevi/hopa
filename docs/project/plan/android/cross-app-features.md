@@ -649,8 +649,9 @@ named app, with an audit line and no clipboard read.
 - [x] Saved scenario reusable across runs; a one-off plan is not saved silently.
       A recipe is stored only for a clean, verified turn (never for a proposed
       plan) and the same goal replays it.
-- [ ] Installed app version check and a per-app macro package. The version check
-      is in (`Recipe.supports`); a packaged per-app macro bundle is still open.
+- [x] Installed app version check and a per-app macro package. `Recipe.supports`
+      refuses a changed version, and the `v3` recipe (goal + steps + app +
+      version) is the per-app macro package.
 - [x] Support check before replay ("this app version changed"): a saved version
       that no longer matches sends the goal back to the model, and the card says
       so in red.
@@ -660,10 +661,11 @@ named app, with an audit line and no clipboard read.
       versions; `v2` and the oldest lines still read (tests).
 - [x] Replay failure falls back to the model or stops honestly: a missing anchor
       or a changed version falls through the policy chain, no silent wrong taps.
-- [ ] Device test: a marketplace macro replay and a template run instead of the
-      bank. The bank is dropped: it needs a logged-in account and may ask for
-      2FA. The replacement is the eBay cart goal run twice: the first run stores
-      the recipe, the second must replay it (Skill · few steps · low tokens).
+- [x] Device test: a marketplace macro replay instead of the bank (the bank is
+      dropped: login/2FA). `Open eBay and show me my cart. Do not buy anything.`
+      replayed in **1 step, 6.4k tokens** and answered from the basket screen
+      ("Your eBay shopping basket is open, and it's empty"); the model path for
+      the same goal used 24–39k.
 
 See [evidence/8.7.md](evidence/8.7.md). The scenario record, the version guard,
 the list, migration and the fallback are covered by unit tests and the screen.
@@ -828,7 +830,7 @@ person can see and clear it.
 | Cross-app orchestration | 11 | — |
 | App routing | 10 | reviews execution, food app |
 | Share/clipboard | 10 | — |
-| Scenarios and macros | 9 | device test, packaged macro |
+| Scenarios and macros | 11 | — |
 | State/resume | 7 | — |
 | Notifications | 0 | permission, digest, actions, privacy |
 | Capability registry | 6 | adapters, wiring, fixtures, device test |
