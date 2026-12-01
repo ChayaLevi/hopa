@@ -1063,6 +1063,9 @@ private fun WaysToOpen(
             add(Triple(declared.label, "not checked", declared.action))
         }
         app.links.forEach { link -> add(Triple("Link", link, "android.intent.action.VIEW")) }
+        if (app.surface.defaults.isNotEmpty()) {
+            add(Triple("Default app", app.surface.defaults.joinToString(", "), "default"))
+        }
     }
     SectionHeader(Icons.Outlined.Link, "Ways to open this app", rows.size)
     Column(
@@ -1085,12 +1088,22 @@ private fun WaysToOpen(
                         modifier = Modifier.padding(start = 14.dp, top = 8.dp, bottom = 2.dp),
                     )
                     items.forEach { (label, value, action) ->
-                        val accepts = if (label == "Share files") {
-                            app.surface.mimeTypes
-                        } else {
-                            emptyList()
+                        OpenRow(label, value, action)
+                    }
+                    if (family == 2 && app.surface.mimeTypes.isNotEmpty()) {
+                        Text(
+                            "Accepts",
+                            fontSize = 10.sp,
+                            color = HopaColor.TextHint,
+                            modifier = Modifier.padding(start = 14.dp, top = 6.dp, bottom = 2.dp),
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.padding(start = 14.dp, bottom = 4.dp),
+                        ) {
+                            app.surface.mimeTypes.forEach { type -> TypeChip(type) }
                         }
-                        OpenRow(label, value, action, accepts)
                     }
                     if (groupIndex != grouped.size - 1) {
                         HorizontalDivider(color = HopaColor.Divider)
@@ -1221,6 +1234,8 @@ private fun familyOf(action: String): Int = when (action) {
 
     "https" -> 8
 
+    "default" -> 9
+
     else -> 7
 }
 
@@ -1233,6 +1248,7 @@ private fun familyName(family: Int): String = when (family) {
     5 -> "Media and files"
     6 -> "Clock and timers"
     8 -> "Web links"
+    9 -> "Default role"
     else -> "Other"
 }
 
