@@ -16,6 +16,8 @@ data class ChatUiState(
     val onDevice: Boolean = false,
     /** What runs this turn while it is still going, e.g. "Graph · Settings". */
     val liveLabel: String = "",
+    /** The latest app/step line, e.g. "Maps · step 2". */
+    val liveStep: String = "",
     /** Provider and model for the receipt, so 'it answered worse' is explainable. */
     val receiptModel: String = "",
     val error: String? = null,

@@ -214,8 +214,10 @@ class TurnRunner(
                     appFunctions = request.appFunctions,
                     phoneAccess = request.phoneAccess,
                     routePreferences = request.routePreferences,
+                    stopOnAppFailure = (request.appPlan?.steps?.count { it.app.isNotBlank() } ?: 0) > 1,
                 ),
                 isCancelled = isCancelled,
+                onProgress = request.onProgress,
                 beforeStep = beforeStep,
             )
         }

@@ -65,6 +65,8 @@ interface ChatDependencies {
         runId: String,
         traceId: String,
         history: List<com.hopa.contracts.model.ModelMessage> = emptyList(),
+        onProgress: ((String) -> Unit)? = null,
+        appPlan: com.hopa.agent.plan.AppPlan? = null,
     ): TurnRequest
 
     suspend fun runTurn(

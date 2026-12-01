@@ -7,6 +7,7 @@ import com.hopa.agent.decision.DecisionInput
 import com.hopa.agent.decision.DecisionPolicy
 import com.hopa.agent.decision.DecisionRuntime
 import com.hopa.agent.prompt.ScreenRenderer
+import com.hopa.agent.turn.Handoff
 import com.hopa.catalog.routing.CatalogRoutes
 import com.hopa.catalog.store.CatalogSnapshot
 import com.hopa.contracts.error.ErrorCodes
@@ -56,6 +57,8 @@ class AgentLoop(
         runId: String,
         traceId: String,
         context: TurnContext,
+        /** One line after each action, e.g. "Maps · step 2", for the live UI. */
+        onProgress: ((String) -> Unit)? = null,
         /** Called before each step; Stop/Refresh handles a takeover. */
         beforeStep: suspend () -> StepGate = { StepGate.Proceed },
         isCancelled: () -> Boolean = { false },
@@ -230,6 +233,29 @@ class AgentLoop(
                 before = before,
             )
             records += result.record
+            val actionApp = action.app
+            if (actionApp != null) {
+                val label = names[actionApp.lowercase()] ?: actionApp
+                onProgress?.invoke("$label \u00B7 step ${records.size}")
+            }
+            if (!result.record.executed && context.stopOnAppFailure) {
+                val app = actionApp?.let { names[it.lowercase()] ?: it } ?: "the app"
+                return finish(
+                    answer = "Stopped at $app: " +
+                        result.text.ifBlank { result.record.error ?: "the step failed" },
+                    error = HopaError(ErrorCodes.DEVICE, result.record.error ?: "step failed"),
+                )
+            }
+            if (action.kind == "ui.launch") {
+                val handoff = Handoff.of(screenRenderer.render(before))
+                if (!handoff.empty) {
+                    notes += ModelMessage(
+                        "user",
+                        "HANDOFF from the previous app: ${handoff.line}. " +
+                            "Use these facts; do not invent different ones.",
+                    )
+                }
+            }
             if (action.kind == "app.function") {
                 functionResults += com.hopa.contracts.turn.AppFunctionResult(
                     app = action.app.orEmpty(),

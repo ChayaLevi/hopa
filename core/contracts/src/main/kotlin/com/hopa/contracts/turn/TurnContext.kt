@@ -22,6 +22,9 @@ data class TurnContext(
     /** True when the client can actually see and act on this device right now. */
     val phoneAccess: Boolean? = null,
 
+    /** An approved multi-app plan: stop the turn at the first failed app step. */
+    val stopOnAppFailure: Boolean = false,
+
     /** App choices the person made before; they only break a task tie. */
     val routePreferences: List<RoutePreference> = emptyList(),
 )

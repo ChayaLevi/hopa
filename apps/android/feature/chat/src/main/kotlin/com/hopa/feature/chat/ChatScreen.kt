@@ -442,7 +442,9 @@ fun ChatScreen(
                     if (state.busy) {
                         item(key = "thinking") {
                             ThinkingIndicator(
-                                label = state.liveLabel.ifBlank { modelLabel },
+                                label = state.liveStep.ifBlank {
+                                    state.liveLabel.ifBlank { modelLabel }
+                                },
                                 stalled = state.onDevice && state.liveText.isBlank(),
                             )
                             if (state.liveText.isNotBlank()) {

@@ -31,6 +31,10 @@ data class TurnRequest(
     val appFunctions: String = "",
     /** True when the client can see and act on this device right now. */
     val phoneAccess: Boolean? = null,
+    /** One line after each app action, for the live label; null in a headless run. */
+    val onProgress: ((String) -> Unit)? = null,
+    /** The approved app-scoped plan, when the person approved one. */
+    val appPlan: com.hopa.agent.plan.AppPlan? = null,
     /** App choices the person made before; they only break a task tie. */
     val routePreferences: List<RoutePreference> = emptyList(),
     /** Whether this client has a browser surface for `web.*` actions. */

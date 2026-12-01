@@ -108,6 +108,8 @@ class RunCoordinator(
         extraMemory: String = "",
         appFunctions: String? = null,
         phoneAccess: Boolean? = null,
+        onProgress: ((String) -> Unit)? = null,
+        appPlan: com.hopa.agent.plan.AppPlan? = null,
     ): TurnRequest {
         val facts = runCatching { container.memory.promptText() }.getOrDefault("")
         val choices = runCatching { container.usage.promptText() }.getOrDefault("")
@@ -135,6 +137,8 @@ class RunCoordinator(
             appFunctions = appFunctions ?: typedFunctions(device, goal),
             phoneAccess = phoneAccess ?: (device.sourceName != "fallback"),
             routePreferences = routePreferences,
+            onProgress = onProgress,
+            appPlan = appPlan,
             // A typed call may need one model decision plus the app's own
             // round trip; the default turn budget is tight for that.
             timeoutMillis = if (typed) 180_000 else 120_000,

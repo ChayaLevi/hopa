@@ -749,8 +749,19 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         runId: String,
         traceId: String,
         history: List<com.hopa.contracts.model.ModelMessage>,
+        onProgress: ((String) -> Unit)?,
+        appPlan: com.hopa.agent.plan.AppPlan?,
     ): com.hopa.agent.turn.TurnRequest =
-        runs.request(goal, device, settings, runId, traceId, history)
+        runs.request(
+            goal = goal,
+            device = device,
+            settings = settings,
+            runId = runId,
+            traceId = traceId,
+            history = history,
+            onProgress = onProgress,
+            appPlan = appPlan,
+        )
 
     override suspend fun runTurn(
         request: com.hopa.agent.turn.TurnRequest,

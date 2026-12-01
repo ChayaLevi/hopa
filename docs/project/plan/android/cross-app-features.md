@@ -547,14 +547,25 @@ one returns a denial, and both are visible in the chat and the receipt.
       switch. The Maps → Calendar turn shows 2 steps, 2 confirmed, and the app
       summary lists both packages. This is a screen-change checkpoint, not a
       semantic goal checkpoint.
-- [ ] Handoff of data between apps (place, date, confirmation id).
-- [ ] Progress UI that names the current app and step.
-- [ ] Failure rule: stop at the app that failed, do not replay earlier ones. The
-      prompt now says this; a plan-level stop/checkpoint is still missing.
+- [x] Handoff of data between apps (place, date, confirmation id): `Handoff`
+      reads a street address, a date and a confirmation code from the screen
+      before a `ui.launch` and adds one explicit
+      `HANDOFF from the previous app: ...` note to the prompt. Unit-tested; the
+      device coffee → Calendar handoff was blocked by an empty model plan.
+- [x] Progress UI that names the current app and step: the loop calls
+      `onProgress("Maps · step 2")` after each app action; it travels to
+      `ChatUiState.liveStep` and the thinking label. Onscreen mode hides HOPA
+      while the target app is in front, so the visual proof needs the hidden
+      screen; the code path is covered by compile and the live label test.
+- [x] Failure rule: stop at the app that failed, do not replay earlier ones.
+      The prompt states it, and an approved multi-app `AppPlan` sets
+      `stopOnAppFailure`: the first failed action ends the turn with
+      `Stopped at <app>: ...`; unit-tested in `AgentLoopTest`.
 - [ ] Two real cross-app scenarios (Maps → booking → calendar). A simple
       "open Maps then Calendar" turn proves the grouped receipt; a
       coffee → calendar handoff stopped with an empty model answer at 105k
-      tokens. See [evidence/8.4.md](evidence/8.4.md).
+      tokens, and the plan-first attempt for the same goal returned no plan.
+      See [evidence/8.4.md](evidence/8.4.md).
 
 **Definition of done:** a three-app task completes or stops honestly at the
 failing app, with one receipt that lists each app and its result.
@@ -776,7 +787,7 @@ person can see and clear it.
 | Deep links | 11 | — |
 | Screen OCR | 12 | — |
 | Typed actions | 9 | partner apps, deeper schemas |
-| Cross-app orchestration | 7 | handoff, progress UI, failure rule, scenarios |
+| Cross-app orchestration | 10 | two real scenarios |
 | App routing | 10 | reviews execution, food app |
 | Share/clipboard | 10 | — |
 | Scenarios and macros | 2 | scenario record, per-step results, per-app check |

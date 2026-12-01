@@ -275,6 +275,7 @@ class ChatViewModel @Inject constructor(
 
     private var planApprovedFor = ""
     private var pendingGoal = ""
+    private var pendingAppPlan: com.hopa.agent.plan.AppPlan? = null
 
     /** The person read the plan; run exactly that goal now. */
     fun approvePlan() {
@@ -286,7 +287,8 @@ class ChatViewModel @Inject constructor(
         planApprovedFor = goal
         _state.update { it.copy(pendingPlan = null) }
         // The message is already in the chat: the plan was read above it.
-        sendText(goal, appendUser = false)
+        sendText(goal, appendUser = false, plan = pendingAppPlan?.approve())
+        pendingAppPlan = null
     }
 
     /** The stop button: the loop checks the gate, the native decode checks its flag. */
@@ -296,6 +298,7 @@ class ChatViewModel @Inject constructor(
 
     fun cancelPlan() {
         pendingGoal = ""
+        pendingAppPlan = null
         _state.update { it.copy(pendingPlan = null) }
     }
 
@@ -348,6 +351,7 @@ class ChatViewModel @Inject constructor(
         text: String,
         attachment: Attachment? = null,
         appendUser: Boolean = true,
+        plan: com.hopa.agent.plan.AppPlan? = null,
     ) {
         val conversation = _state.value.current ?: return
         val body = text.ifBlank { attachment?.let(AttachmentRules::describe).orEmpty() }
@@ -360,6 +364,7 @@ class ChatViewModel @Inject constructor(
                 busy = true,
                 liveText = "",
                 liveLabel = liveLabelFor(body, settings.value),
+                liveStep = "",
                 error = null,
                 options = emptyList(),
                 sharedActions = emptyList(),
@@ -425,6 +430,7 @@ class ChatViewModel @Inject constructor(
                     }
                 } else {
                     pendingGoal = body
+                    pendingAppPlan = outcome.appPlan
                     _state.update { it.copy(busy = false, pendingPlan = outcome.pendingPlan) }
                 }
                 return@launch
@@ -439,6 +445,8 @@ class ChatViewModel @Inject constructor(
                 history = history,
                 runId = "run-$now",
                 traceId = UUID.randomUUID().toString(),
+                onProgress = { line -> _state.update { it.copy(liveStep = line) } },
+                appPlan = plan,
             )
             val outcome = try {
                 container.runTurn(request) { container.runGate.isCancelled() }
@@ -673,6 +681,7 @@ class ChatViewModel @Inject constructor(
                 current = all.firstOrNull { item -> item.id == conversationId },
                 conversations = all,
                 busy = false,
+                liveStep = "",
                 error = result.error?.message,
                 options = result.options,
             )
