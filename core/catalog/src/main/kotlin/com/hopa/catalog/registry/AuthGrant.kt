@@ -1,10 +1,13 @@
 package com.hopa.catalog.registry
 
+import kotlinx.serialization.Serializable
+
 /**
  * One app the person let HOPA act for. A grant carries scopes, not secrets: the
  * token stays in the platform keystore, while this record is what the consent
  * screen shows and what the call path checks before an action.
  */
+@Serializable
 data class AuthGrant(
     val app: String,
     val scopes: List<String>,
