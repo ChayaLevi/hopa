@@ -282,6 +282,16 @@ class ActionExecutor(
                 port.setAlarm(clockTime[0], clockTime[1], "")
             }
 
+            "system.addEvent" -> {
+                val port = system ?: throw UnsupportedOperationException("no system port")
+                val event = EventText.parse(action.text.orEmpty())
+                    ?: throw IllegalArgumentException(
+                        "system.addEvent needs title|time, e.g. Coffee|tomorrow 10:00",
+                    )
+                port.addEvent(event.title, event.startMillis, event.endMillis)
+                return "event editor opened, not saved"
+            }
+
             "system.setTimer" -> {
                 val port = system ?: throw UnsupportedOperationException("no system port")
                 val timer = TimerText.parse(action.text.orEmpty())

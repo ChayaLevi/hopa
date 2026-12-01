@@ -68,6 +68,9 @@ class SystemPromptBuilder {
             "If the screen says phone access is off, answer in one short sentence and " +
                 "give the path Settings, Accessibility, HOPA. Do not repeat it in later turns.",
             "Payments and irreversible actions stop for user approval.",
+            "To add a calendar event, use {\"kind\":\"system.addEvent\"," +
+                "\"text\":\"<title>|tomorrow 10:00\"} (or an ISO time). It opens the " +
+                "event editor prefilled; the person saves it, never claim it was saved.",
         )
         if (memory.isNotEmpty()) {
             parts += memory

@@ -1,5 +1,6 @@
 package com.hopa.agent.classify
 
+import com.hopa.agent.action.EventText
 import com.hopa.agent.action.TimerText
 import com.hopa.catalog.routing.AppLinks
 import com.hopa.contracts.wire.Action
@@ -95,6 +96,13 @@ object ActionKindRules {
                 null
             }
 
+        ActionKind.SYSTEM_ADD_EVENT ->
+            if (EventText.parse(action.text.orEmpty()) == null) {
+                "needs title|time, e.g. Coffee|tomorrow 10:00"
+            } else {
+                null
+            }
+
         ActionKind.SANDBOX_RUN ->
             if (action.text.isNullOrBlank()) "needs the code in text" else null
 
@@ -104,7 +112,6 @@ object ActionKindRules {
         ActionKind.UI_WAIT,
         ActionKind.WEB_READ,
         ActionKind.WEB_TYPE,
-        ActionKind.SYSTEM_ADD_EVENT,
         ActionKind.SYSTEM_SEND_MESSAGE,
         ActionKind.SYSTEM_CALL,
         ActionKind.SYSTEM_DELETE,
