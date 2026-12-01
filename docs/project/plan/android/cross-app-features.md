@@ -660,7 +660,7 @@ named app, with an audit line and no clipboard read.
 - [x] Support check before replay ("this app version changed"): a saved version
       that no longer matches sends the goal back to the model, and the card says
       so in red.
-- [x] Per-app macro list in Settings/Act: Settings -> Saved repetitions shows
+- [x] Per-app macro list in Settings/Act: Activity -> Repeats that worked shows
       the app, its saved version, each step with its result and the summary.
 - [x] Versioning and migration of a macro: `v3` lines add summary/results/
       versions; `v2` and the oldest lines still read (tests).

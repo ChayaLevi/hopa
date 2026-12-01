@@ -25,6 +25,9 @@ import com.hopa.app.service.AppVisibility
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    /** When this Activity last resumed, so a first-layout frame is not "blank". */
+    private var resumedAt = 0L
+
     // Screen-capture consent (Android 10 screenshots). Only an Activity can ask;
     // on OK the token goes to the foreground service that holds the projection.
     private val screenCapture = registerForActivityResult(
@@ -54,21 +57,39 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // A known window/inset bug can leave the Compose root at zero height,
-        // which shows a blank screen until the app is force-stopped. Rebuild the
-        // Activity once instead; the cooldown stops a loop if that does not help.
-        window.decorView.post {
-            val windowHeight = window.decorView.height
-            val content = findViewById<android.view.ViewGroup>(android.R.id.content)
-            val child = content?.getChildAt(0)
-            if (windowHeight > 0 && (child == null || child.height < windowHeight / 2)) {
-                val now = System.currentTimeMillis()
-                if (now - lastEmptyWindowHeal > HEAL_COOLDOWN_MS) {
-                    lastEmptyWindowHeal = now
-                    recreate()
+        resumedAt = android.os.SystemClock.uptimeMillis()
+    }
+
+    /**
+     * A window/inset bug can collapse the Compose root to zero height while the
+     * Activity stays resumed, which shows a blank screen until a force-stop.
+     * Watch each frame; a root that stays shorter than half the window for more
+     * than a moment is rebuilt once (the cooldown stops a loop).
+     */
+    private fun watchForBlankWindow() {
+        window.decorView.viewTreeObserver.addOnPreDrawListener(
+            object : android.view.ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    val settled = android.os.SystemClock.uptimeMillis() - resumedAt > 1_500
+                    if (!settled) {
+                        return true
+                    }
+                    val windowHeight = window.decorView.height
+                    val content = findViewById<android.view.ViewGroup>(android.R.id.content)
+                    val child = content?.getChildAt(0)
+                    val blank = windowHeight > 0 &&
+                        (child == null || child.height < windowHeight / 2)
+                    if (blank) {
+                        val now = System.currentTimeMillis()
+                        if (now - lastEmptyWindowHeal > HEAL_COOLDOWN_MS) {
+                            lastEmptyWindowHeal = now
+                            window.decorView.post { recreate() }
+                        }
+                    }
+                    return true
                 }
-            }
-        }
+            },
+        )
     }
 
     override fun onStop() {
@@ -103,6 +124,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             HopaApp(container = container, initialGoal = goal)
         }
+        watchForBlankWindow()
     }
 
     /**
