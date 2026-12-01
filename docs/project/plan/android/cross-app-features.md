@@ -398,8 +398,7 @@ fixture, screenshot or transcript). `[ ]` means it is still to do. A feature is
 only "done" when its **Definition of done** block is fully checked and the
 evidence is on a real phone.
 
-### 8.1 Deep links (done)
-
+### 8.1 Deep links
 - [x] Allowlist: `http`, `https`, `tel`, `mailto`, `sms`, `geo`, `market`,
       `ms-settings`, and the known app schemes in `AppLinks`.
 - [x] Refuse `intent://`, `file://`, `content://`, `javascript:` and whitespace
@@ -427,8 +426,7 @@ evidence is on a real phone.
 callback received and shown, one refused scheme with a clear message, and a
 transcript from the S24.
 
-### 8.2 Screen context OCR (done)
-
+### 8.2 Screen context OCR
 - [x] Bundled ML Kit text recognition, on-device, no network.
 - [x] Opt-in switch, default off; trigger only when enabled and the tree text is
       under 80 characters.
@@ -451,8 +449,7 @@ transcript from the S24.
 tree pays nothing, and a blocked capture is stated instead of guessed. The
 end-to-end answer on a real canvas, pixel redaction and a VLM rung are in 8.2.1.
 
-### 8.2.1 VLM rung (done)
-
+### 8.2.1 VLM rung
 - [x] The model from settings sees the screen: `vision` attaches a frame and
       `deepseek-v4-flash` answers about a canvas page on the SM-S926B.
 - [x] Pixel redaction: every ML Kit block whose text the observation redactor
@@ -476,8 +473,7 @@ end-to-end answer on a real canvas, pixel redaction and a VLM rung are in 8.2.1.
 **Definition of done:** a person asks about a canvas screen, gets a correct
 answer, and a protected screen is refused, not guessed.
 
-### 8.3 Typed actions (partial)
-
+### 8.3 Typed actions
 - [x] `app.function` action, `typedFunctions` prompt block.
 - [x] Helper path: `cmd app_function list-app-functions` and
       `execute-app-function`.
@@ -526,8 +522,7 @@ answer, and a protected screen is refused, not guessed.
 **Definition of done:** one real app returns a typed result without UI tapping,
 one returns a denial, and both are visible in the chat and the receipt.
 
-### 8.4 Cross-app orchestration (partial)
-
+### 8.4 Cross-app orchestration
 - [x] The loop can launch another app mid-turn (`ui.launch`).
 - [x] Per-step run records and receipts exist.
 - [x] The receipt groups the turn's records by app (`AppRunSummary`: app, steps,
@@ -644,8 +639,7 @@ installed set or the preference changes, and the reason is visible.
 **Definition of done:** a selection can make a round trip through HOPA to a
 named app, with an audit line and no clipboard read.
 
-### 8.7 Scenarios and per-app macros (partial)
-
+### 8.7 Scenarios and per-app macros
 - [x] Recipes (`RecipeStore`) and known-app graphs.
 - [x] App id, graph revision and edge guards exist in `NavGraph`/`EdgeGuard`.
 - [x] A plan source exists (`ModelPlanSource`), but it is not scenario-scoped.
@@ -675,8 +669,7 @@ the list, migration and the fallback are covered by unit tests and the screen.
 for each, a saved macro is scoped to an app and refuses on a mismatch, and a
 replay happens only when its preconditions hold.
 
-### 8.8 App state and resume (not started)
-
+### 8.8 App state and resume
 - [x] Run records keep per-step hashes and action metadata.
 - [x] Persist the final screen itself: `SnapshotStore` saves
       `TurnOutcome.finalScreen` (redacted) with the goal and app, so it is read
@@ -703,8 +696,7 @@ redaction are unit-tested; the return contract and the UI are still open.
 **Definition of done:** leave an app mid-task, return later, and HOPA offers the
 exact screen with the previous state; a stale snapshot is discarded.
 
-### 8.9 Notifications and the daily digest (not started)
-
+### 8.9 Notifications and the daily digest
 - [ ] `NotificationListenerService` and manifest permission.
 - [ ] Per-app opt-in screen; no global silent listen.
 - [ ] Today-only digest: app, time, title and actions in one list.
@@ -717,8 +709,7 @@ exact screen with the previous state; a stale snapshot is discarded.
 **Definition of done:** a person opts in for one app, performs one safe action,
 and can revoke access; no content is stored.
 
-### 8.10 App capability registry (partial)
-
+### 8.10 App capability registry
 - [x] App catalogue entries and AppFunctions names via the helper.
 - [x] A screen in Capabilities lists every installed app with its app functions,
       the Android actions it answers, known links, permissions, version and
@@ -747,8 +738,7 @@ See [evidence/8.10.md](evidence/8.10.md) for the contract and the check.
 **Definition of done:** the model never invents an action; unsupported actions
 are refused with a reason from the registry.
 
-### 8.11 Cross-app auth and consent (not started)
-
+### 8.11 Cross-app auth and consent
 - [ ] OAuth/account linking with scopes per app.
 - [ ] Tokens in the phone keystore, never in prompts or logs.
 - [ ] Revoke per app and a visible list of grants.
@@ -763,8 +753,7 @@ are refused with a reason from the registry.
 **Definition of done:** HOPA can act for the person in one app with a scoped,
 revocable grant; after revoke the next action fails closed.
 
-### 8.12 Comparison and aggregation (partial)
-
+### 8.12 Comparison and aggregation
 - [x] Browser surface on Android: `AndroidBrowser` implements `BrowserPort`
       with an off-screen WebView, so `web.read`/`web.navigate` no longer throw.
 - [ ] Structured comparison model (source, price, time, availability).
@@ -800,8 +789,7 @@ row opens the source, not a payment.
 **Definition of done:** a goal with no installed app still reaches a web/PWA
 result or a clear store choice, with no install without a tap.
 
-### 8.14 App usage memory (partial)
-
+### 8.14 App usage memory
 - [x] Memory facts, skills and recipes.
 - [x] Per-task app choice memory ("taxi → Uber"): `TaskClass` maps a goal to a
       task family, and a run that used an app records the choice with a count.
