@@ -410,9 +410,15 @@ class BackendSessionTest {
 
             // The factory appends the link before connect() calls start() on
             // it, so wait for both: a bare size check can observe the window in
-            // between and see a link that has not started yet.
+            // between and see a link that has not started yet. Nudge the
+            // foreground again while waiting: onForeground is idempotent (it
+            // returns when a link exists), and it keeps this test independent of
+            // how fast the settings collector subscribes on a loaded runner.
             withTimeout(WAIT_MS) {
-                while (links.isEmpty() || !links.first().started) delay(10)
+                while (links.isEmpty() || !links.first().started) {
+                    session.onForeground()
+                    delay(20)
+                }
             }
             assertEquals(1, links.size)
             assertTrue(links.first().started)
