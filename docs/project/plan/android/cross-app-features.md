@@ -70,9 +70,9 @@ particular, do not merge OCR or call deep links "safe".
 | Share / clipboard | Hand a selection or file to another app through the share sheet; no background clipboard. | partial |
 | Scenarios and macros | A saved or worked-out scenario runs several steps; a step may be a versioned per-app macro. | partial |
 | App state / resume | Return to the cart, form or screen where the person stopped. | partial |
-| Notifications | Today's notifications from chosen apps in one list; act with the app's own buttons. | not started |
+| Notifications | Today's notifications from chosen apps in one list; act with the app's own buttons. | partial |
 | Capability registry | One schema of app actions, parameters, versions and auth. | partial |
-| Cross-app auth | Scoped, revocable grants to act for the person in an app. | not started |
+| Cross-app auth | Scoped, revocable grants to act for the person in an app. | partial |
 | Comparison | Collect options from several sources into one table and choose. | partial |
 | Fallback web / install | Open web/PWA or store when the app is missing; never silent install. | partial |
 | Usage memory | Remember which app the person uses for a task and route there. | partial |
@@ -556,16 +556,12 @@ one returns a denial, and both are visible in the chat and the receipt.
       The prompt states it, and an approved multi-app `AppPlan` sets
       `stopOnAppFailure`: the first failed action ends the turn with
       `Stopped at <app>: ...`; unit-tested in `AgentLoopTest`.
-- [ ] Step-scoped router hint: `RouterHint` is computed from the original goal
-      on every step, so a three-app comparison keeps suggesting the same app.
-      Recompute it from the current step/subgoal (or the plan step) so each
-      step can suggest its own app, and keep the tie rule (two equal apps ask
-      the person).
-- [ ] Approved plan reaches the prompt: `AppPlan` is used only for
-      `stopOnAppFailure` today; the loop never shows the approved steps to the
-      model. Add one `APP PLAN: 1) ... 2) ...` note (or a step index in the
-      prompt) so a multi-app task follows the approved order instead of
-      re-planning from the first app.
+- [x] Step-scoped router hint: `PlanBlock` takes the current step from the plan
+      (the app in front keeps its step, otherwise the first unopened app), and
+      the router hint and task family are computed from that step. Unit-tested.
+- [x] Approved plan reaches the prompt: `AppPlan` steps travel as `PlanStep`
+      values and the prompt carries an `APP PLAN` block with a current marker.
+      Unit-tested.
 - [ ] Device test: one comparison task across three hotel apps (Booking,
       Hotels.com, third), each step naming its app, rows feeding 8.12. The
       router suggestion must follow the step, not the original goal.
@@ -716,13 +712,21 @@ redaction are unit-tested; the return contract and the UI are still open.
 exact screen with the previous state; a stale snapshot is discarded.
 
 ### 8.9 Notifications and the daily digest
-- [ ] `NotificationListenerService` and manifest permission.
-- [ ] Per-app opt-in screen; no global silent listen.
-- [ ] Today-only digest: app, time, title and actions in one list.
-- [ ] Action allowlist (reply, confirm, snooze; pay only with approval).
-- [ ] Clear one row or the whole day; no model call with the body unless asked.
-- [ ] Reply/confirm execution with the same approval gate.
-- [ ] Privacy review and threat model.
+- [x] `NotificationListenerService` and manifest permission. `HopaNotificationListener`
+      listens only for opted-in packages and keeps the live notification key.
+- [x] Per-app opt-in screen; no global silent listen. Capabilities → Notifications
+      has the switches and writes `notificationApps`.
+- [x] Today-only digest: app, time, title and actions in one list. The body is
+      never read or stored; a day rollover drops older entries.
+- [x] Action allowlist (reply, confirm, snooze; pay only with approval).
+      `NotificationActionRules` refuses pay, buy, checkout, place order, confirm
+      payment and subscribe; a payment is made in the app, never here.
+- [x] Clear one row or the whole day; no model call with the body unless asked.
+- [x] Reply/confirm execution with the same approval gate. The action runs through
+      the notification's own PendingIntent; a RemoteInput reply asks for the text
+      first, and the person's tap is the consent.
+- [x] Privacy review and threat model. See [evidence/8.9.md](evidence/8.9.md):
+      opt-in only, no body, keys and PendingIntents stay in memory, payments refused.
 - [ ] Device test: delivery confirm, message reply, payment refusal.
 
 **Definition of done:** a person opts in for one app, performs one safe action,
@@ -759,19 +763,27 @@ are refused with a reason from the registry.
 
 ### 8.11 Cross-app auth and consent
 - [ ] OAuth/account linking with scopes per app.
-- [ ] Tokens in the phone keystore, never in prompts or logs.
-- [ ] Revoke per app and a visible list of grants.
-- [ ] Audit line per action that used a grant.
-- [ ] Consent screen that says what the app will do.
-- [ ] Grant requested in the context of a real action, not only in Settings.
+- [x] Tokens in the phone keystore, never in prompts or logs. Backend tokens go
+      through `KeystoreSecretStore` (AndroidKeyStore AES/GCM); grants, prompts and
+      the audit file carry scopes and ids only.
+- [x] Revoke per app and a visible list of grants. Connected apps lists every
+      record and revokes with a confirmation.
+- [x] Audit line per action that used a grant. `GrantStore.audit` appends time,
+      app, scope, action, run and step to `grant-audit.txt`; no prompt or token.
+- [x] Consent screen that says what the app will do. Connected apps states that
+      HOPA may tap and type, payments still ask, and revoke is immediate.
+- [x] Grant requested in the context of a real action, not only in Settings. A
+      revoked or expired grant asks "Let HOPA act in <app>?" at the moment of the
+      call and renews act on a yes; an autonomous run stays fail-closed.
 - [x] Threat model: token theft, confused deputy, replay. Written in
       [evidence/8.11.md](evidence/8.11.md): scopes only, app+scope per action,
       current time and current grant on every check.
 - [ ] Device test: link, act, revoke. The grant/act/revoke behaviour is proven on
       the device via the persisted store and the debug hook: with `act` granted,
       Clock `showStopwatch` ran; after a revoked record the same call was refused
-      ("no longer has an active permission grant"). The OAuth link itself and
-      the consent screen are not built yet.
+      ("no longer has an active permission grant"). The Connected apps screen now
+      exists; the OAuth link itself is still open and the UI-level device proof is
+      pending.
 
 **Definition of done:** HOPA can act for the person in one app with a scoped,
 revocable grant; after revoke the next action fails closed.
@@ -779,13 +791,18 @@ revocable grant; after revoke the next action fails closed.
 ### 8.12 Comparison and aggregation
 - [x] Browser surface on Android: `AndroidBrowser` implements `BrowserPort`
       with an off-screen WebView, so `web.read`/`web.navigate` no longer throw.
-- [ ] Structured comparison model (source, price, time, availability).
+- [x] Structured comparison model (source, price, time, availability).
+      `ComparisonRow`/`ComparisonRules`/`ComparisonStore` in the client, with
+      http links, non-negative prices, dedupe and a 20-row cap.
 - [ ] Three-source collection in one turn: depends on 8.4's step-scoped router
       hint and the approved plan in the prompt; without them the model keeps
-      returning to the first app.
-- [ ] Multi-source UI table with an "open" button (not a buy button).
-- [ ] Read-only by default; no auto-purchase.
-- [ ] Source and timestamp on every row.
+      returning to the first app. The code path is in place; the device proof is
+      pending.
+- [x] Multi-source UI table with an "open" button (not a buy button). Capabilities
+      → Comparison shows the last table; Open only opens the link.
+- [x] Read-only by default; no auto-purchase. The screen says opening is not a
+      purchase and `compare.show` is a read action.
+- [x] Source and timestamp on every row.
 - [ ] Device test: three hotels or three delivery options.
 
 **Definition of done:** two or three real sources produce one table; choosing a
