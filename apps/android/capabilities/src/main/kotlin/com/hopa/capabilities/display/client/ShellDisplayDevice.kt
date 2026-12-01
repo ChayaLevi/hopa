@@ -233,14 +233,26 @@ class ShellDisplayDevice(
     ): String {
         // The model may send the schema name or a guessed id; the platform only
         // takes the published functionId, so resolve it against the catalogue.
-        val resolved = onIo {
-            val (ok, json) = client.appFunctions(packageName)
-            if (!ok) {
-                function
-            } else {
-                com.hopa.capabilities.display.client.AppFunctions.resolve(
-                    com.hopa.capabilities.display.client.AppFunctions.functions(json),
-                    function,
+        // A function the catalogue does not declare is refused here with a
+        // reason instead of reaching the platform as code 1003.
+        val catalogue = onIo { client.appFunctions(packageName) }
+        val functions = if (catalogue.first) {
+            com.hopa.capabilities.display.client.AppFunctions.functions(catalogue.second)
+        } else {
+            emptyList()
+        }
+        val resolved = if (catalogue.first) {
+            com.hopa.capabilities.display.client.AppFunctions.resolve(functions, function)
+        } else {
+            function
+        }
+        if (catalogue.first && functions.isNotEmpty()) {
+            val declared = functions.any {
+                it.functionId == resolved || it.name.equals(function, ignoreCase = true)
+            }
+            if (!declared) {
+                throw IllegalStateException(
+                    "$packageName does not declare $function (registry check at call time)",
                 )
             }
         }

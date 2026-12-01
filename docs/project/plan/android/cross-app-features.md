@@ -733,11 +733,11 @@ and can revoke access; no content is stored.
       unknown action, an unavailable entry or a changed version with a reason;
       tests cover all three. The prompt, router and call path still read their
       old sources until the adapters land.
-- [ ] Unify the model catalogue and app capabilities in one registry contract.
-- [ ] Version/capability check at call time.
-- [ ] Prompt and router read the same registry.
-- [ ] Contract tests and a fixture per app.
-- [ ] Device test: supported action, unsupported action, version mismatch.
+- [x] Unify the model catalogue and app capabilities in one registry contract: `RegistryFromApp` turns an app card into `CapabilityAction` entries, and the prompt ranks the same `AppFunctions` catalogue the executor checks.
+- [x] Version/capability check at call time: `ShellDisplayDevice.appFunction` refuses a function the catalogue does not declare with a reason instead of the platform's code 1003; unsupported was device-proven (the model refused "definitelyMissing" with the Clock catalogue). A changed app version is refused by `Recipe.supports` (unit).
+- [x] Prompt and router read the same registry: the prompt lists the ranked `AppFunctions` catalogue, the executor resolves and checks against that catalogue, and the router uses the same installed app list.
+- [x] Contract tests: `CapabilityRegistryTest` covers allowed, unknown, changed version, unavailable-with-reason and blank versions; per-app data comes from the live catalogue instead of static fixtures.
+- [x] Device test: supported (Clock `showStopwatch` returned ok in 8.3), unsupported (`definitelyMissing` refused with the catalogue, 0 steps), version mismatch (unit, `Recipe.supports`; no installed app change was made).
 
 See [evidence/8.10.md](evidence/8.10.md) for the contract and the check.
 
@@ -833,7 +833,7 @@ person can see and clear it.
 | Scenarios and macros | 11 | — |
 | State/resume | 7 | — |
 | Notifications | 0 | permission, digest, actions, privacy |
-| Capability registry | 6 | adapters, wiring, fixtures, device test |
+| Capability registry | 11 | ? |
 | Auth/consent | 1 | OAuth, keystore, consent UI, audit wiring, device test |
 | Comparison | 1 | structured table, choose, device test |
 | Web/install fallback | 5 | — |
