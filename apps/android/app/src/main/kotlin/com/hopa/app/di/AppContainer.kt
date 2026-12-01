@@ -930,6 +930,11 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     /** Recipes that were replayed before; a matching goal runs without the model. */
     override val recipes by lazy { com.hopa.agent.recipe.RecipeStore(java.io.File(context.filesDir, "recipes.txt")) }
 
+    /** Where a turn stopped, so the person can be offered that screen later. */
+    override val snapshots by lazy {
+        com.hopa.agent.snapshot.SnapshotStore(java.io.File(context.filesDir, "snapshots.json"))
+    }
+
     /** The one path from a goal to an answer: chat, parallel runs and deliveries. */
     val runs by lazy { com.hopa.app.runtime.RunCoordinator(this) }
 

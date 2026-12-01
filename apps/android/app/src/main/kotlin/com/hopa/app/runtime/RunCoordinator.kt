@@ -175,7 +175,21 @@ class RunCoordinator(
     suspend fun run(
         request: TurnRequest,
         isCancelled: () -> Boolean = { false },
-    ): TurnOutcome = runner.run(request, isCancelled = isCancelled)
+    ): TurnOutcome {
+        val outcome = runner.run(request, isCancelled = isCancelled)
+        runCatching {
+            val app = outcome.records
+                .lastOrNull { !it.action.app.isNullOrBlank() }
+                ?.action
+                ?.app
+                .orEmpty()
+            val screen = outcome.finalScreen?.text.orEmpty()
+            if (app.isNotBlank() && screen.isNotBlank()) {
+                container.snapshots.save(goal = request.goal, app = app, screen = screen)
+            }
+        }
+        return outcome
+    }
 
     /**
      * Ask the helper what the phone publishes, so the model can choose a typed
