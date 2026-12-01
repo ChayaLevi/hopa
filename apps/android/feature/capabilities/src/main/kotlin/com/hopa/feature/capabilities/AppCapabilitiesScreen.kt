@@ -1051,12 +1051,10 @@ private fun WaysToOpen(app: AppCapability, probed: List<ProbedIntent>?) {
             probed == null -> OpenRow("Checking what opens this app\u2026", "")
             rows.isEmpty() -> OpenRow("None", "")
             else -> rows.forEachIndexed { index, (label, value, action) ->
-                val accepts = if (
-                    label == "Share several files" && app.surface.mimeTypes.isNotEmpty()
-                ) {
-                    "Accepts: " + app.surface.mimeTypes.joinToString(" \u00B7 ")
+                val accepts = if (label == "Share several files") {
+                    app.surface.mimeTypes
                 } else {
-                    ""
+                    emptyList()
                 }
                 OpenRow(label, value, action, accepts)
                 if (index != rows.lastIndex) {
@@ -1077,56 +1075,78 @@ private fun WaysToOpen(app: AppCapability, probed: List<ProbedIntent>?) {
 }
 
 @Composable
-private fun OpenRow(label: String, value: String, action: String = "", note: String = "") {
-    val wide = value.length > 28
+private fun OpenRow(
+    label: String,
+    value: String,
+    action: String = "",
+    accepts: List<String> = emptyList(),
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(if (wide) 3.dp else 0.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Text(
                 label,
                 fontSize = 13.sp,
                 color = HopaColor.TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            if (!wide) {
-                Text(
-                    value.ifBlank { "\u2014" },
-                    fontSize = 11.sp,
-                    color = HopaColor.TextHint,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            if (action.isNotBlank()) {
+                CodeChip(action.substringAfterLast('.'))
+            }
+            Text(
+                value.ifBlank { "\u2014" },
+                fontSize = 10.5.sp,
+                color = HopaColor.TextHint,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (accepts.isNotEmpty()) {
+            Text("Accepts", fontSize = 10.sp, color = HopaColor.TextHint)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                accepts.forEach { type -> TypeChip(type) }
             }
         }
-        if (action.isNotBlank()) {
-            Text(
-                action.substringAfterLast('.'),
-                fontSize = 10.sp,
-                color = HopaColor.TextHint,
-            )
-        }
-        if (wide) {
-            Text(
-                value,
-                fontSize = 11.sp,
-                color = HopaColor.TextHint,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (note.isNotBlank()) {
-            Text(
-                note,
-                fontSize = 11.sp,
-                color = HopaColor.TextHint,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+    }
+}
+
+@Composable
+private fun CodeChip(text: String) {
+    Box(
+        modifier = Modifier
+            .background(HopaColor.Bg, RoundedCornerShape(6.dp))
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+    ) {
+        Text(
+            text,
+            fontSize = 9.sp,
+            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+            color = HopaColor.TextHint,
+        )
+    }
+}
+
+@Composable
+private fun TypeChip(text: String) {
+    Box(
+        modifier = Modifier
+            .background(HopaColor.Bg, RoundedCornerShape(7.dp))
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+    ) {
+        Text(text, fontSize = 10.sp, color = HopaColor.TextSecondary)
     }
 }
 
@@ -1137,7 +1157,7 @@ private fun MutedRowCard(text: String) {
             .fillMaxWidth()
             .background(HopaColor.Surface, RoundedCornerShape(18.dp))
             .border(1.dp, HopaColor.Divider, RoundedCornerShape(18.dp))
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
         Text(text, fontSize = 12.sp, color = HopaColor.TextHint)
     }
