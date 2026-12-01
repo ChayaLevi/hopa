@@ -1051,15 +1051,26 @@ private fun WaysToOpen(app: AppCapability, probed: List<ProbedIntent>?) {
         when {
             probed == null -> OpenRow("Checking what opens this app\u2026", "")
             rows.isEmpty() -> OpenRow("None", "")
-            else -> rows.forEachIndexed { index, (label, value, action) ->
-                val accepts = if (label == "Share files") {
-                    app.surface.mimeTypes
-                } else {
-                    emptyList()
-                }
-                OpenRow(label, value, action, accepts)
-                if (index != rows.lastIndex) {
-                    HorizontalDivider(color = HopaColor.Divider)
+            else -> {
+                val grouped = rows.groupBy { familyOf(it.third) }.toSortedMap()
+                grouped.entries.toList().forEachIndexed { groupIndex, (family, items) ->
+                    Text(
+                        familyName(family),
+                        fontSize = 10.sp,
+                        color = HopaColor.TextHint,
+                        modifier = Modifier.padding(start = 14.dp, top = 8.dp, bottom = 2.dp),
+                    )
+                    items.forEach { (label, value, action) ->
+                        val accepts = if (label == "Share files") {
+                            app.surface.mimeTypes
+                        } else {
+                            emptyList()
+                        }
+                        OpenRow(label, value, action, accepts)
+                    }
+                    if (groupIndex != grouped.size - 1) {
+                        HorizontalDivider(color = HopaColor.Divider)
+                    }
                 }
             }
         }
@@ -1155,6 +1166,47 @@ private fun TypeChip(text: String) {
     ) {
         Text(text, fontSize = 10.sp, color = HopaColor.TextSecondary)
     }
+}
+
+private fun familyOf(action: String): Int = when (action) {
+    "android.intent.action.MAIN" -> 0
+    "android.intent.action.VIEW" -> 1
+    "android.intent.action.SEND",
+    "android.intent.action.SEND_MULTIPLE",
+    -> 2
+
+    "android.intent.action.SENDTO",
+    "android.intent.action.DIAL",
+    -> 3
+
+    "android.intent.action.INSERT",
+    "android.intent.action.INSERT_OR_EDIT",
+    "android.intent.action.CREATE_DOCUMENT",
+    -> 4
+
+    "android.media.action.IMAGE_CAPTURE",
+    "android.intent.action.GET_CONTENT",
+    "android.intent.action.PICK",
+    "android.intent.action.OPEN_DOCUMENT",
+    "android.intent.action.MEDIA_PLAY_FROM_SEARCH",
+    -> 5
+
+    "android.intent.action.SET_ALARM",
+    "android.intent.action.SET_TIMER",
+    -> 6
+
+    else -> 7
+}
+
+private fun familyName(family: Int): String = when (family) {
+    0 -> "Launch"
+    1 -> "Open"
+    2 -> "Share"
+    3 -> "Message and call"
+    4 -> "Create"
+    5 -> "Media and files"
+    6 -> "Clock and timers"
+    else -> "Other"
 }
 
 @Composable
