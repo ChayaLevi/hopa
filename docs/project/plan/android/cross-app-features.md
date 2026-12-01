@@ -678,13 +678,20 @@ replay happens only when its preconditions hold.
 ### 8.8 App state and resume (not started)
 
 - [x] Run records keep per-step hashes and action metadata.
-- [ ] Persist the final screen itself (today only a hash is stored;
-      `TurnOutcome.finalScreen` is written but never read).
-- [ ] State snapshot store (cart, form, selected item) with expiry.
+- [x] Persist the final screen itself: `SnapshotStore` saves
+      `TurnOutcome.finalScreen` (redacted) with the goal and app, so it is read
+      back instead of only hashed.
+- [x] State snapshot store (cart, form, selected item) with expiry: a snapshot
+      keeps a `state` field and `expiresAt` (24 h default), prunes expired rows
+      and keeps the last ten; extracting cart/form state is the next step.
 - [ ] Deep link/callback or explicit intent to return to the screen.
 - [ ] Resume UI and a consent line.
-- [ ] No secrets in the snapshot; redaction at write time.
+- [x] No secrets in the snapshot; redaction at write time: card numbers, OTPs,
+      bearer tokens and long hex secrets become `[redacted]` before the file.
 - [ ] Device test: cart, half-filled form, selected flight.
+
+See [evidence/8.8.md](evidence/8.8.md). The store, expiry, capture and
+redaction are unit-tested; the return contract and the UI are still open.
 
 **Definition of done:** leave an app mid-task, return later, and HOPA offers the
 exact screen with the previous state; a stale snapshot is discarded.
@@ -815,7 +822,7 @@ person can see and clear it.
 | App routing | 10 | reviews execution, food app |
 | Share/clipboard | 10 | — |
 | Scenarios and macros | 9 | device test, packaged macro |
-| State/resume | 1 | snapshot, return contract, expiry |
+| State/resume | 4 | return contract, resume UI, device test |
 | Notifications | 0 | permission, digest, actions, privacy |
 | Capability registry | 1 | schema, version check, shared reads |
 | Auth/consent | 0 | OAuth, scopes, revoke, audit |
