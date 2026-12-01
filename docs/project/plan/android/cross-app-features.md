@@ -539,7 +539,8 @@ one returns a denial, and both are visible in the chat and the receipt.
 - [ ] Checkpoint/verification after each app switch.
 - [ ] Handoff of data between apps (place, date, confirmation id).
 - [ ] Progress UI that names the current app and step.
-- [ ] Failure rule: stop at the app that failed, do not replay earlier ones.
+- [ ] Failure rule: stop at the app that failed, do not replay earlier ones. The
+      prompt now says this; a plan-level stop/checkpoint is still missing.
 - [ ] Two real cross-app scenarios (Maps → booking → calendar).
 
 **Definition of done:** a three-app task completes or stops honestly at the
