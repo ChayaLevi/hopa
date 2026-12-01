@@ -19,6 +19,7 @@ public sealed class EngineSession : IAsyncDisposable
         Client.ApprovalRequested += message => ApprovalRequested?.Invoke(message);
         Client.SessionUpdated += message => SessionUpdated?.Invoke(message);
         Client.StepReceived += message => StepReceived?.Invoke(message);
+        Client.ChatChanged += (_, args) => ChatChanged?.Invoke(args.ConversationId);
     }
 
     public EngineHostClient Client { get; }
@@ -34,6 +35,9 @@ public sealed class EngineSession : IAsyncDisposable
     public event Action<JsonObject>? SessionUpdated;
 
     public event Action<JsonObject>? StepReceived;
+
+    /// <summary>A conversation changed on the engine (a sync pass); only its id.</summary>
+    public event Action<string>? ChatChanged;
 
     public async ValueTask DisposeAsync()
     {

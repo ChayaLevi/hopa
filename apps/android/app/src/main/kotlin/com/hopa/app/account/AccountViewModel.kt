@@ -76,6 +76,9 @@ class AccountViewModel(
                 )
                 persist(account, privateKey, normalized)
                 settings.setBackendContentKey(Base64.getEncoder().encodeToString(contentKey))
+                // Sign-up writes the identity, then the key: the tuple is whole
+                // only after both, so mark it new once the key has landed.
+                settings.bumpBackendCredentialEpoch()
             } else {
                 val account = accountClient(gatewayUrl).signIn(
                     phone = normalized,

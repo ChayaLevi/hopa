@@ -77,6 +77,36 @@ data class AppSettings(
     val backendDeviceId: String = "",
     val backendHouseholdId: String = "",
     /**
+     * The last sync seq this device pulled and applied. Plain metadata, not a
+     * secret: a lost cursor only means the next pull replays ops it already
+     * holds, which the store dedupes.
+     */
+    val backendSyncSeq: Long = 0,
+    /**
+     * The household and device [backendSyncSeq] was applied in. A seq without
+     * its owner means nothing: another household's position sits above this
+     * one's earliest ops, so a mismatched cursor starts again at 0.
+     */
+    val backendSyncHouseholdId: String = "",
+    val backendSyncDeviceId: String = "",
+    /**
+     * The titles the server is known to hold, as a JSON object
+     * `{"threadId":"title"}`. It survives a restart, so a title is only pushed
+     * when the local one differs from this record.
+     */
+    val backendSyncedTitles: String = "",
+    /**
+     * The household [backendSyncedTitles] describes. Titles from another
+     * household are not this household's history and cannot suppress a push.
+     */
+    val backendSyncedTitlesHouseholdId: String = "",
+    /**
+     * Bumped whenever the stored credential tuple (identity, tokens, household
+     * key) is written. A pass captures it before the reads and checks it again
+     * after: a change means part of the tuple was replaced under it.
+     */
+    val backendCredentialEpoch: Long = 0,
+    /**
      * The person chose "use this phone without an account". It wins over the
      * gateway until a real sign-in clears it, so a reachable gateway cannot
      * trap them on the sign-in screen.

@@ -137,5 +137,5 @@ internal sealed class EngineTransport
 
     private static bool IsEvent(string type) => type is
         "ready" or "log" or "device.request" or "browser.request" or "approval.request" or "session" or "step"
-        or "backend.qr" or "backend.pair.result" or "backend.status";
+        or "backend.qr" or "backend.pair.result" or "backend.status" or "chat.changed";
 }

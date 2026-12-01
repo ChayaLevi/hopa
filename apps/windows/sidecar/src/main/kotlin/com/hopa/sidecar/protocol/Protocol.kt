@@ -2,6 +2,7 @@ package com.hopa.sidecar.protocol
 
 import com.hopa.contracts.approval.ApprovalRequest
 import com.hopa.contracts.wire.RunRecord
+import com.hopa.backend.devices.HouseholdDevice
 import com.hopa.contracts.chat.Attachment
 import com.hopa.contracts.chat.Conversation
 import kotlinx.serialization.json.Json
@@ -298,6 +299,55 @@ object Protocol {
         })
     }
 
+    /** A `task.create` the server accepted; [taskId] is the id it routes under. */
+    fun taskSent(id: String, taskId: String): JsonObject = buildJsonObject {
+        put("type", "task.send")
+        put("id", id)
+        put("ok", true)
+        put("taskId", taskId)
+    }
+
+    /** A `task.create` the server refused, or that never reached it; [code] only. */
+    fun taskSendFailed(id: String, code: String): JsonObject = buildJsonObject {
+        put("type", "task.send")
+        put("id", id)
+        put("ok", false)
+        put("code", code)
+    }
+
+    /**
+     * The household's devices for a composer's picker. Identifiers and names
+     * only; a revoked device stays in the list so the caller can show it as
+     * such, and `current` marks the device the window is running on.
+     */
+    fun devicesList(id: String, devices: List<HouseholdDevice>): JsonObject = buildJsonObject {
+        put("type", "devices.list")
+        put("id", id)
+        put("ok", true)
+        put("items", buildJsonArray {
+            devices.forEach { device ->
+                add(buildJsonObject {
+                    put("id", device.id)
+                    put("memberId", device.memberId)
+                    put("platform", device.platform)
+                    put("name", device.name)
+                    device.lastSeenAt?.let { put("lastSeenAt", it) }
+                    device.revokedAt?.let { put("revokedAt", it) }
+                    put("current", device.current)
+                })
+            }
+        })
+    }
+
+    /** A refused `devices.list`: the stable code only, never a device name or token. */
+    fun devicesError(id: String, code: String): JsonObject = buildJsonObject {
+        put("type", "devices.error")
+        put("id", id)
+        put("ok", false)
+        put("code", code)
+        put("error", code)
+    }
+
     /** A malformed or unsupported memory/skill request. */
     fun dataError(id: String, family: String, code: String, error: String): JsonObject = buildJsonObject {
         put("type", "$family.error")
@@ -481,6 +531,16 @@ object Protocol {
         put("allow", allow)
         if (reason != null) put("reason", reason)
         if (phone != null) put("phone", phone)
+    }
+
+    /**
+     * A sync pass changed one thread (a pulled turn, title or tombstone). An
+     * unsolicited event: the host reloads the row it is showing. The id is the
+     * only payload; message text never travels here.
+     */
+    fun chatChanged(conversationId: String): JsonObject = buildJsonObject {
+        put("type", "chat.changed")
+        put("body", buildJsonObject { put("conversationId", conversationId) })
     }
 
     fun deviceRequest(id: String, op: String, fields: JsonObjectBuilder.() -> Unit): JsonObject =

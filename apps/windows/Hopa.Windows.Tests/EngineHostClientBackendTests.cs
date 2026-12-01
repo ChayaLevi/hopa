@@ -39,6 +39,19 @@ public sealed class EngineHostClientBackendTests
     }
 
     [Fact]
+    public async Task ChatChangedIsDeliveredWithTheConversationId()
+    {
+        var reader = new QueueReader();
+        var client = new EngineHostClient(new EngineTransport(new LineWriter(), reader));
+        var received = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        client.ChatChanged += (_, args) => received.TrySetResult(args.ConversationId);
+
+        reader.Push("{\"type\":\"chat.changed\",\"body\":{\"conversationId\":\"c-1\"}}");
+
+        Assert.Equal("c-1", await received.Task.WaitAsync(TimeSpan.FromSeconds(1)));
+    }
+
+    [Fact]
     public async Task BackendStatusEventIsDeliveredAsAnEvent()
     {
         var reader = new QueueReader();
@@ -132,5 +145,71 @@ public sealed class EngineHostClientBackendTests
         await client.BackendStatusAsync();
 
         Assert.Equal("backend.status", JsonNode.Parse(sent!)!["type"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task SendTaskAsyncSerializesTheTargetAndGoal()
+    {
+        var reader = new QueueReader();
+        var writer = new LineWriter();
+        var client = new EngineHostClient(new EngineTransport(writer, reader));
+        string? sent = null;
+        writer.OnLine = line =>
+        {
+            sent = line;
+            var id = JsonNode.Parse(line)!["id"]!.GetValue<string>();
+            reader.Push($"{{\"type\":\"task.send\",\"id\":\"{id}\",\"ok\":true,\"taskId\":\"srv-1\"}}");
+        };
+
+        var reply = await client.SendTaskAsync("phone-1", "open the settings app");
+
+        var message = JsonNode.Parse(sent!)!.AsObject();
+        Assert.Equal("task.send", message["type"]!.GetValue<string>());
+        Assert.Equal("phone-1", message["toDeviceId"]!.GetValue<string>());
+        Assert.Equal("open the settings app", message["goal"]!.GetValue<string>());
+        Assert.Equal("srv-1", reply?["taskId"]?.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task SendTaskAsyncCarriesTheRefusalCodeToTheWindow()
+    {
+        var reader = new QueueReader();
+        var writer = new LineWriter();
+        var client = new EngineHostClient(new EngineTransport(writer, reader));
+        writer.OnLine = line =>
+        {
+            var id = JsonNode.Parse(line)!["id"]!.GetValue<string>();
+            reader.Push($"{{\"type\":\"task.send\",\"id\":\"{id}\",\"ok\":false,\"code\":\"E_TENANT\"}}");
+        };
+
+        var refused = await client.SendTaskAsync("phone-1", "open the settings app");
+
+        Assert.False(refused["ok"]!.GetValue<bool>());
+        Assert.Equal("E_TENANT", Hopa.Windows.Ui.Dialogs.SendTaskWindow.RefusalCode(refused));
+        Assert.Null(Hopa.Windows.Ui.Dialogs.SendTaskWindow.RefusalCode(
+            new JsonObject { ["ok"] = true, ["taskId"] = "srv-1" }));
+    }
+
+    [Fact]
+    public async Task DevicesAsyncSerializesTheTypeAndReturnsTheItems()
+    {
+        var reader = new QueueReader();
+        var writer = new LineWriter();
+        var client = new EngineHostClient(new EngineTransport(writer, reader));
+        string? sent = null;
+        writer.OnLine = line =>
+        {
+            sent = line;
+            var id = JsonNode.Parse(line)!["id"]!.GetValue<string>();
+            reader.Push(
+                $"{{\"type\":\"devices.list\",\"id\":\"{id}\",\"ok\":true,\"items\":" +
+                "[{\"id\":\"phone-1\",\"name\":\"Pixel\",\"platform\":\"android\",\"current\":false}]}");
+        };
+
+        var devices = await client.DevicesAsync();
+
+        Assert.Equal("devices.list", JsonNode.Parse(sent!)!["type"]!.GetValue<string>());
+        Assert.Single(devices);
+        Assert.Equal("Pixel", devices[0]["name"]!.GetValue<string>());
     }
 }
