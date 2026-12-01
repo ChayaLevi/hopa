@@ -274,8 +274,8 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     }
 
     override fun stopTurn() {
-        runGate.cancel()
-        localEngine.cancel()
+        runCatching { runGate.cancel() }
+        runCatching { localEngine.cancel() }
     }
 
     override suspend fun onDeviceModelName(): String {
