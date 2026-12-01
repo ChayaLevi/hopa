@@ -28,4 +28,10 @@ class SystemPromptTest {
         val prompt = SystemPromptBuilder().build(surfaceAvailable = false)
         assertTrue(prompt.contains("No screen is available"))
     }
+
+    @Test
+    fun a_successful_link_is_not_reopened() {
+        val prompt = SystemPromptBuilder().build()
+        assertTrue(prompt.contains("A successful system.openLink already brings its app"))
+    }
 }

@@ -567,8 +567,9 @@ failing app, with one receipt that lists each app and its result.
       the hint tells the model to ask which one; no target is chosen.
 - [ ] Device test: taxi, reviews, food, maps. Taxi chose the remembered Uber
       while Bolt was installed, and the answer said "Using your Uber app since
-      that's what you used for a taxi before." Maps opened the system "Open with"
-      sheet and HOPA could not confirm it. Reviews and food are not run yet.
+      that's what you used for a taxi before." Maps no longer shows the system
+      "Open with" sheet, but HOPA could not read the route screen and stopped
+      after repeated steps. Reviews and food are not run yet.
 
 **Definition of done:** the same request routes to different apps when the
 installed set or the preference changes, and the reason is visible.
