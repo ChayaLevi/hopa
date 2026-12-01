@@ -63,11 +63,7 @@ class ScreenSourceDeviceTest {
 
         override suspend fun screenshot(): ByteArray? = null
 
-        override suspend fun appFunction(
-            packageName: String,
-            function: String,
-            parameters: String,
-        ): String {
+        override suspend fun appFunction(packageName: String, function: String, parameters: String): String {
             functions += "$packageName#$function $parameters"
             return "ok"
         }

@@ -75,11 +75,8 @@ class ScreenSourceDevice(
     override suspend fun screenshotForVision(): ByteArray? = device().screenshotForVision()
 
     /** Typed calls follow the same source: only the hidden screen can run them. */
-    override suspend fun appFunction(
-        packageName: String,
-        function: String,
-        parameters: String,
-    ): String = device().appFunction(packageName, function, parameters)
+    override suspend fun appFunction(packageName: String, function: String, parameters: String): String =
+        device().appFunction(packageName, function, parameters)
 
     override suspend fun apps() = device().apps()
 }
