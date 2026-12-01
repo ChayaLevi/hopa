@@ -12,6 +12,7 @@ import com.hopa.observation.source.ScreenSourceDevice
 import com.hopa.runtime.RunGate
 import com.hopa.stores.AppSettings
 import com.hopa.stores.ConversationStore
+import com.hopa.stores.InMemoryUsageMemory
 import com.hopa.stores.SettingsRepository
 import com.hopa.stores.SkillStore
 import com.hopa.stores.UsageMemoryStore
@@ -30,7 +31,8 @@ interface ChatDependencies {
     val pendingGoals: Channel<String>
     val runHistory: DbRunHistory
     val skills: SkillStore
-    val usage: UsageMemoryStore
+    /** A client with no memory still gets an empty one instead of a crash. */
+    val usage: UsageMemoryStore = InMemoryUsageMemory()
     val runGate: RunGate
     val surfaces: suspend (AppSettings) -> ScreenSourceDevice
     val voice: VoiceRecorder

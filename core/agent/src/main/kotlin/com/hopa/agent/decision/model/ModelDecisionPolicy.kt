@@ -13,6 +13,7 @@ import com.hopa.agent.prompt.SystemPromptBuilder
 import com.hopa.catalog.routing.AppRouter
 import com.hopa.catalog.routing.CatalogRoutes
 import com.hopa.catalog.routing.RouterHint
+import com.hopa.catalog.routing.TaskClass
 import com.hopa.catalog.store.CatalogSnapshot
 import com.hopa.contracts.error.ErrorCodes
 import com.hopa.contracts.error.HopaError
@@ -42,9 +43,19 @@ class ModelDecisionPolicy(
         val context = input.context
         val observation = input.observation
         val tables = knowledge()
-        val targets = CatalogRoutes.targets(context.installedApps, context.platform, tables)
+        val catalogTargets = CatalogRoutes.targets(context.installedApps, context.platform, tables)
+        val task = TaskClass.of(context.goal)
+        val preferred = context.routePreferences
+            .filter { it.task.equals(task?.label, ignoreCase = true) }
+            .map { it.packageName.lowercase() }
+            .toSet()
+        val goalText = context.goal.lowercase()
+        val targets = CatalogRoutes.withInstalled(catalogTargets, context.installedApps) { app ->
+            app.packageName.lowercase() in preferred ||
+                goalText.contains(app.label.lowercase())
+        }
         val route = AppRouter.route(context.goal, targets, context.routePreferences)
-        val known = targets.filter { it.bundle.isNotBlank() }.map { it.bundle.lowercase() }.toSet()
+        val known = catalogTargets.filter { it.bundle.isNotBlank() }.map { it.bundle.lowercase() }.toSet()
         val installed = if (
             context.platform.equals("android", ignoreCase = true) ||
             context.installedApps.isNotEmpty()
