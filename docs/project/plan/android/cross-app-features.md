@@ -563,13 +563,13 @@ one returns a denial, and both are visible in the chat and the receipt.
       `Stopped at <app>: ...`; unit-tested in `AgentLoopTest`.
 - [x] Two real cross-app scenarios. "Open Uber, then Google Maps" proves the
       grouped receipt (2 steps, one line per app). "Find a coffee shop in Maps,
-      then add it to my calendar tomorrow at 10" completed on the device: Maps
-      read **Baracchino Caffe** and Calendar's `createEvent` saved
-      `Coffee at Baracchino Caffe` for 2026-12-02 10:30–11:30, with no manual
-      Save. Typed calls now run through the helper even in Your-screen mode
-      (`ScreenSourceDevice.typedCalls`); `app.function` asks on every call until
-      the app is trusted in Act → Apps. Known gap: the model picked 10:30, not
-      10:00, and did not copy the address into `location`/`description`.
+      then add it to my calendar tomorrow at 10" completes on the device: Maps
+      read **Baracchino Caffe** and Calendar `createEvent` saved
+      `Coffee at Baracchino Caffe` for 2026-12-02 **10:00–11:00** with the street
+      address in `location`/`description`; 2 steps, 30.4k tokens, no manual Save.
+      Typed calls run through the helper in Your-screen mode, the code builds the
+      event payload (time from the goal, address from the card), and
+      `app.function` is covered by the app's trust switch (payments still ask).
       See [evidence/8.4.md](evidence/8.4.md).
 
 **Definition of done:** a three-app task completes or stops honestly at the

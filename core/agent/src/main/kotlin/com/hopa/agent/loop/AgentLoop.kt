@@ -156,11 +156,12 @@ class AgentLoop(
                 is Decision.Act -> Unit
             }
 
+            val requested = outcome.decision.action
             val screenText = observation?.let(screenRenderer::render).orEmpty()
             val action = MapsLink.rewrite(
                 CalendarPayload.rewrite(
                     AddEventToTyped.rewrite(
-                        outcome.decision.action,
+                        requested,
                         context.goal,
                         screenText,
                         context.installedApps.map { it.packageName.lowercase() }.toSet(),
@@ -170,7 +171,9 @@ class AgentLoop(
                 ),
                 context.goal,
             )
-            val then = outcome.decision.then
+            // A model sentence written for the old action ("tap save") is wrong
+            // once the code swaps in another action; let it answer after the result.
+            val then = outcome.decision.then.takeIf { action == requested }
 
             // Every active layer votes here. The selected one applies only for
             // the classes the runtime allows, and only to change the step, never
@@ -283,10 +286,20 @@ class AgentLoop(
                     },
                     payload = result.text.take(MAX_FUNCTION_PAYLOAD),
                 )
+                val createdEvent = result.record.executed &&
+                    action.ref.orEmpty().contains("createEvent", ignoreCase = true)
                 notes += ModelMessage(
                     "user",
                     if (result.record.executed) {
                         "The typed call ${action.ref.orEmpty()} ran. Do not call it again. " +
+                            (
+                                if (createdEvent) {
+                                    "The app created and saved the event; say it is on the " +
+                                        "calendar and never ask the person to save it. "
+                                } else {
+                                    ""
+                                }
+                                ) +
                             "Answer in plain language using the payload above."
                     } else {
                         "The typed call ${action.ref.orEmpty()} failed: " +
