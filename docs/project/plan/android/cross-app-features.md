@@ -559,7 +559,9 @@ installed set or the preference changes, and the reason is visible.
 - [x] Outbound `system.share` chooser for text.
 - [x] Copy buttons on answers and identity fields.
 - [x] SMS `ACTION_SENDTO` for `system.sendMessage`.
-- [ ] "Send selection to <app>" action with a target picker.
+- [ ] "Send selection to <app>" action with a target picker. A named
+      `system.share` exists (the model can send text to one installed app), but
+      the in-app picker does not.
 - [x] Classify the shared text (address, date, amount, link) and offer the
       actions it enables; a plain relay stays in Android's share sheet.
       `SharedText` is conservative: a link, street address or coordinates,
@@ -570,7 +572,10 @@ installed set or the preference changes, and the reason is visible.
       has "Share file", which sends the stored bytes through the FileProvider
       with a read grant, the file's MIME type and the message text; a missing
       file says so instead of opening an empty chooser.
-- [ ] Audit line: what was shared, to which app, when.
+- [x] Audit line: what was shared, to which app, when — a named `system.share`
+      records the package, text and timestamp in the run and the receipt. The
+      chooser path still cannot name the receiving app, because Android does not
+      return it.
 - [x] Clipboard writes only on an explicit tap; no background reads. Copy lives
       in a long-press menu on a message and on identity fields; the accessibility
       typing fallback writes the text into the field on some panels, and no code
@@ -726,7 +731,7 @@ person can see and clear it.
 | Typed actions | 2 | contract, validation, result card, partners |
 | Cross-app orchestration | 4 | app-scoped plan, checkpoints, handoff, UI |
 | App routing | 9 | device test |
-| Share/clipboard | 7 | target picker, audit, device test |
+| Share/clipboard | 8 | target picker, device test |
 | Scenarios and macros | 2 | scenario record, per-step results, per-app check |
 | State/resume | 1 | snapshot, return contract, expiry |
 | Notifications | 0 | permission, digest, actions, privacy |

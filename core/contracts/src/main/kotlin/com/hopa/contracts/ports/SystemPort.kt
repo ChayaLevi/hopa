@@ -11,6 +11,14 @@ interface SystemPort {
 
     suspend fun share(text: String)
 
+    /**
+     * Share text with one named app, without the chooser. The default refuses,
+     * so a client that cannot target a package never pretends it did.
+     */
+    suspend fun shareTo(app: String, text: String) {
+        throw UnsupportedOperationException("sharing to $app is not available here")
+    }
+
     suspend fun sendMessage(target: String, text: String)
 
     suspend fun call(number: String)

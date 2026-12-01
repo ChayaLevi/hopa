@@ -30,6 +30,9 @@ class SystemPromptBuilder {
                 "it with {\"kind\":\"app.function\",\"app\":\"<package>\"," +
                 "\"ref\":\"<function id>\",\"text\":\"<json parameters>\"} instead of " +
                 "tapping through the screen.",
+            "To send text to one named installed app, use " +
+                "{\"kind\":\"system.share\",\"app\":\"<package>\",\"text\":\"...\"}. " +
+                "Without app it opens the system chooser; if the app does not accept text, say so.",
             "Never reply with tool-call or XML syntax such as DSML: plain text or one " +
                 "JSON object, nothing else.",
             "Action examples: {\"schemaVersion\":\"1\",\"kind\":\"ui.launch\"," +

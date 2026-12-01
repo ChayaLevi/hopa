@@ -68,6 +68,17 @@ class AndroidSystemPort(
         start(Intent.createChooser(send, "Share"))
     }
 
+    override suspend fun shareTo(app: String, text: String) {
+        val send = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, text)
+            .setPackage(app)
+        if (send.resolveActivity(context.packageManager) == null) {
+            throw UnsupportedOperationException("$app does not accept text shares")
+        }
+        start(send)
+    }
+
     override suspend fun sendMessage(target: String, text: String) {
         val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$target"))
             .putExtra("sms_body", text)

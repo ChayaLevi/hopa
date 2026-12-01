@@ -257,7 +257,13 @@ class ActionExecutor(
 
             "system.share" -> {
                 val port = system ?: throw UnsupportedOperationException("no system port")
-                port.share(action.text.orEmpty())
+                val text = action.text.orEmpty()
+                val app = action.app.orEmpty()
+                if (app.isNotBlank()) {
+                    port.shareTo(app, text)
+                } else {
+                    port.share(text)
+                }
             }
 
             "system.sendMessage" -> {

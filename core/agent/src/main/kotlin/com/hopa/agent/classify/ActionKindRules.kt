@@ -80,6 +80,11 @@ object ActionKindRules {
         ActionKind.SYSTEM_UNINSTALL ->
             if (action.app.isNullOrBlank() && action.text.isNullOrBlank()) "needs app" else null
 
+        // An app turns the share into a direct target; without one it opens the
+        // system chooser. Either way there must be text to share.
+        ActionKind.SYSTEM_SHARE ->
+            if (action.text.isNullOrBlank()) "needs text" else null
+
         ActionKind.SYSTEM_SET_ALARM ->
             if (action.text.isNullOrBlank()) "needs the time in text" else null
 
@@ -100,7 +105,6 @@ object ActionKindRules {
         ActionKind.WEB_READ,
         ActionKind.WEB_TYPE,
         ActionKind.SYSTEM_ADD_EVENT,
-        ActionKind.SYSTEM_SHARE,
         ActionKind.SYSTEM_SEND_MESSAGE,
         ActionKind.SYSTEM_CALL,
         ActionKind.SYSTEM_DELETE,

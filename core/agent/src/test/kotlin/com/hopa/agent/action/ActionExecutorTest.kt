@@ -105,10 +105,45 @@ class ActionExecutorTest {
         assertEquals("Tea", harness.system.timerLabel)
     }
 
+    @Test
+    fun a_named_share_goes_to_that_app_and_is_audited() = runBlocking {
+        val harness = Harness(allow = true)
+        val result = harness.execute(
+            Action(kind = "system.share", app = "com.whatsapp", text = "the address"),
+        )
+
+        assertTrue(result.record.executed)
+        assertEquals("com.whatsapp", harness.system.sharedToApp)
+        assertEquals("the address", harness.system.sharedText)
+        assertEquals("system.share", result.record.action.kind)
+        assertEquals(1, harness.approval.asked)
+    }
+
+    @Test
+    fun a_share_without_an_app_opens_the_chooser() = runBlocking {
+        val harness = Harness(allow = true)
+        val result = harness.execute(Action(kind = "system.share", text = "the address"))
+
+        assertTrue(result.record.executed)
+        assertEquals("the address", harness.system.sharedText)
+        assertEquals(null, harness.system.sharedToApp)
+    }
+
+    @Test
+    fun a_share_without_text_is_refused() = runBlocking {
+        val harness = Harness(allow = true)
+        val result = harness.execute(Action(kind = "system.share", app = "com.whatsapp"))
+
+        assertFalse(result.record.executed)
+        assertTrue(result.text.contains("needs text"))
+    }
+
     private class FakeSystem : SystemPort {
         var opened: String? = null
         var timerSeconds: Int? = null
         var timerLabel: String? = null
+        var sharedToApp: String? = null
+        var sharedText: String? = null
 
         override suspend fun setAlarm(hour: Int, minute: Int, label: String) = Unit
 
@@ -123,7 +158,14 @@ class ActionExecutorTest {
             opened = url
         }
 
-        override suspend fun share(text: String) = Unit
+        override suspend fun share(text: String) {
+            sharedText = text
+        }
+
+        override suspend fun shareTo(app: String, text: String) {
+            sharedToApp = app
+            sharedText = text
+        }
 
         override suspend fun sendMessage(target: String, text: String) = Unit
 
