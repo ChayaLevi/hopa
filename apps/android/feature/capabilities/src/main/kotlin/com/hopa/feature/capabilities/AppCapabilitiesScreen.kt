@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -1051,7 +1052,7 @@ private fun WaysToOpen(app: AppCapability, probed: List<ProbedIntent>?) {
             probed == null -> OpenRow("Checking what opens this app\u2026", "")
             rows.isEmpty() -> OpenRow("None", "")
             else -> rows.forEachIndexed { index, (label, value, action) ->
-                val accepts = if (label == "Share several files") {
+                val accepts = if (label == "Share files") {
                     app.surface.mimeTypes
                 } else {
                     emptyList()
@@ -1088,28 +1089,34 @@ private fun OpenRow(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(
-                label,
-                fontSize = 13.sp,
-                color = HopaColor.TextPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            Column(
                 modifier = Modifier.weight(1f),
-            )
+                verticalArrangement = Arrangement.spacedBy(1.dp),
+            ) {
+                Text(
+                    label,
+                    fontSize = 13.sp,
+                    lineHeight = 15.sp,
+                    color = HopaColor.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    value.ifBlank { "\u2014" },
+                    fontSize = 10.5.sp,
+                    lineHeight = 12.sp,
+                    color = HopaColor.TextHint,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             if (action.isNotBlank()) {
                 CodeChip(action.substringAfterLast('.'))
             }
-            Text(
-                value.ifBlank { "\u2014" },
-                fontSize = 10.5.sp,
-                color = HopaColor.TextHint,
-                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
         if (accepts.isNotEmpty()) {
             Text("Accepts", fontSize = 10.sp, color = HopaColor.TextHint)

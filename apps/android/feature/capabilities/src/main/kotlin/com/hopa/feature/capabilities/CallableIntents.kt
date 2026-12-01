@@ -41,7 +41,7 @@ object CallableIntents {
             )
             add(
                 Probe(
-                    "Share several files",
+                    "Share files",
                     Intent.ACTION_SEND_MULTIPLE,
                     Intent(Intent.ACTION_SEND_MULTIPLE).setType("*/*"),
                 ),
