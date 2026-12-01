@@ -182,11 +182,21 @@ class RunCoordinator(
                 .lastOrNull { !it.action.app.isNullOrBlank() }
                 ?.action
                 ?.app
-                .orEmpty()
-            val screen = outcome.finalScreen?.text.orEmpty()
-            if (app.isNotBlank() && screen.isNotBlank()) {
+                ?.takeIf { it.isNotBlank() }
+                ?: runCatching { request.device.foreground() }.getOrDefault("")
+            val screen = outcome.finalScreen?.text
+                ?.takeIf { it.isNotBlank() }
+                ?: runCatching { request.device.observe().text }.getOrNull()
+            android.util.Log.i(
+                "HopaSnapshot",
+                "app=$app screenChars=${screen?.length ?: 0} records=${outcome.records.size}",
+            )
+            if (app.isNotBlank() && !screen.isNullOrBlank()) {
                 container.snapshots.save(goal = request.goal, app = app, screen = screen)
+                android.util.Log.i("HopaSnapshot", "saved ${container.snapshots.fresh().size} total")
             }
+        }.onFailure {
+            android.util.Log.i("HopaSnapshot", "save failed: ${it.message}")
         }
         return outcome
     }
