@@ -2,6 +2,7 @@ package com.hopa.catalog.routing
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class TaskClassTest {
@@ -9,7 +10,10 @@ class TaskClassTest {
     @Test
     fun a_taxi_goal_is_a_taxi() {
         assertEquals(TaskClass.TAXI, TaskClass.of("order a taxi to the station"))
-        assertEquals(TaskClass.TAXI, TaskClass.of("вызови такси"))
+        val nonEnglish = TaskClass.keywords(TaskClass.TAXI).first { word ->
+            word.any { it.code > 127 }
+        }
+        assertEquals(TaskClass.TAXI, TaskClass.of("call $nonEnglish"))
     }
 
     @Test
@@ -33,5 +37,14 @@ class TaskClassTest {
     fun an_unknown_goal_has_no_class() {
         assertNull(TaskClass.of("tell me a joke"))
         assertNull(TaskClass.of(""))
+    }
+
+    @Test
+    fun the_shipped_book_covers_every_class() {
+        val covered = TaskClass.entries.count { TaskClass.keywords(it).isNotEmpty() }
+        assertEquals(TaskClass.entries.size, covered)
+        assertTrue(
+            TaskClass.keywords(TaskClass.TAXI).any { word -> word.any { it.code > 127 } },
+        )
     }
 }
