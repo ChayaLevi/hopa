@@ -728,12 +728,18 @@ and can revoke access; no content is stored.
       the system role the app holds, and build facts (version code, target/min
       SDK, installer, updated, UID); exported screens and component counts live
       in the collapsed Technical details.
+- [x] One schema: app id, action, parameters, version, auth, availability.
+      `CapabilityAction` is that shape and `CapabilityRegistry.check` refuses an
+      unknown action, an unavailable entry or a changed version with a reason;
+      tests cover all three. The prompt, router and call path still read their
+      old sources until the adapters land.
 - [ ] Unify the model catalogue and app capabilities in one registry contract.
-- [ ] One schema: app id, action, parameters, version, auth, availability.
 - [ ] Version/capability check at call time.
 - [ ] Prompt and router read the same registry.
 - [ ] Contract tests and a fixture per app.
 - [ ] Device test: supported action, unsupported action, version mismatch.
+
+See [evidence/8.10.md](evidence/8.10.md) for the contract and the check.
 
 **Definition of done:** the model never invents an action; unsupported actions
 are refused with a reason from the registry.
@@ -828,7 +834,7 @@ person can see and clear it.
 | Scenarios and macros | 9 | device test, packaged macro |
 | State/resume | 6 | device test |
 | Notifications | 0 | permission, digest, actions, privacy |
-| Capability registry | 1 | schema, version check, shared reads |
+| Capability registry | 6 | adapters, wiring, fixtures, device test |
 | Auth/consent | 0 | OAuth, scopes, revoke, audit |
 | Comparison | 1 | structured table, choose, device test |
 | Web/install fallback | 5 | — |
