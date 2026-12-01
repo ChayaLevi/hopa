@@ -13,6 +13,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -54,6 +55,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -133,6 +135,7 @@ private fun CapabilityList(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var channel by rememberSaveable { mutableStateOf(Channel.ALL) }
+    var choicesOpen by rememberSaveable { mutableStateOf(false) }
     val needle = query.trim().lowercase()
     val matching = state.apps.filter { app ->
         when (channel) {
@@ -160,91 +163,116 @@ private fun CapabilityList(
         containerColor = HopaColor.Bg,
         topBar = { HopaPageHeader(title = "Apps", onBack = onBack) },
     ) { padding ->
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(bottom = 24.dp),
         ) {
-            Text(
-                "What each app can do, and how HOPA can use it.",
-                fontSize = 13.sp,
-                color = HopaColor.TextSecondary,
-            )
-            Spacer(modifier = Modifier.height(14.dp))
-            Stats(apps = state.apps.size, typed = typed, linked = linkable)
+            item {
+                Text(
+                    "What each app can do, and how HOPA can use it.",
+                    fontSize = 13.sp,
+                    color = HopaColor.TextSecondary,
+                )
+            }
+            item { Summary(apps = state.apps.size, typed = typed, linked = linkable) }
             if (state.choices.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(12.dp))
-                RememberedChoices(state.choices, onClearChoice, onClearChoices)
-            }
-            Spacer(modifier = Modifier.height(14.dp))
-            SearchField(query) { query = it }
-            Spacer(modifier = Modifier.height(10.dp))
-            ChannelRow(channel) { channel = it }
-            if (state.functionsPending) {
-                Text(
-                    "Reading app functions\u2026",
-                    fontSize = 11.sp,
-                    color = HopaColor.TextHint,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            } else if (state.functionsReason.isNotBlank() && typed == 0) {
-                Text(
-                    state.functionsReason,
-                    fontSize = 11.sp,
-                    color = HopaColor.TextHint,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            if (matching.isEmpty()) {
-                EmptyState(query, channel)
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    grouped.forEach { (letter, apps) ->
-                        item(key = "header-$letter") {
-                            LetterHeader(letter)
-                        }
-                        items(apps, key = { it.packageName }) { app ->
-                            CapabilityRow(app) { onOpen(app) }
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "Remembered choices",
+                            fontSize = 12.sp,
+                            color = HopaColor.TextPrimary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = { choicesOpen = !choicesOpen }) {
+                            Text(
+                                if (choicesOpen) {
+                                    "Hide"
+                                } else {
+                                    "Show ${state.choices.size}"
+                                },
+                                fontSize = 12.sp,
+                            )
                         }
                     }
-                    item { Spacer(modifier = Modifier.height(12.dp)) }
                 }
+                if (choicesOpen) {
+                    item { RememberedChoices(state.choices, onClearChoice, onClearChoices) }
+                }
+            }
+            item { SearchField(query) { query = it } }
+            item { ChannelRow(channel) { channel = it } }
+            if (state.functionsPending) {
+                item {
+                    Text(
+                        "Reading app functions\u2026",
+                        fontSize = 11.sp,
+                        color = HopaColor.TextHint,
+                    )
+                }
+            } else if (state.functionsReason.isNotBlank() && typed == 0) {
+                item {
+                    Text(
+                        state.functionsReason,
+                        fontSize = 11.sp,
+                        color = HopaColor.TextHint,
+                    )
+                }
+            }
+            if (matching.isEmpty()) {
+                item { EmptyState(query, channel) }
+            } else {
+                grouped.forEach { (letter, apps) ->
+                    item(key = "header-$letter") {
+                        LetterHeader(letter)
+                    }
+                    items(apps, key = { it.packageName }) { app ->
+                        CapabilityRow(app) { onOpen(app) }
+                    }
+                }
+                item { Spacer(modifier = Modifier.height(12.dp)) }
             }
         }
     }
 }
 
 @Composable
-private fun Stats(apps: Int, typed: Int, linked: Int) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Stat("Apps", apps.toString(), Modifier.weight(1f))
-        Stat("Functions", typed.toString(), Modifier.weight(1f))
-        Stat("Links", linked.toString(), Modifier.weight(1f))
+private fun Summary(apps: Int, typed: Int, linked: Int) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        SummaryPart(apps.toString(), "apps")
+        SummaryPart(typed.toString(), "functions")
+        SummaryPart(linked.toString(), "links")
     }
 }
 
 @Composable
-private fun Stat(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .height(92.dp)
-            .background(HopaColor.Surface, RoundedCornerShape(18.dp))
-            .border(1.dp, HopaColor.Divider, RoundedCornerShape(18.dp))
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.Center,
+private fun SummaryPart(value: String, label: String) {
+    Row(
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
             value,
-            fontSize = 24.sp,
+            fontSize = 18.sp,
             fontWeight = FontWeight.SemiBold,
             color = HopaColor.TextPrimary,
         )
-        Text(label, fontSize = 10.sp, color = HopaColor.TextHint)
+        Text(
+            label,
+            fontSize = 12.sp,
+            color = HopaColor.TextHint,
+            modifier = Modifier.padding(bottom = 2.dp),
+        )
     }
 }
 
