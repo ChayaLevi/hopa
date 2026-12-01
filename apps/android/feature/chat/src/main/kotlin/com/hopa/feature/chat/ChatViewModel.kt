@@ -321,7 +321,11 @@ class ChatViewModel @Inject constructor(
 
     /** The stop button: the loop checks the gate, the native decode checks its flag. */
     fun stop() {
-        container.stopTurn()
+        // The native decode abort must not run on the main thread: it can block
+        // or throw, which showed up as an ANR or a crash on the button.
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { container.stopTurn() }
+        }
     }
 
     fun cancelPlan() {
