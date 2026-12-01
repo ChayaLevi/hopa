@@ -475,6 +475,21 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         }
 
     /**
+     * A device for typed calls when the helper already answers. It starts no
+     * display: app functions go through the shell socket, so a run on the
+     * visible screen can call them without opening a hidden screen.
+     */
+    suspend fun typedCallsDevice(): DevicePort? =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val answers = runCatching { shell.connect() }.getOrDefault(false)
+            if (!answers) {
+                null
+            } else {
+                com.hopa.capabilities.display.client.ShellDisplayDevice(shell, context)
+            }
+        }
+
+    /**
      * One owner for the helper's life. `connect` heals a stale socket on its own
      * (it pings first), and `start` asks adbd, then the paired PC.
      */

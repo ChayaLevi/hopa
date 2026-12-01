@@ -149,6 +149,27 @@ class ScreenSourceDeviceTest {
     }
 
     @Test
+    fun `a typed call uses the helper even when the visible screen observed`() = runBlocking {
+        val accessibility = FakeDevice("accessibility")
+        val helper = FakeDevice("helper")
+        val device = ScreenSourceDevice(
+            listOf(ScreenSource("accessibility", accessibility, 1_000)),
+            FakeDevice(),
+            typedCalls = helper,
+        )
+
+        device.observe()
+        val result = device.appFunction("com.example.calendar", "createEvent", "{}")
+
+        assertEquals("ok", result)
+        assertEquals(
+            listOf("com.example.calendar#createEvent {}"),
+            helper.functions,
+        )
+        assertTrue(accessibility.functions.isEmpty())
+    }
+
+    @Test
     fun `no source falls back and says so`() = runBlocking {
         val fallback = FakeDevice("fallback")
         val device = ScreenSourceDevice(

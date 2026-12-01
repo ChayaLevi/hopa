@@ -12,6 +12,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 class ScreenSourceDevice(
     private val sources: List<ScreenSource>,
     private val fallback: DevicePort,
+    /**
+     * Typed calls need a shell, not a screen. When the helper already answers,
+     * an app function can run even if this turn watches the visible screen.
+     */
+    private val typedCalls: DevicePort? = null,
 ) : DevicePort {
     private var chosen: DevicePort? = null
 
@@ -74,9 +79,9 @@ class ScreenSourceDevice(
 
     override suspend fun screenshotForVision(): ByteArray? = device().screenshotForVision()
 
-    /** Typed calls follow the same source: only the hidden screen can run them. */
+    /** Typed calls go through the helper when it answers, whatever the screen. */
     override suspend fun appFunction(packageName: String, function: String, parameters: String): String =
-        device().appFunction(packageName, function, parameters)
+        (typedCalls ?: device()).appFunction(packageName, function, parameters)
 
     override suspend fun apps() = device().apps()
 }

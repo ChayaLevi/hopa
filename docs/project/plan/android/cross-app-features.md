@@ -561,10 +561,15 @@ one returns a denial, and both are visible in the chat and the receipt.
       The prompt states it, and an approved multi-app `AppPlan` sets
       `stopOnAppFailure`: the first failed action ends the turn with
       `Stopped at <app>: ...`; unit-tested in `AgentLoopTest`.
-- [ ] Two real cross-app scenarios (Maps → booking → calendar). A simple
-      "open Maps then Calendar" turn proves the grouped receipt; a
-      coffee → calendar handoff stopped with an empty model answer at 105k
-      tokens, and the plan-first attempt for the same goal returned no plan.
+- [x] Two real cross-app scenarios. "Open Uber, then Google Maps" proves the
+      grouped receipt (2 steps, one line per app). "Find a coffee shop in Maps,
+      then add it to my calendar tomorrow at 10" completed on the device: Maps
+      read **Baracchino Caffe** and Calendar's `createEvent` saved
+      `Coffee at Baracchino Caffe` for 2026-12-02 10:30–11:30, with no manual
+      Save. Typed calls now run through the helper even in Your-screen mode
+      (`ScreenSourceDevice.typedCalls`); `app.function` asks on every call until
+      the app is trusted in Act → Apps. Known gap: the model picked 10:30, not
+      10:00, and did not copy the address into `location`/`description`.
       See [evidence/8.4.md](evidence/8.4.md).
 
 **Definition of done:** a three-app task completes or stops honestly at the
