@@ -23,6 +23,8 @@ class ActionExecutor(
     private val browser: BrowserPort?,
     private val system: SystemPort?,
     private val sandbox: SandboxPort?,
+    /** Where a shown comparison goes; null when the host has no table. */
+    private val comparisons: com.hopa.contracts.turn.ComparisonPort? = null,
     /**
      * The gate settings to use for this step. A supplier, because a setting can
      * change between steps while a run is in flight, and because one executor
@@ -347,6 +349,18 @@ class ActionExecutor(
             "sandbox.run" -> {
                 val port = sandbox ?: throw UnsupportedOperationException("no sandbox")
                 return port.run(action.text.orEmpty())
+            }
+
+            "compare.show" -> {
+                val rows = ComparisonPayload.parse(action.text.orEmpty())
+                if (rows.isEmpty()) {
+                    throw IllegalArgumentException(
+                        "compare.show needs at least one valid row " +
+                            "(source, title, price, currency, http url)",
+                    )
+                }
+                comparisons?.show(rows)
+                return "Compared ${rows.size} sources."
             }
 
             // A payment is still a device gesture: the tap or the card entry the

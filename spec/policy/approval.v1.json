@@ -72,7 +72,8 @@
     "system.setAlarm",
     "system.addEvent",
     "system.openLink",
-    "sandbox.run"
+    "sandbox.run",
+    "compare.show"
   ],
   "trustedAppKinds": [
     "ui.stop",

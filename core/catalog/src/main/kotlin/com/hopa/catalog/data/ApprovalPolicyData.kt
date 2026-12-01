@@ -75,6 +75,7 @@ object ApprovalPolicyData {
         "system.addEvent",
         "system.openLink",
         "sandbox.run",
+        "compare.show",
     )
     val TRUSTED_APP_KINDS: List<String> = listOf(
         "ui.stop",

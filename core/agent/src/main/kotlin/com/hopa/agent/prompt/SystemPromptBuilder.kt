@@ -53,6 +53,11 @@ class SystemPromptBuilder {
                 "the text. Never open and close the same field twice.",
             "Use element refs from ELEMENTS. Never invent coordinates.",
             webRule,
+            "When the person asks to compare two or three sources, gather each source " +
+                "first, then send one compare.show step: its text is a JSON object with " +
+                "a rows array, and every row has source, title, price, currency, " +
+                "availability, an http url and capturedAt. Never invent a price; the " +
+                "table is read-only and opening a row is not a purchase.",
             "After every action the next turn carries SCREEN TREE with the visible " +
                 "text and ELEMENTS: read the answer from there.",
             "For a question that needs no action, reply with plain text only, never JSON.",

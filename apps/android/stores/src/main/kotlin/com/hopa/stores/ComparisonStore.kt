@@ -1,5 +1,7 @@
 package com.hopa.stores
 
+import com.hopa.contracts.turn.ComparisonRow
+import com.hopa.contracts.turn.ComparisonRules
 import kotlinx.serialization.json.Json
 import java.io.File
 

@@ -1,4 +1,4 @@
-package com.hopa.stores
+package com.hopa.contracts.turn
 
 /**
  * What a comparison may carry.
@@ -22,7 +22,8 @@ object ComparisonRules {
             url.startsWith("http://", ignoreCase = true)
     }
 
-    fun clean(rows: List<ComparisonRow>): List<ComparisonRow> = rows.filter(::valid)
-        .distinctBy { it.source.lowercase() to it.title.lowercase() to it.url }
-        .take(MAX_ROWS)
+    fun clean(rows: List<ComparisonRow>): List<ComparisonRow> =
+        rows.filter(::valid)
+            .distinctBy { it.source.lowercase() to it.title.lowercase() to it.url }
+            .take(MAX_ROWS)
 }

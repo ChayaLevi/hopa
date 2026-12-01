@@ -1,4 +1,4 @@
-package com.hopa.stores
+package com.hopa.contracts.turn
 
 import kotlinx.serialization.Serializable
 
@@ -12,12 +12,4 @@ data class ComparisonRow(
     val availability: String = "",
     val url: String,
     val capturedAt: Long,
-)
-
-/** The latest comparison: read-only, with a timestamp on every row. */
-@Serializable
-data class Comparison(
-    val goal: String = "",
-    val rows: List<ComparisonRow> = emptyList(),
-    val createdAt: Long,
 )
