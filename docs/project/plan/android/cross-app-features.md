@@ -566,9 +566,15 @@ installed set or the preference changes, and the reason is visible.
       phone, and date/time/weekday produce at most two chips ("Open link",
       "Navigate", "Call", "Add event"), and a tap sends one normal turn. Amount
       is not classified yet because no safe action comes from it alone.
-- [ ] Outbound image/file share (not only text).
+- [x] Outbound image/file share (not only text): a message with an attachment
+      has "Share file", which sends the stored bytes through the FileProvider
+      with a read grant, the file's MIME type and the message text; a missing
+      file says so instead of opening an empty chooser.
 - [ ] Audit line: what was shared, to which app, when.
-- [ ] Clipboard writes only on an explicit tap; no background reads.
+- [x] Clipboard writes only on an explicit tap; no background reads. Copy lives
+      in a long-press menu on a message and on identity fields; the accessibility
+      typing fallback writes the text into the field on some panels, and no code
+      reads the clipboard.
 - [ ] Device test: Chrome selection → HOPA → another app.
 
 **Definition of done:** a selection can make a round trip through HOPA to a
@@ -713,7 +719,7 @@ person can see and clear it.
 | Typed actions | 2 | contract, validation, result card, partners |
 | Cross-app orchestration | 4 | app-scoped plan, checkpoints, handoff, UI |
 | App routing | 9 | device test |
-| Share/clipboard | 5 | target picker, files, audit, device test |
+| Share/clipboard | 7 | target picker, audit, device test |
 | Scenarios and macros | 2 | scenario record, per-step results, per-app check |
 | State/resume | 1 | snapshot, return contract, expiry |
 | Notifications | 0 | permission, digest, actions, privacy |

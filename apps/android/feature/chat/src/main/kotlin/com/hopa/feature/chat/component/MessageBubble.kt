@@ -1,6 +1,7 @@
 ﻿package com.hopa.feature.chat.component
 
 import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -34,10 +35,12 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
 import com.hopa.ui.component.HopaMascot
 import com.hopa.ui.theme.HopaColor
 import com.hopa.contracts.chat.ChatMessage
 import com.hopa.contracts.chat.MessageProof
+import java.io.File
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -134,6 +137,37 @@ fun MessageBubble(
                     menu = false
                 },
             )
+            message.attachment?.let { attachment ->
+                DropdownMenuItem(
+                    text = { Text("Share file") },
+                    onClick = {
+                        val shared = runCatching {
+                            val uri = FileProvider.getUriForFile(
+                                context,
+                                "${context.packageName}.fileprovider",
+                                File(attachment.path),
+                            )
+                            val send = Intent(Intent.ACTION_SEND).apply {
+                                type = attachment.mime.ifBlank { "*/*" }
+                                putExtra(Intent.EXTRA_STREAM, uri)
+                                if (message.text.isNotBlank()) {
+                                    putExtra(Intent.EXTRA_TEXT, message.text)
+                                }
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            context.startActivity(Intent.createChooser(send, "Share file"))
+                        }
+                        if (shared.isFailure) {
+                            Toast.makeText(
+                                context,
+                                "The file is no longer available.",
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                        menu = false
+                    },
+                )
+            }
             if (!fromUser) {
                 DropdownMenuItem(
                     text = { Text("Undo last exchange") },
