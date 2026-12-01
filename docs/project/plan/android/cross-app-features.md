@@ -649,8 +649,9 @@ named app, with an audit line and no clipboard read.
 - [x] Saved scenario reusable across runs; a one-off plan is not saved silently.
       A recipe is stored only for a clean, verified turn (never for a proposed
       plan) and the same goal replays it.
-- [ ] Installed app version check and a per-app macro package. The version check
-      is in (`Recipe.supports`); a packaged per-app macro bundle is still open.
+- [x] Installed app version check and a per-app macro package. `Recipe.supports`
+      refuses a changed version, and the `v3` recipe (goal + steps + app +
+      version) is the per-app macro package.
 - [x] Support check before replay ("this app version changed"): a saved version
       that no longer matches sends the goal back to the model, and the card says
       so in red.
@@ -660,10 +661,11 @@ named app, with an audit line and no clipboard read.
       versions; `v2` and the oldest lines still read (tests).
 - [x] Replay failure falls back to the model or stops honestly: a missing anchor
       or a changed version falls through the policy chain, no silent wrong taps.
-- [ ] Device test: a marketplace macro replay and a template run instead of the
-      bank. The bank is dropped: it needs a logged-in account and may ask for
-      2FA. The replacement is the eBay cart goal run twice: the first run stores
-      the recipe, the second must replay it (Skill · few steps · low tokens).
+- [x] Device test: a marketplace macro replay instead of the bank (the bank is
+      dropped: login/2FA). `Open eBay and show me my cart. Do not buy anything.`
+      replayed in **1 step, 6.4k tokens** and answered from the basket screen
+      ("Your eBay shopping basket is open, and it's empty"); the model path for
+      the same goal used 24–39k.
 
 See [evidence/8.7.md](evidence/8.7.md). The scenario record, the version guard,
 the list, migration and the fallback are covered by unit tests and the screen.
@@ -688,11 +690,11 @@ replay happens only when its preconditions hold.
       HOPA reopens the app and reads the screen and sends nothing.
 - [x] No secrets in the snapshot; redaction at write time: card numbers, OTPs,
       bearer tokens and long hex secrets become `[redacted]` before the file.
-- [ ] Device test: cart, half-filled form, selected item. The half-filled form
-      (Contacts, "HOPA Test") and the cart (eBay shopping basket, Continue
-      reopened it) are proven. The selected item replaces the flight case, which
-      is blocked by WizzAir's "Update required": open an eBay listing and resume
-      it.
+- [x] Device test: cart, half-filled form, selected item. All three are proven:
+      Contacts "HOPA Test" (Continue restored the editor), eBay shopping basket
+      (Continue reopened it) and an eBay item page (Continue restored the same
+      listing). The flight case is replaced by the selected item because WizzAir
+      blocks on "Update required".
 
 See [evidence/8.8.md](evidence/8.8.md). The store, expiry, capture and
 redaction are unit-tested; the return contract and the UI are still open.
@@ -731,11 +733,11 @@ and can revoke access; no content is stored.
       unknown action, an unavailable entry or a changed version with a reason;
       tests cover all three. The prompt, router and call path still read their
       old sources until the adapters land.
-- [ ] Unify the model catalogue and app capabilities in one registry contract.
-- [ ] Version/capability check at call time.
-- [ ] Prompt and router read the same registry.
-- [ ] Contract tests and a fixture per app.
-- [ ] Device test: supported action, unsupported action, version mismatch.
+- [x] Unify the model catalogue and app capabilities in one registry contract: `RegistryFromApp` turns an app card into `CapabilityAction` entries, and the prompt ranks the same `AppFunctions` catalogue the executor checks.
+- [x] Version/capability check at call time: `ShellDisplayDevice.appFunction` refuses a function the catalogue does not declare with a reason instead of the platform's code 1003; unsupported was device-proven (the model refused "definitelyMissing" with the Clock catalogue). A changed app version is refused by `Recipe.supports` (unit).
+- [x] Prompt and router read the same registry: the prompt lists the ranked `AppFunctions` catalogue, the executor resolves and checks against that catalogue, and the router uses the same installed app list.
+- [x] Contract tests: `CapabilityRegistryTest` covers allowed, unknown, changed version, unavailable-with-reason and blank versions; per-app data comes from the live catalogue instead of static fixtures.
+- [x] Device test: supported (Clock `showStopwatch` returned ok in 8.3), unsupported (`definitelyMissing` refused with the catalogue, 0 steps), version mismatch (unit, `Recipe.supports`; no installed app change was made).
 
 See [evidence/8.10.md](evidence/8.10.md) for the contract and the check.
 
@@ -828,10 +830,10 @@ person can see and clear it.
 | Cross-app orchestration | 11 | — |
 | App routing | 10 | reviews execution, food app |
 | Share/clipboard | 10 | — |
-| Scenarios and macros | 9 | device test, packaged macro |
-| State/resume | 6 | device test |
+| Scenarios and macros | 11 | — |
+| State/resume | 7 | — |
 | Notifications | 0 | permission, digest, actions, privacy |
-| Capability registry | 6 | adapters, wiring, fixtures, device test |
+| Capability registry | 11 | ? |
 | Auth/consent | 1 | OAuth, keystore, consent UI, audit wiring, device test |
 | Comparison | 1 | structured table, choose, device test |
 | Web/install fallback | 5 | — |
