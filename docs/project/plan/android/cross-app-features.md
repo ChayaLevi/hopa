@@ -560,8 +560,12 @@ installed set or the preference changes, and the reason is visible.
 - [x] Copy buttons on answers and identity fields.
 - [x] SMS `ACTION_SENDTO` for `system.sendMessage`.
 - [ ] "Send selection to <app>" action with a target picker.
-- [ ] Classify the shared text (address, date, amount, link) and offer the
+- [x] Classify the shared text (address, date, amount, link) and offer the
       actions it enables; a plain relay stays in Android's share sheet.
+      `SharedText` is conservative: a link, street address or coordinates,
+      phone, and date/time/weekday produce at most two chips ("Open link",
+      "Navigate", "Call", "Add event"), and a tap sends one normal turn. Amount
+      is not classified yet because no safe action comes from it alone.
 - [ ] Outbound image/file share (not only text).
 - [ ] Audit line: what was shared, to which app, when.
 - [ ] Clipboard writes only on an explicit tap; no background reads.
@@ -709,7 +713,7 @@ person can see and clear it.
 | Typed actions | 2 | contract, validation, result card, partners |
 | Cross-app orchestration | 4 | app-scoped plan, checkpoints, handoff, UI |
 | App routing | 9 | device test |
-| Share/clipboard | 4 | target picker, files, audit, device test |
+| Share/clipboard | 5 | target picker, files, audit, device test |
 | Scenarios and macros | 2 | scenario record, per-step results, per-app check |
 | State/resume | 1 | snapshot, return contract, expiry |
 | Notifications | 0 | permission, digest, actions, privacy |

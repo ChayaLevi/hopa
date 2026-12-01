@@ -261,6 +261,20 @@ fun ChatScreen(
                             .padding(horizontal = 12.dp),
                     )
                 }
+                if (state.sharedActions.isNotEmpty() && state.options.isEmpty()) {
+                    ChoiceChips(
+                        options = state.sharedActions.map { it.label },
+                        onOption = { label ->
+                            state.sharedActions.firstOrNull { it.label == label }?.let { action ->
+                                onInput(action.prompt)
+                                onSend()
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp),
+                    )
+                }
                 state.attachment?.let { attachment ->
                     PendingAttachmentRow(
                         attachment = attachment,

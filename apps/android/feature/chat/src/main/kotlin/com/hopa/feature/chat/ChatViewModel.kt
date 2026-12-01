@@ -89,12 +89,17 @@ class ChatViewModel @Inject constructor(
     }
 
     fun onInput(value: String) {
-        _state.update { it.copy(input = value) }
+        _state.update {
+            it.copy(input = value, sharedActions = com.hopa.catalog.share.SharedText.actions(value))
+        }
     }
 
     /** A deep link or a shared selection lands in the composer, never sent. */
     fun prefill(text: String) {
-        _state.update { it.copy(input = text.trim()) }
+        val value = text.trim()
+        _state.update {
+            it.copy(input = value, sharedActions = com.hopa.catalog.share.SharedText.actions(value))
+        }
     }
 
     // ── Voice ─────────────────────────────────────────────────────────────────
@@ -168,6 +173,7 @@ class ChatViewModel @Inject constructor(
                     input = "",
                     error = null,
                     options = emptyList(),
+                    sharedActions = emptyList(),
                 )
             }
         }
@@ -231,7 +237,7 @@ class ChatViewModel @Inject constructor(
             // display instead of being dropped on the floor.
             if (text.isNotBlank() && container.canStartTask()) {
                 container.startTask(text)
-                _state.update { it.copy(input = "") }
+                _state.update { it.copy(input = "", sharedActions = emptyList()) }
             }
             return
         }
@@ -356,6 +362,7 @@ class ChatViewModel @Inject constructor(
                 liveLabel = liveLabelFor(body, settings.value),
                 error = null,
                 options = emptyList(),
+                sharedActions = emptyList(),
                 attachment = null,
                 attachmentNotice = null,
             )

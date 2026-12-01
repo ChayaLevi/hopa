@@ -3,6 +3,7 @@ package com.hopa.feature.chat
 import com.hopa.contracts.approval.ApprovalRequest
 import com.hopa.contracts.chat.Attachment
 import com.hopa.contracts.chat.Conversation
+import com.hopa.catalog.share.SharedAction
 
 data class ChatUiState(
     val conversations: List<Conversation> = emptyList(),
@@ -29,4 +30,6 @@ data class ChatUiState(
     val pendingPlan: List<String>? = null,
     /** Goals whose proof was saved as a skill in this session. */
     val savedGoals: Set<String> = emptySet(),
+    /** What the text in the composer enables, e.g. Navigate or Call. */
+    val sharedActions: List<SharedAction> = emptyList(),
 )
