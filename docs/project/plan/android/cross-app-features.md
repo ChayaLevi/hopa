@@ -566,10 +566,9 @@ failing app, with one receipt that lists each app and its result.
 - [x] No silent default when two apps tie: `RouteMatch.choices` returns both and
       the hint tells the model to ask which one; no target is chosen.
 - [ ] Device test: taxi, reviews, food, maps. Taxi chose the remembered Uber
-      while Bolt was installed; the answer did not speak the exact reason line.
-      Maps opened the system "Open with" sheet and HOPA could not confirm it.
-      Reviews and food are not run yet.
-- [ ] Say the router reason in the answer, not only carry it in the prompt.
+      while Bolt was installed, and the answer said "Using your Uber app since
+      that's what you used for a taxi before." Maps opened the system "Open with"
+      sheet and HOPA could not confirm it. Reviews and food are not run yet.
 
 **Definition of done:** the same request routes to different apps when the
 installed set or the preference changes, and the reason is visible.

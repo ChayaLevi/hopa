@@ -32,7 +32,7 @@ interface ChatDependencies {
     val runHistory: DbRunHistory
     val skills: SkillStore
     /** A client with no memory still gets an empty one instead of a crash. */
-    val usage: UsageMemoryStore = InMemoryUsageMemory()
+    val usage: UsageMemoryStore get() = InMemoryUsageMemory()
     val runGate: RunGate
     val surfaces: suspend (AppSettings) -> ScreenSourceDevice
     val voice: VoiceRecorder
