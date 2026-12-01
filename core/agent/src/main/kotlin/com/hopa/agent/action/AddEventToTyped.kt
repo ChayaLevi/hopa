@@ -35,8 +35,8 @@ object AddEventToTyped {
         if (installed.none { it.equals(CALENDAR, true) }) {
             return action
         }
-        val draft = EventText.parse(action.text.orEmpty(), now)
-            ?: looseDraft(action.text.orEmpty(), goal, now)
+        val draft = EventText.parse(action.text.orEmpty(), now, zone)
+            ?: looseDraft(action.text.orEmpty(), goal, now, zone)
             ?: return action
         val address = Handoff.of(screenText).address
         val parameters = JsonObject(
@@ -62,8 +62,8 @@ object AddEventToTyped {
      * The model sometimes writes the title without `|time`. The goal still has
      * the time ("tomorrow at 10"), so keep the title and take the time from it.
      */
-    private fun looseDraft(text: String, goal: String, now: LocalDateTime): EventDraft? {
-        val start = CalendarEventTime.parse(goal, now) ?: return null
+    private fun looseDraft(text: String, goal: String, now: LocalDateTime, zone: ZoneId): EventDraft? {
+        val start = CalendarEventTime.parse(goal, now, zone) ?: return null
         val title = text.trim()
             .substringBefore("|")
             .replace(Regex("""(?i)\s+(?:tomorrow|today).*$"""), "")

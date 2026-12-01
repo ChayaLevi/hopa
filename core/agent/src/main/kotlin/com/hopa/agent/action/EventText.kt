@@ -13,7 +13,11 @@ import java.time.format.DateTimeFormatter
 object EventText {
     private val TIME = DateTimeFormatter.ofPattern("H:mm")
 
-    fun parse(text: String, now: LocalDateTime = LocalDateTime.now()): EventDraft? {
+    fun parse(
+        text: String,
+        now: LocalDateTime = LocalDateTime.now(),
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): EventDraft? {
         val parts = text.split("|", limit = 2)
         if (parts.size != 2) {
             return null
@@ -25,9 +29,9 @@ object EventText {
         val start = start(parts[1].trim(), now) ?: return null
         return EventDraft(
             title = title,
-            startMillis = start.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+            startMillis = start.atZone(zone).toInstant().toEpochMilli(),
             endMillis = start.plusHours(1)
-                .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+                .atZone(zone).toInstant().toEpochMilli(),
         )
     }
 
