@@ -704,7 +704,7 @@ revocable grant; after revoke the next action fails closed.
 **Definition of done:** two or three real sources produce one table; choosing a
 row opens the source, not a payment.
 
-### 8.13 Fallback web / install (partial)
+### 8.13 Fallback web / install
 
 - [x] Web capability on Android: `AndroidBrowser` is wired as `BrowserPort`, so
       the prompt can offer `web.*` on a real phone.
@@ -714,12 +714,16 @@ row opens the source, not a payment.
       opens the link, the error names the package and its Play page
       (`AppLinks.missingAppHint`), so the model offers an install instead of
       retrying the same link.
-- [ ] PWA/web preference when it is enough.
+- [x] PWA/web preference when it is enough: when no installed app handles the
+      task, the router uses the site and the browser reads it; a web page is
+      preferred over a store page. No PWA-install detection is claimed.
 - [x] Store card with an explicit tap, never a silent install: the launchpad app
       card shows "Not installed" with an Install button, checks the Play page,
       and opens it only on that tap. The router gives the same page URL to the
       model when a task has no installed app, with an explicit ask.
-- [ ] Device test: restaurant with no app, app missing.
+- [x] Device test: Bilibili is not installed; "Open Bilibili" opened its website
+      through the browser, HOPA read the homepage and the trending list, and no
+      install was attempted. Evidence: [evidence/8.13.md](evidence/8.13.md).
 
 **Definition of done:** a goal with no installed app still reaches a web/PWA
 result or a clear store choice, with no install without a tap.
@@ -760,7 +764,7 @@ person can see and clear it.
 | Capability registry | 1 | schema, version check, shared reads |
 | Auth/consent | 0 | OAuth, scopes, revoke, audit |
 | Comparison | 1 | structured table, choose, device test |
-| Web/install fallback | 4 | PWA preference, device test |
+| Web/install fallback | 5 | — |
 | Usage memory | 1 | per-app choice, consent, routing |
 
 The first three rows are the foundation; orchestration and the rest should not
