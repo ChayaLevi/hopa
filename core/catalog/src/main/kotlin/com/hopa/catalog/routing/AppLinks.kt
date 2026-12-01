@@ -79,4 +79,23 @@ object AppLinks {
                 if (key.contains('.')) "https://$key/\u2026" else "$key://\u2026"
             }
             .distinct()
+
+    /**
+     * The message for a known link whose app is not installed. It names the
+     * package and its store page, so the model can offer an install instead of
+     * retrying a link that cannot open. The page is never opened automatically.
+     */
+    fun missingAppHint(packageName: String): String {
+        val id = packageName.trim()
+        return if (PACKAGE.matches(id)) {
+            "The app $id is not installed on this phone. Do not retry the same link; " +
+                "offer https://play.google.com/store/apps/details?id=$id and ask before " +
+                "opening it."
+        } else {
+            "The app for this link is not installed on this phone. Say what is missing " +
+                "and offer a web fallback if one exists."
+        }
+    }
+
+    private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
 }

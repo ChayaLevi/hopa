@@ -51,7 +51,13 @@ class AndroidSystemPort(
             throw UnsupportedOperationException("no app handles this link")
         }
         if (!launch(view)) {
-            throw UnsupportedOperationException("no app handles this link")
+            throw UnsupportedOperationException(
+                if (target != null) {
+                    com.hopa.catalog.routing.AppLinks.missingAppHint(target)
+                } else {
+                    "no app handles this link"
+                },
+            )
         }
     }
 
