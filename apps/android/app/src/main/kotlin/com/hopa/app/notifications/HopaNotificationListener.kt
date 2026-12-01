@@ -28,6 +28,7 @@ class HopaNotificationListener : NotificationListenerService() {
             if (posted.packageName !in allowed) {
                 return@launch
             }
+            remember(posted)
             val notification = posted.notification ?: return@launch
             val title = notification.extras
                 ?.getCharSequence(Notification.EXTRA_TITLE)
@@ -52,6 +53,41 @@ class HopaNotificationListener : NotificationListenerService() {
                 actions = actions,
                 key = posted.key,
             )
+        }
+    }
+
+    override fun onNotificationRemoved(sbn: StatusBarNotification?) {
+        sbn?.let { forget(it.key) }
+    }
+
+    override fun onListenerDisconnected() {
+        clearLive()
+    }
+
+    companion object {
+        /** The live notification behind a digest row, so a tap can send its action. */
+        private val live = LinkedHashMap<String, StatusBarNotification>()
+
+        private const val MAX_LIVE = 50
+
+        fun live(key: String): StatusBarNotification? = synchronized(live) { live[key] }
+
+        fun remember(sbn: StatusBarNotification) {
+            synchronized(live) {
+                live[sbn.key] = sbn
+                while (live.size > MAX_LIVE) {
+                    val oldest = live.keys.firstOrNull() ?: break
+                    live.remove(oldest)
+                }
+            }
+        }
+
+        fun forget(key: String) {
+            synchronized(live) { live.remove(key) }
+        }
+
+        fun clearLive() {
+            synchronized(live) { live.clear() }
         }
     }
 }

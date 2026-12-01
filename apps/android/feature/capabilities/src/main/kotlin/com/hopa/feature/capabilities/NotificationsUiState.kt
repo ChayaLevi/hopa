@@ -12,5 +12,8 @@ data class AllowedApp(
 data class NotificationsUiState(
     val entries: List<DigestEntry> = emptyList(),
     val apps: List<AllowedApp> = emptyList(),
+    /** Live actions per notification key; empty when the notification is gone. */
+    val live: Map<String, List<NotificationAction>> = emptyMap(),
+    val notice: String = "",
     val loading: Boolean = true,
 )
