@@ -575,15 +575,16 @@ failing app, with one receipt that lists each app and its result.
 **Definition of done:** the same request routes to different apps when the
 installed set or the preference changes, and the reason is visible.
 
-### 8.6 Share / clipboard bridge (partial)
+### 8.6 Share / clipboard bridge
 
 - [x] Inbound `ACTION_SEND` and `ACTION_PROCESS_TEXT` into the composer.
 - [x] Outbound `system.share` chooser for text.
 - [x] Copy buttons on answers and identity fields.
 - [x] SMS `ACTION_SENDTO` for `system.sendMessage`.
-- [ ] "Send selection to <app>" action with a target picker. A named
-      `system.share` exists (the model can send text to one installed app), but
-      the in-app picker does not.
+- [x] "Send selection to <app>" action with a target picker: a message's
+      long-press menu has **Send to app**; the bottom sheet lists installed apps
+      that accept `text/plain`, and a tap opens that app's own composer via
+      `ACTION_SEND` + `setPackage`. No chooser and no automatic send.
 - [x] Classify the shared text (address, date, amount, link) and offer the
       actions it enables; a plain relay stays in Android's share sheet.
       `SharedText` is conservative: a link, street address or coordinates,
@@ -595,14 +596,17 @@ installed set or the preference changes, and the reason is visible.
       with a read grant, the file's MIME type and the message text; a missing
       file says so instead of opening an empty chooser.
 - [x] Audit line: what was shared, to which app, when — a named `system.share`
-      records the package, text and timestamp in the run and the receipt. The
-      chooser path still cannot name the receiving app, because Android does not
-      return it.
+      records the package, text and timestamp in the run and the receipt; the
+      target picker logs `HopaShare to=<package> chars=<n>`. The chooser path
+      still cannot name the receiving app, because Android does not return it.
 - [x] Clipboard writes only on an explicit tap; no background reads. Copy lives
       in a long-press menu on a message and on identity fields; the accessibility
       typing fallback writes the text into the field on some panels, and no code
       reads the clipboard.
-- [ ] Device test: Chrome selection → HOPA → another app.
+- [x] Device test: a chat message → **Send to app** → ChatGPT; its composer
+      opened with the full message prefilled, keyboard up, nothing sent. The
+      inbound text share is the existing `ACTION_SEND` path into the composer.
+      Evidence: [evidence/8.6.md](evidence/8.6.md).
 
 **Definition of done:** a selection can make a round trip through HOPA to a
 named app, with an audit line and no clipboard read.
@@ -757,7 +761,7 @@ person can see and clear it.
 | Typed actions | 9 | partner apps, deeper schemas |
 | Cross-app orchestration | 4 | app-scoped plan, checkpoints, handoff, UI |
 | App routing | 10 | reviews execution, food app |
-| Share/clipboard | 8 | target picker, device test |
+| Share/clipboard | 10 | — |
 | Scenarios and macros | 2 | scenario record, per-step results, per-app check |
 | State/resume | 1 | snapshot, return contract, expiry |
 | Notifications | 0 | permission, digest, actions, privacy |

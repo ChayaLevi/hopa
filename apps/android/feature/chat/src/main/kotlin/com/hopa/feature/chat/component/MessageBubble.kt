@@ -49,6 +49,7 @@ fun MessageBubble(
     onSpeak: (String) -> Unit = {},
     onRetry: () -> Unit = {},
     onUndo: () -> Unit = {},
+    onSendToApp: (String) -> Unit = {},
     goal: String = "",
     saved: Boolean = false,
     onSaveSkill: (String, List<String>) -> Unit = { _, _ -> },
@@ -123,6 +124,13 @@ fun MessageBubble(
                 text = { Text("Copy") },
                 onClick = {
                     clipboard.setText(AnnotatedString(message.text))
+                    menu = false
+                },
+            )
+            DropdownMenuItem(
+                text = { Text("Send to app") },
+                onClick = {
+                    onSendToApp(message.text)
                     menu = false
                 },
             )
