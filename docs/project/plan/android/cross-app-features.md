@@ -778,7 +778,13 @@ result or a clear store choice, with no install without a tap.
       a tie for its task family instead of the prompt merely suggesting it.
 - [x] No inference from clipboard or notifications: only the app field of a run
       record is used.
-- [ ] Device test: two task classes, two different preferred apps.
+- [x] Device test: two task classes, two different preferred apps. Taxi went to
+      the remembered **Uber** (5 steps, 4 confirmed; Uber said "No rides
+      available" and HOPA offered Bolt instead of switching silently).
+      Navigation went to the remembered **Google Maps** (directions sheet:
+      Dizengoff St 50, 41 min, 22 km; 1 step, 1 confirmed). A bare "Navigate to
+      ..." first failed on `system.openLink needs an https or known app link`;
+      naming Maps avoids it. See [evidence/8.14.md](evidence/8.14.md).
 
 **Definition of done:** routing changes after a consented preference, and the
 person can see and clear it.
@@ -792,7 +798,7 @@ person can see and clear it.
 | Deep links | 11 | — |
 | Screen OCR | 12 | — |
 | Typed actions | 9 | partner apps, deeper schemas |
-| Cross-app orchestration | 10 | two real scenarios |
+| Cross-app orchestration | 11 | — |
 | App routing | 10 | reviews execution, food app |
 | Share/clipboard | 10 | — |
 | Scenarios and macros | 2 | scenario record, per-step results, per-app check |
@@ -802,7 +808,7 @@ person can see and clear it.
 | Auth/consent | 0 | OAuth, scopes, revoke, audit |
 | Comparison | 1 | structured table, choose, device test |
 | Web/install fallback | 5 | — |
-| Usage memory | 1 | per-app choice, consent, routing |
+| Usage memory | 6 | — |
 
 The first three rows are the foundation; orchestration and the rest should not
 start before the registry and auth are at least designed.
