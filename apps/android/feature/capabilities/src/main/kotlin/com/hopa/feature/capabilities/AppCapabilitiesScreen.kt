@@ -624,11 +624,11 @@ private fun CapabilityDetail(
                     fontSize = 11.sp,
                     color = HopaColor.TextHint,
                 )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    if (permissionsOpen) "Hide" else "Show",
-                    fontSize = 12.sp,
-                    color = HopaColor.TextSecondary,
+                Spacer(modifier = Modifier.width(6.dp))
+                Icon(
+                    if (permissionsOpen) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                    contentDescription = null,
+                    tint = HopaColor.TextHint,
                 )
             }
             if (permissionsOpen) {
