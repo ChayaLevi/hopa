@@ -571,20 +571,6 @@ private fun CapabilityDetail(
                 runCatching { context.startActivity(intent) }
             }
 
-            val covered = probed.orEmpty().map { it.action }.toSet()
-            val extraDeclared = app.handoffs.count { it.action !in covered }
-            val ways = probed?.let { it.size + app.links.size + extraDeclared }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                if (app.functions.isNotEmpty()) {
-                    SummaryPart("${app.functions.size}", "actions")
-                }
-                SummaryPart(ways?.toString() ?: "\u2026", "ways to open")
-                SummaryPart("${app.surface.permissions.size}", "permissions")
-            }
-
             SectionHeader(Icons.Outlined.Bolt, "Actions HOPA can call", app.functions.size)
             if (app.functions.isNotEmpty()) {
                 FunctionList(app.functions)
