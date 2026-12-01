@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -544,6 +545,10 @@ private fun CapabilityDetail(
 ) {
     val context = LocalContext.current
     var technical by rememberSaveable { mutableStateOf(false) }
+    var probed by remember(app.packageName) { mutableStateOf<List<ProbedIntent>?>(null) }
+    LaunchedEffect(app.packageName) {
+        probed = withContext(Dispatchers.IO) { CallableIntents.probe(context, app.packageName) }
+    }
 
     Scaffold(
         containerColor = HopaColor.Bg,
@@ -565,11 +570,17 @@ private fun CapabilityDetail(
                 runCatching { context.startActivity(intent) }
             }
 
+            val covered = probed.orEmpty().map { it.action }.toSet()
+            val extraDeclared = app.handoffs.count { it.action !in covered }
+            val ways = probed?.let { it.size + app.links.size + extraDeclared }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                SummaryPart("${app.functions.size}", "actions")
+                if (app.functions.isNotEmpty()) {
+                    SummaryPart("${app.functions.size}", "actions")
+                }
+                SummaryPart(ways?.toString() ?: "\u2026", "ways to open")
                 SummaryPart("${app.surface.permissions.size}", "permissions")
             }
 
@@ -580,7 +591,7 @@ private fun CapabilityDetail(
                 MutedRowCard(if (pending) "Reading app functions\u2026" else "None declared")
             }
 
-            WaysToOpen(app)
+            WaysToOpen(app, probed)
 
             SectionHeader(
                 Icons.Outlined.Lock,
@@ -1019,25 +1030,15 @@ private fun LinkList(links: List<String>) {
 }
 
 @Composable
-private fun WaysToOpen(app: AppCapability) {
-    val context = LocalContext.current
-    var probed by remember(app.packageName) {
-        mutableStateOf<List<ProbedIntent>?>(null)
-    }
-    LaunchedEffect(app.packageName) {
-        probed = withContext(Dispatchers.IO) { CallableIntents.probe(context, app.packageName) }
-    }
+private fun WaysToOpen(app: AppCapability, probed: List<ProbedIntent>?) {
     val probedRows = probed.orEmpty()
     val covered = probedRows.map { it.action }.toSet()
     val rows = buildList {
-        probedRows.forEach { add(it.label to it.activity) }
+        probedRows.forEach { add(Triple(it.label, it.activity, it.action)) }
         app.handoffs.filterNot { it.action in covered }.forEach { declared ->
-            add(declared.label to "not checked")
+            add(Triple(declared.label, "not checked", declared.action))
         }
-        app.links.forEach { link -> add("Link" to link) }
-        if (app.surface.mimeTypes.isNotEmpty()) {
-            add("Share types" to app.surface.mimeTypes.joinToString("\u00B7"))
-        }
+        app.links.forEach { link -> add(Triple("Link", link, "android.intent.action.VIEW")) }
     }
     SectionHeader(Icons.Outlined.Link, "Ways to open this app", rows.size)
     Column(
@@ -1050,10 +1051,26 @@ private fun WaysToOpen(app: AppCapability) {
         when {
             probed == null -> OpenRow("Checking what opens this app\u2026", "")
             rows.isEmpty() -> OpenRow("None", "")
-            else -> rows.forEachIndexed { index, (label, value) ->
-                OpenRow(label, value)
-                if (index != rows.lastIndex) {
-                    HorizontalDivider(color = HopaColor.Divider)
+            else -> {
+                val grouped = rows.groupBy { familyOf(it.third) }.toSortedMap()
+                grouped.entries.toList().forEachIndexed { groupIndex, (family, items) ->
+                    Text(
+                        familyName(family),
+                        fontSize = 10.sp,
+                        color = HopaColor.TextHint,
+                        modifier = Modifier.padding(start = 14.dp, top = 8.dp, bottom = 2.dp),
+                    )
+                    items.forEach { (label, value, action) ->
+                        val accepts = if (label == "Share files") {
+                            app.surface.mimeTypes
+                        } else {
+                            emptyList()
+                        }
+                        OpenRow(label, value, action, accepts)
+                    }
+                    if (groupIndex != grouped.size - 1) {
+                        HorizontalDivider(color = HopaColor.Divider)
+                    }
                 }
             }
         }
@@ -1070,41 +1087,126 @@ private fun WaysToOpen(app: AppCapability) {
 }
 
 @Composable
-private fun OpenRow(label: String, value: String) {
-    val wide = value.length > 28
+private fun OpenRow(
+    label: String,
+    value: String,
+    action: String = "",
+    accepts: List<String> = emptyList(),
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(if (wide) 3.dp else 0.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                label,
-                fontSize = 13.sp,
-                color = HopaColor.TextPrimary,
+        Row(
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Column(
                 modifier = Modifier.weight(1f),
-            )
-            if (!wide) {
+                verticalArrangement = Arrangement.spacedBy(1.dp),
+            ) {
+                Text(
+                    label,
+                    fontSize = 13.sp,
+                    lineHeight = 15.sp,
+                    color = HopaColor.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Text(
                     value.ifBlank { "\u2014" },
-                    fontSize = 11.sp,
+                    fontSize = 10.5.sp,
+                    lineHeight = 12.sp,
                     color = HopaColor.TextHint,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            if (action.isNotBlank()) {
+                CodeChip(action.substringAfterLast('.'))
+            }
         }
-        if (wide) {
-            Text(
-                value,
-                fontSize = 11.sp,
-                color = HopaColor.TextHint,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+        if (accepts.isNotEmpty()) {
+            Text("Accepts", fontSize = 10.sp, color = HopaColor.TextHint)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                accepts.forEach { type -> TypeChip(type) }
+            }
         }
     }
+}
+
+@Composable
+private fun CodeChip(text: String) {
+    Box(
+        modifier = Modifier
+            .background(HopaColor.Bg, RoundedCornerShape(6.dp))
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+    ) {
+        Text(
+            text,
+            fontSize = 9.sp,
+            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+            color = HopaColor.TextHint,
+        )
+    }
+}
+
+@Composable
+private fun TypeChip(text: String) {
+    Box(
+        modifier = Modifier
+            .background(HopaColor.Bg, RoundedCornerShape(7.dp))
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+    ) {
+        Text(text, fontSize = 10.sp, color = HopaColor.TextSecondary)
+    }
+}
+
+private fun familyOf(action: String): Int = when (action) {
+    "android.intent.action.MAIN" -> 0
+    "android.intent.action.VIEW" -> 1
+    "android.intent.action.SEND",
+    "android.intent.action.SEND_MULTIPLE",
+    -> 2
+
+    "android.intent.action.SENDTO",
+    "android.intent.action.DIAL",
+    -> 3
+
+    "android.intent.action.INSERT",
+    "android.intent.action.INSERT_OR_EDIT",
+    "android.intent.action.CREATE_DOCUMENT",
+    -> 4
+
+    "android.media.action.IMAGE_CAPTURE",
+    "android.intent.action.GET_CONTENT",
+    "android.intent.action.PICK",
+    "android.intent.action.OPEN_DOCUMENT",
+    "android.intent.action.MEDIA_PLAY_FROM_SEARCH",
+    -> 5
+
+    "android.intent.action.SET_ALARM",
+    "android.intent.action.SET_TIMER",
+    -> 6
+
+    else -> 7
+}
+
+private fun familyName(family: Int): String = when (family) {
+    0 -> "Launch"
+    1 -> "Open"
+    2 -> "Share"
+    3 -> "Message and call"
+    4 -> "Create"
+    5 -> "Media and files"
+    6 -> "Clock and timers"
+    else -> "Other"
 }
 
 @Composable
@@ -1114,7 +1216,7 @@ private fun MutedRowCard(text: String) {
             .fillMaxWidth()
             .background(HopaColor.Surface, RoundedCornerShape(18.dp))
             .border(1.dp, HopaColor.Divider, RoundedCornerShape(18.dp))
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
         Text(text, fontSize = 12.sp, color = HopaColor.TextHint)
     }
