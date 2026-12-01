@@ -53,6 +53,7 @@ fun CapabilitiesScreen(
     onOpenSkills: () -> Unit,
     onOpenAppCapabilities: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
+    onOpenConnectedApps: () -> Unit = {},
     accountTitle: String = "Sign in",
     accountHint: String = "Connect this phone with your computer",
     onOpenAccount: () -> Unit = {},
@@ -168,6 +169,12 @@ fun CapabilitiesScreen(
                 title = "Notifications",
                 subtitle = "Today's alerts from the apps you allow",
                 onClick = onOpenNotifications,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Tile(
+                title = "Connected apps",
+                subtitle = "Apps HOPA may act in; revoke any time",
+                onClick = onOpenConnectedApps,
                 modifier = Modifier.fillMaxWidth(),
             )
 

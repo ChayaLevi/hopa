@@ -21,4 +21,5 @@ interface CapabilitiesDependencies {
     val appFunctions: AppFunctionCatalog
     val usage: UsageMemoryStore
     val notifications: NotificationDigest
+    val grants: com.hopa.catalog.registry.GrantStore
 }

@@ -85,5 +85,8 @@ sealed interface HopaDestination {
     data object Notifications : HopaDestination
 
     @Serializable
+    data object ConnectedApps : HopaDestination
+
+    @Serializable
     data class AppCard(val name: String) : HopaDestination
 }
