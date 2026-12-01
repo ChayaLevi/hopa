@@ -754,7 +754,11 @@ are refused with a reason from the registry.
 - [x] Threat model: token theft, confused deputy, replay. Written in
       [evidence/8.11.md](evidence/8.11.md): scopes only, app+scope per action,
       current time and current grant on every check.
-- [ ] Device test: link, act, revoke.
+- [ ] Device test: link, act, revoke. The grant/act/revoke behaviour is proven on
+      the device via the persisted store and the debug hook: with `act` granted,
+      Clock `showStopwatch` ran; after a revoked record the same call was refused
+      ("no longer has an active permission grant"). The OAuth link itself and
+      the consent screen are not built yet.
 
 **Definition of done:** HOPA can act for the person in one app with a scoped,
 revocable grant; after revoke the next action fails closed.

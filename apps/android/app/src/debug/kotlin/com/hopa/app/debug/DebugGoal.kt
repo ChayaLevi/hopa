@@ -29,7 +29,9 @@ class DebugGoal : BroadcastReceiver() {
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 val settings = container.settings.settings.first()
-                container.useGate(settings.trustedApps.toList())
+                // Debug hook: skip the approval sheet so the action reaches the
+                // executor; the grant gate inside it still applies.
+                container.useGate(settings.trustedApps.toList(), autonomous = true)
                 val device = container.surfaces(settings)
                 try {
                     val request = container.request(
