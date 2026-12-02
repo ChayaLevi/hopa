@@ -47,8 +47,20 @@ class ConnectedAppsViewModel @Inject constructor(
                 .distinctBy { it.packageName }
                 .sortedBy { it.label.lowercase() }
                 .map { AppChoice(it.packageName, it.label) }
+            val providers = withContext(Dispatchers.IO) {
+                runCatching { deps.oauthProviders.all() }.getOrDefault(emptyList())
+            }
+            val linked = withContext(Dispatchers.IO) {
+                runCatching { deps.linkedAccounts.list() }.getOrDefault(emptyList())
+            }
             _state.update {
-                it.copy(grants = grants, apps = apps, loading = false)
+                it.copy(
+                    grants = grants,
+                    apps = apps,
+                    providers = providers,
+                    linked = linked,
+                    loading = false,
+                )
             }
         }
     }
@@ -74,6 +86,28 @@ class ConnectedAppsViewModel @Inject constructor(
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
                 runCatching { deps.grants.revoke(app) }
+            }
+            refresh()
+        }
+    }
+
+    /** Opens the provider's page; the redirect comes back to MainActivity. */
+    fun link(providerId: String) {
+        val url = deps.oauthLink.start(providerId) ?: return
+        runCatching {
+            deps.context.startActivity(
+                android.content.Intent(
+                    android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse(url),
+                ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
+    }
+
+    fun unlink(providerId: String) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                runCatching { deps.oauthLink.unlink(providerId) }
             }
             refresh()
         }

@@ -114,6 +114,31 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         java.io.File(context.filesDir, "comparisons.json"),
     )
 
+    override val oauthProviders = com.hopa.stores.OAuthProviderStore(
+        java.io.File(context.filesDir, "providers.json"),
+    )
+
+    override val linkedAccounts = com.hopa.stores.LinkedAccountStore(
+        java.io.File(context.filesDir, "linked-accounts.json"),
+    )
+
+    private val oauthTokenClient = com.hopa.app.link.oauth.OAuthTokenClient()
+
+    val oauth = com.hopa.app.link.oauth.OAuthFlow(
+        providers = oauthProviders,
+        accounts = linkedAccounts,
+        tokens = com.hopa.stores.OAuthTokenStore(KeystoreSecretStore(context)),
+        exchange = oauthTokenClient::exchange,
+        revoke = oauthTokenClient::revoke,
+    )
+
+    override val oauthLink: com.hopa.feature.capabilities.OAuthLinkPort =
+        object : com.hopa.feature.capabilities.OAuthLinkPort {
+            override fun start(providerId: String): String? = oauth.start(providerId)
+
+            override suspend fun unlink(providerId: String) = oauth.unlink(providerId)
+        }
+
     private val comparisonPort = object : com.hopa.contracts.turn.ComparisonPort {
         override fun show(rows: List<com.hopa.contracts.turn.ComparisonRow>) {
             comparisons.save("", rows)

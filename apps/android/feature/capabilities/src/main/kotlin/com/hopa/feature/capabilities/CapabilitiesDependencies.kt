@@ -24,4 +24,7 @@ interface CapabilitiesDependencies {
     val grants: com.hopa.catalog.registry.GrantStore
     val notificationActions: NotificationActionPort
     val comparisons: com.hopa.stores.ComparisonStore
+    val oauthProviders: com.hopa.stores.OAuthProviderStore
+    val linkedAccounts: com.hopa.stores.LinkedAccountStore
+    val oauthLink: OAuthLinkPort
 }
