@@ -182,10 +182,10 @@ public static class BoardRows
         var rows = new List<BoardRow>
         {
             new(state, status.LostEpoch is { } lost ? $"Private items from key version {lost} can no longer be read." : ""),
-            new("This PC's code", status.OwnFingerprint, Fingerprint: status.OwnFingerprint),
+            new("This PC's code (show it on the other device)", status.OwnFingerprint, Fingerprint: status.OwnFingerprint),
         };
         rows.AddRange(status.ToVerify.Select(peer => new BoardRow(
-            "Compare with the other device",
+            "Code of the device offering the key: check it matches what that device shows",
             peer.Fingerprint,
             "Check",
             Actions: new[] { new BoardAction("The codes match", "verify") },
