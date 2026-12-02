@@ -73,6 +73,7 @@ particular, do not merge OCR or call deep links "safe".
 | Notifications | Today's notifications from chosen apps in one list; act with the app's own buttons. | partial |
 | Capability registry | One schema of app actions, parameters, versions and auth. | partial |
 | Cross-app auth | Scoped, revocable grants to act for the person in an app. | partial |
+| Provider API | Call an app's documented HTTP API with a scoped, revocable token; structured results. | not started |
 | Comparison | Collect options from several sources into one table and choose. | partial |
 | Fallback web / install | Open web/PWA or store when the app is missing; never silent install. | partial |
 | Usage memory | Remember which app the person uses for a task and route there. | partial |
@@ -107,7 +108,7 @@ rest either drive the UI or hand off to the OS.
 | `system.settings` | `ACTION_APPLICATION_DETAILS_SETTINGS` or `ACTION_APP_NOTIFICATION_SETTINGS`; opens the exact settings screen. | Settings | planned |
 | **App-declared function** (`app.function`) | Calls an action the target app itself declares (AppFunctions) with JSON parameters and returns a structured result; no taps. | The hidden helper today; a stock phone gets "not available" | helper only |
 | **Notification action** | Invokes the notification's own `Notification.Action` / `RemoteInput` through its `PendingIntent`; the target app acts as itself. | `NotificationListenerService` and per-app opt-in | planned |
-| **OAuth-scoped API** (service) | Acts through the provider's official API with a token and a scope, e.g. Google Calendar `calendar.events` to create or cancel an event. The app only shows the result. | The provider's OAuth consent | planned |
+| **OAuth-scoped API** (service) | Acts through the provider's official API with a token and a scope, e.g. Google Calendar `calendar.events` to create or cancel an event. The app only shows the result. | The provider's OAuth consent | planned (auth ready) |
 | **Web fallback** (`web.navigate/read/click/type`) | Drives a website in an off-screen WebView; not an installed app, used only when no target app handles the task. | Internet; `https` only | shipped |
 
 **Not an installed-app channel:** MCP is a service endpoint (a tool server), not an app; it is not part of this table.
@@ -858,6 +859,37 @@ result or a clear store choice, with no install without a tap.
 **Definition of done:** routing changes after a consented preference, and the
 person can see and clear it.
 
+### 8.15 Provider API channel
+
+The authorization half is in place per ADR-0034 (OAuth, keystore tokens, scoped
+grants, Link/Unlink); this channel adds the calls themselves.
+
+- [ ] Provider registry entries carry operations, not only OAuth metadata:
+      operation id, HTTP method and path, request/response schema, required scope
+      (`read`/`act`) and whether the operation writes anything.
+- [ ] A new action kind (`api.call`) names the provider, the operation and JSON
+      parameters; the executor resolves it against the registry and refuses an
+      operation the provider does not declare, with a reason.
+- [ ] Token at the HTTP boundary: read the access token only after the grant
+      check, inject the header, refresh once on 401, persist a rotated refresh
+      token, and never put a token in the prompt, a record or an error message.
+- [ ] Structured result: map the response into the step payload (bounded text)
+      and add an audit line with provider, operation and scope (no token).
+- [ ] Risk: read operations are allowed; a write/order/payment always asks
+      through the same gate, and a payment is never performed from a table.
+- [ ] Capability UI: the provider's operations and required scopes are visible;
+      Link/Unlink stays as it is.
+- [ ] Failure rules: 401 → refresh once then re-link; 403 → missing scope;
+      429/5xx → bounded retry/backoff; no silent fallback to UI automation.
+- [ ] Tests: a fake provider (MockWebServer) for call, refresh, 403 and 429, and
+      a registry contract test; the record carries no token text.
+- [ ] Device test: one read-only hotel search from two or three providers feeds
+      the 8.12 table; no purchase.
+
+**Definition of done:** one read operation returns structured rows without
+opening the app; the token never leaves the phone except to its provider; a
+write is refused without approval.
+
 ---
 
 ## 9. Checklist summary
@@ -872,10 +904,11 @@ person can see and clear it.
 | Share/clipboard | 10 | — |
 | Scenarios and macros | 11 | — |
 | State/resume | 7 | — |
-| Notifications | 0 | permission, digest, actions, privacy |
+| Notifications | 7 | device test |
 | Capability registry | 11 | ? |
-| Auth/consent | 1 | OAuth, keystore, consent UI, audit wiring, device test |
-| Comparison | 1 | structured table, choose, device test |
+| Auth/consent | 7 | device test |
+| Provider API | 0 | operations, api.call, token injection, approval, device test |
+| Comparison | 5 | three-source device test |
 | Web/install fallback | 5 | — |
 | Usage memory | 6 | — |
 
