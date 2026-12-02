@@ -27,8 +27,9 @@ class ConnectedAppsViewModel @Inject constructor(
             }
             val labels = installed.associate { it.packageName to it.label }
             val now = System.currentTimeMillis()
-            val grants = runCatching { deps.grants.list() }.getOrDefault(emptyList())
-                .map { grant ->
+            val grants = withContext(Dispatchers.IO) {
+                runCatching { deps.grants.list() }.getOrDefault(emptyList())
+            }.map { grant ->
                     GrantRow(
                         app = grant.app,
                         label = labels[grant.app] ?: grant.app,
