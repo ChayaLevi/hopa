@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -12,7 +13,6 @@ import com.hopa.stores.DEFAULT_BACKEND_URL
 import com.hopa.stores.SecretStore
 import com.hopa.stores.SettingsRepository
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.settingsDataStore by preferencesDataStore(name = "hopa_settings")
@@ -25,8 +25,13 @@ class DataStoreSettingsRepository(
         context.settingsDataStore.data.map(DataStoreSettingsRepository::settingsFrom)
 
     override suspend fun update(transform: (AppSettings) -> AppSettings) {
-        val next = transform(settings.first())
         context.settingsDataStore.edit { prefs ->
+            // Transform the current preferences inside `edit`, not a snapshot
+            // read outside it: two writers that both read first would otherwise
+            // write whole-map snapshots and silently revert each other (the
+            // sync cursor, the title record and the credential epoch all share
+            // this path with the UI and the sign-in flow).
+            val next = transform(settingsFrom(prefs))
             prefs[PROVIDER] = next.provider
             prefs[ENDPOINT] = next.endpoint
             prefs[MODEL] = next.model
@@ -45,16 +50,24 @@ class DataStoreSettingsRepository(
             prefs[INSTANT_COMMANDS] = next.instantCommands
             prefs[STEP_SOURCE] = next.stepSource
             prefs[TREE_RANKER] = next.treeRanker
+            prefs[OCR] = next.ocr
             prefs[CLOUD_FALLBACK] = next.cloudFallback
             prefs[VISION] = next.vision
             prefs[MASCOT_FRAMED] = next.mascotFramed
             prefs[TRUSTED_APPS] = next.trustedApps
+            prefs[NOTIFICATION_APPS] = next.notificationApps
             prefs[DECISION_MODE] = next.decisionMode
             prefs[SHADOW_DECISIONS] = next.shadowDecisions
             prefs[ACCEPTED_MODEL_LICENCES] = next.acceptedModelLicences
             prefs[BACKEND_URL] = next.backendUrl
             prefs[BACKEND_DEVICE_ID] = next.backendDeviceId
             prefs[BACKEND_HOUSEHOLD_ID] = next.backendHouseholdId
+            prefs[BACKEND_SYNC_SEQ] = next.backendSyncSeq
+            prefs[BACKEND_SYNC_HOUSEHOLD_ID] = next.backendSyncHouseholdId
+            prefs[BACKEND_SYNC_DEVICE_ID] = next.backendSyncDeviceId
+            prefs[BACKEND_SYNCED_TITLES] = next.backendSyncedTitles
+            prefs[BACKEND_SYNCED_TITLES_HOUSEHOLD_ID] = next.backendSyncedTitlesHouseholdId
+            prefs[BACKEND_CREDENTIAL_EPOCH] = next.backendCredentialEpoch
             prefs[ACCOUNT_SKIPPED] = next.accountSkipped
             prefs[BACKEND_PHONE] = next.backendPhone
         }
@@ -116,6 +129,12 @@ class DataStoreSettingsRepository(
                 backendUrl = DEFAULT_BACKEND_URL,
                 backendDeviceId = "",
                 backendHouseholdId = "",
+                backendSyncSeq = 0,
+                backendSyncHouseholdId = "",
+                backendSyncDeviceId = "",
+                backendSyncedTitles = "",
+                backendSyncedTitlesHouseholdId = "",
+                backendCredentialEpoch = 0,
                 backendPhone = "",
             )
         }
@@ -145,16 +164,24 @@ class DataStoreSettingsRepository(
             instantCommands = prefs[INSTANT_COMMANDS] ?: true,
             stepSource = prefs[STEP_SOURCE] ?: if (prefs[KNOWN_GRAPHS] == false) "model" else "auto",
             treeRanker = prefs[TREE_RANKER] ?: false,
+            ocr = prefs[OCR] ?: false,
             cloudFallback = prefs[CLOUD_FALLBACK] ?: false,
             vision = prefs[VISION] ?: false,
             mascotFramed = prefs[MASCOT_FRAMED] ?: false,
             trustedApps = prefs[TRUSTED_APPS] ?: emptySet(),
+            notificationApps = prefs[NOTIFICATION_APPS] ?: emptySet(),
             decisionMode = prefs[DECISION_MODE] ?: "off",
             shadowDecisions = prefs[SHADOW_DECISIONS] ?: false,
             acceptedModelLicences = prefs[ACCEPTED_MODEL_LICENCES] ?: emptySet(),
             backendUrl = prefs[BACKEND_URL] ?: DEFAULT_BACKEND_URL,
             backendDeviceId = prefs[BACKEND_DEVICE_ID] ?: "",
             backendHouseholdId = prefs[BACKEND_HOUSEHOLD_ID] ?: "",
+            backendSyncSeq = prefs[BACKEND_SYNC_SEQ] ?: 0,
+            backendSyncHouseholdId = prefs[BACKEND_SYNC_HOUSEHOLD_ID] ?: "",
+            backendSyncDeviceId = prefs[BACKEND_SYNC_DEVICE_ID] ?: "",
+            backendSyncedTitles = prefs[BACKEND_SYNCED_TITLES] ?: "",
+            backendSyncedTitlesHouseholdId = prefs[BACKEND_SYNCED_TITLES_HOUSEHOLD_ID] ?: "",
+            backendCredentialEpoch = prefs[BACKEND_CREDENTIAL_EPOCH] ?: 0,
             accountSkipped = prefs[ACCOUNT_SKIPPED] ?: false,
             backendPhone = prefs[BACKEND_PHONE] ?: "",
         )
@@ -178,16 +205,25 @@ class DataStoreSettingsRepository(
         val KNOWN_GRAPHS = booleanPreferencesKey("known_graphs")
         val STEP_SOURCE = stringPreferencesKey("step_source")
         val TREE_RANKER = booleanPreferencesKey("tree_ranker")
+        val OCR = booleanPreferencesKey("ocr")
         val CLOUD_FALLBACK = booleanPreferencesKey("cloud_fallback")
         val VISION = booleanPreferencesKey("vision")
         val MASCOT_FRAMED = booleanPreferencesKey("mascot_framed")
         val TRUSTED_APPS = stringSetPreferencesKey("trusted_apps")
+        val NOTIFICATION_APPS = stringSetPreferencesKey("notification_apps")
         val DECISION_MODE = stringPreferencesKey("decision_mode")
         val SHADOW_DECISIONS = booleanPreferencesKey("shadow_decisions")
         val ACCEPTED_MODEL_LICENCES = stringSetPreferencesKey("accepted_model_licences")
         val BACKEND_URL = stringPreferencesKey("backend_url")
         val BACKEND_DEVICE_ID = stringPreferencesKey("backend_device_id")
         val BACKEND_HOUSEHOLD_ID = stringPreferencesKey("backend_household_id")
+        val BACKEND_SYNC_SEQ = longPreferencesKey("backend_sync_seq")
+        val BACKEND_SYNC_HOUSEHOLD_ID = stringPreferencesKey("backend_sync_household_id")
+        val BACKEND_SYNC_DEVICE_ID = stringPreferencesKey("backend_sync_device_id")
+        val BACKEND_SYNCED_TITLES = stringPreferencesKey("backend_synced_titles")
+        val BACKEND_SYNCED_TITLES_HOUSEHOLD_ID =
+            stringPreferencesKey("backend_synced_titles_household_id")
+        val BACKEND_CREDENTIAL_EPOCH = longPreferencesKey("backend_credential_epoch")
         val ACCOUNT_SKIPPED = booleanPreferencesKey("account_skipped")
         val BACKEND_PHONE = stringPreferencesKey("backend_phone")
         const val MODEL_KEY = "model_key"

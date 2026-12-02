@@ -38,9 +38,10 @@ import com.hopa.app.link.push.FirebaseToken
 
 /**
  * A bound on a hang, not a latency assertion: a loaded CI runner can take
- * seconds to claim and open the MockWebServer link.
+ * seconds to claim and open the MockWebServer link. 10 s was reached under the
+ * full suite, so the bound is generous while still failing a real hang.
  */
-private const val WAIT_MS = 10_000L
+private const val WAIT_MS = 30_000L
 
 class BackendSessionTest {
     @Test
@@ -298,6 +299,30 @@ class BackendSessionTest {
     }
 
     @Test
+    fun `a sync changed seq reaches the app handler once and carries no text`() = runBlocking {
+        val settings = FakeSettings().paired("wss://x/v1/gateway")
+        val created = CompletableDeferred<FakeLink>()
+        val session = session(settings, linkFactory = { credentials, _, _, pushToken, refresh ->
+            FakeLink(credentials, pushToken, refresh).also { created.complete(it) }
+        })
+        val seen = CopyOnWriteArrayList<Long>()
+        session.onSyncChanged = { seq -> seen += seq }
+        try {
+            session.onForeground()
+            val link = withTimeout(WAIT_MS) { created.await() }
+            withTimeout(WAIT_MS) { while (link.onSyncChanged == null) delay(10) }
+
+            requireNotNull(link.onSyncChanged).invoke(5L)
+
+            withTimeout(WAIT_MS) { while (seen.isEmpty()) delay(10) }
+            // Only the seq crosses the boundary: nothing about a payload can leak.
+            assertEquals(listOf(5L), seen)
+        } finally {
+            session.disconnect()
+        }
+    }
+
+    @Test
     fun `a refresh keeps the v1 gateway socket, not the HTTP origin`() = runBlocking {
         val server = pairingServer(MockResponse().setResponseCode(201).setBody(claimResponse()))
         try {
@@ -383,8 +408,17 @@ class BackendSessionTest {
                 privateKey = "key",
             )
 
+            // The factory appends the link before connect() calls start() on
+            // it, so wait for both: a bare size check can observe the window in
+            // between and see a link that has not started yet. Nudge the
+            // foreground again while waiting: onForeground is idempotent (it
+            // returns when a link exists), and it keeps this test independent of
+            // how fast the settings collector subscribes on a loaded runner.
             withTimeout(WAIT_MS) {
-                while (links.isEmpty()) delay(10)
+                while (links.isEmpty() || !links.first().started) {
+                    session.onForeground()
+                    delay(20)
+                }
             }
             assertEquals(1, links.size)
             assertTrue(links.first().started)

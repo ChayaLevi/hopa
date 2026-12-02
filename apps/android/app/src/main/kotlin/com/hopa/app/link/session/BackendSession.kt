@@ -70,6 +70,22 @@ class BackendSession(
     @Volatile
     var onDiagnostic: (suspend (BackendEnvelope) -> Unit)? = null
 
+    /** A peer wrote up to this seq; the app pulls after its own cursor. */
+    @Volatile
+    var onSyncChanged: (suspend (Long) -> Unit)? = null
+
+    /** A relayed reply to a task this phone sent (`task.ack`, `task.result`, …). */
+    @Volatile
+    var onReply: (suspend (BackendEnvelope) -> Unit)? = null
+
+    /**
+     * A gateway `error` frame: the server refused a message this phone sent. The
+     * link already routes `error` with the board frames; the session narrows it
+     * to refusals so a composer can match one by its trace.
+     */
+    @Volatile
+    var onError: (suspend (BackendEnvelope) -> Unit)? = null
+
     /** The live socket, for the runner that answers a delivery on it. */
     fun currentLink(): BackendLink? = link
 
@@ -116,6 +132,13 @@ class BackendSession(
                 if (!primed) {
                     primed = true
                     observed = current.backendDeviceId
+                    // A sign-in can store the identity before this collector
+                    // starts. That value is then the first emission, not a
+                    // change, so open it here; connect is idempotent and the
+                    // onForeground call may already have run.
+                    if (observed.isNotBlank() && foreground) {
+                        connect()
+                    }
                     return@collect
                 }
                 if (current.backendDeviceId != observed) {
@@ -282,6 +305,18 @@ class BackendSession(
             onTask?.invoke(envelope)
         }
         created.onApproval = { envelope -> onApproval?.invoke(envelope) }
+        // A task reply addressed here is a composer's answer, never a goal.
+        created.onReply = { envelope -> onReply?.invoke(envelope) }
+        // A top-level `error` is a refusal; the link routes it with board frames,
+        // so the session narrows it before a composer sees it.
+        created.onBoard = { envelope ->
+            if (envelope.type == "error") {
+                onError?.invoke(envelope)
+            }
+        }
+        // A sync notification is a seq only. The link delivers it off the reader,
+        // so a slow pull cannot stall the socket.
+        created.onSyncChanged = { seq -> onSyncChanged?.invoke(seq) }
         created.onDiagnostic = { envelope ->
             // A diagnostic is plaintext and never goal-bearing; always ack it on
             // the link it arrived on, even when the handler throws, and never let

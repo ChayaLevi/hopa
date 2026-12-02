@@ -37,6 +37,11 @@ object EnvelopeValidator {
         "board.op",
         "board.op.ack",
         "board.changed",
+        // Sync v0 (issue #32 Phase 2): after a push, the sender's other devices
+        // of the same member hear that a seq exists. The body is only
+        // `{"seq": N}`; like `board.changed` it is not validated further, so a
+        // malformed seq is ignored by the client rather than refused.
+        "sync.changed",
         "error",
         "ping",
         "pong",

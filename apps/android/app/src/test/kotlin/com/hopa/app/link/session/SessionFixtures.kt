@@ -64,6 +64,7 @@ internal object SessionFixtures {
         override var onTask: (suspend (BackendEnvelope) -> Unit)? = null
         override var onApproval: (suspend (BackendEnvelope) -> Unit)? = null
         override var onDiagnostic: (suspend (BackendEnvelope) -> Unit)? = null
+        override var onSyncChanged: (suspend (Long) -> Unit)? = null
 
         @Volatile
         var started = false
@@ -152,6 +153,7 @@ internal object SessionFixtures {
                 backendUrl = "",
                 backendDeviceId = "",
                 backendHouseholdId = "",
+                backendCredentialEpoch = 0,
             )
         }
     }

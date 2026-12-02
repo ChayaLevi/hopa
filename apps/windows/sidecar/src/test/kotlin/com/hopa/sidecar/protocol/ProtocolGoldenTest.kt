@@ -32,6 +32,10 @@ class ProtocolGoldenTest {
             Protocol.taskRefused("t-1", "task.start", "unsupported"),
             Protocol.backendPair("pair-1", accepted = true),
             Protocol.turnEnd("r-1", "c-1", "T", "A", emptyList(), chainOk = true),
+            Protocol.chatChanged("c-1"),
+            Protocol.taskSent("r-1", "t-1"),
+            Protocol.devicesList("d-1", emptyList()),
+            Protocol.devicesError("d-2", "E_AUTH"),
             Protocol.boardState(
                 "b-1",
                 kotlinx.serialization.json.Json.parseToJsonElement(

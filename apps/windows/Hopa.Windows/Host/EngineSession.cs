@@ -21,6 +21,7 @@ public sealed class EngineSession : IAsyncDisposable
         Client.SessionUpdated += message => SessionUpdated?.Invoke(message);
         Client.StepReceived += message => StepReceived?.Invoke(message);
         Client.SecretPut += OnSecretPut;
+        Client.ChatChanged += (_, args) => ChatChanged?.Invoke(args.ConversationId);
     }
 
     public EngineHostClient Client { get; }
@@ -68,6 +69,9 @@ public sealed class EngineSession : IAsyncDisposable
             ? $"board: kept the private key of epoch {epoch} in Credential Manager"
             : $"board: Credential Manager refused the private key of epoch {epoch}");
     }
+
+    /// <summary>A conversation changed on the engine (a sync pass); only its id.</summary>
+    public event Action<string>? ChatChanged;
 
     public async ValueTask DisposeAsync()
     {

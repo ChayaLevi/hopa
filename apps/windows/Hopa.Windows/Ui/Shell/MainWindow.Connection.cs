@@ -47,6 +47,7 @@ public partial class MainWindow : Window
                 var executed = message["executed"]?.GetValue<bool>() == true;
                 Log($"step {index}: {action} tier={tier} executed={executed}");
             };
+            started.ChatChanged += OnChatChanged;
 
             session = started;
             client = started.Client;

@@ -5,6 +5,7 @@ import com.hopa.sidecar.backend.BackendAdmission
 import com.hopa.sidecar.browser.HostBrowser
 import com.hopa.sidecar.backend.BackendSession
 import com.hopa.sidecar.backend.BackendSessionStore
+import com.hopa.sidecar.backend.BackendSyncHost
 import com.hopa.sidecar.backend.EngineTaskRunner
 import com.hopa.sidecar.backend.GatewayHost
 import com.hopa.sidecar.backend.PhoneDirectory
@@ -93,11 +94,20 @@ internal fun runProtocol(options: CliOptions) {
     val backendScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val sessionPath = dataDir.resolve("backend-session.json")
     val sessionStore = BackendSessionStore(sessionPath)
+    val sync = BackendSyncHost(
+        sessions = sessionStore::load,
+        chats = store,
+        cursorFile = dataDir.resolve("sync-cursor.json"),
+        notify = { conversationId -> io.send(Protocol.chatChanged(conversationId)) },
+        log = io::log,
+        scope = backendScope,
+    )
     val runner = EngineTaskRunner(
         startTurn = { id, goal -> engine.startTurn(id, goal, conversationId = null) },
         cancelTurn = engine::cancel,
     )
     engine.onTurnEnd = runner::complete
+    engine.onLocalChange = sync::onLocalChange
     val phones = PhoneDirectory()
     val boardOut = object : BoardOut {
         override fun send(frame: JsonObject) = io.send(frame)
@@ -114,6 +124,7 @@ internal fun runProtocol(options: CliOptions) {
         scope = backendScope,
         config = config,
         phones = phones,
+        sync = sync,
         onStatus = io::send,
         boards = boards,
     )
@@ -170,7 +181,7 @@ internal fun runProtocol(options: CliOptions) {
     val dispatcher = Dispatcher(
         io = io,
         handlers = listOf(
-            ConversationHandler(io, store),
+            ConversationHandler(io, store, sync::onLocalChange),
             TurnHandler(io, engine),
             FileHandler(io, attachments),
             MemoryHandler(io, memory),
@@ -181,7 +192,7 @@ internal fun runProtocol(options: CliOptions) {
             ProfilesHandler(io, config),
             CapabilitiesHandler(io, capabilities),
             ConfigHandler(io, config),
-            TaskHandler(io, tasks),
+            TaskHandler(io, tasks, gateways, gateways, backendScope),
             BrowserHandler(browser),
             DeviceHandler(io, device),
             ApprovalHandler(io, approval, config, phoneKeys),

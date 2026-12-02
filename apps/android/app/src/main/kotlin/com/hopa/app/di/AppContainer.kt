@@ -13,6 +13,12 @@ import com.hopa.app.BuildConfig
 import com.hopa.app.link.push.PushTokenFetch
 import com.hopa.app.link.push.FirebaseToken
 import com.hopa.app.link.session.BackendLaunchName
+import com.hopa.app.link.sync.BackendSync
+import com.hopa.app.link.sync.LiveSyncTrigger
+import com.hopa.app.link.sync.SyncOutcome
+import com.hopa.app.link.sync.SyncOwner
+import com.hopa.app.link.sync.SyncOwnership
+import com.hopa.app.link.sync.SyncedConversationStore
 import com.hopa.app.link.remote.ProcessedTaskStore
 import com.hopa.app.link.remote.RemoteRunRequest
 import com.hopa.app.link.remote.RemoteTaskRunner
@@ -77,6 +83,7 @@ import com.hopa.stores.ConversationStore
 import com.hopa.stores.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -89,6 +96,62 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     EasyDependencies, PowerDependencies, LaunchpadDependencies, CapabilitiesDependencies,
     ExecutionDependencies, LocalModelHost {
     override val context: Context = context.applicationContext
+
+    init {
+        // One persisted grant store for this process; the action path reads it
+        // per call so a revoke takes effect on the next step.
+        com.hopa.catalog.registry.Grants.store =
+            com.hopa.catalog.registry.GrantStore(java.io.File(context.filesDir, "grants.json"))
+    }
+
+    /** Today's opted-in notifications for the digest; the body is never stored. */
+    override val notifications = com.hopa.stores.NotificationDigest(
+        java.io.File(context.filesDir, "notifications.json"),
+    )
+
+    /** The latest read-only comparisons the table shows. */
+    override val comparisons = com.hopa.stores.ComparisonStore(
+        java.io.File(context.filesDir, "comparisons.json"),
+    )
+
+    override val oauthProviders = com.hopa.stores.OAuthProviderStore(
+        java.io.File(context.filesDir, "providers.json"),
+    )
+
+    override val linkedAccounts = com.hopa.stores.LinkedAccountStore(
+        java.io.File(context.filesDir, "linked-accounts.json"),
+    )
+
+    private val oauthTokenClient = com.hopa.app.link.oauth.OAuthTokenClient()
+
+    val oauth = com.hopa.app.link.oauth.OAuthFlow(
+        providers = oauthProviders,
+        accounts = linkedAccounts,
+        tokens = com.hopa.stores.OAuthTokenStore(KeystoreSecretStore(context)),
+        exchange = oauthTokenClient::exchange,
+        revoke = oauthTokenClient::revoke,
+    )
+
+    override val oauthLink: com.hopa.feature.capabilities.OAuthLinkPort =
+        object : com.hopa.feature.capabilities.OAuthLinkPort {
+            override fun start(providerId: String): String? = oauth.start(providerId)
+
+            override suspend fun unlink(providerId: String) = oauth.unlink(providerId)
+        }
+
+    private val comparisonPort = object : com.hopa.contracts.turn.ComparisonPort {
+        override fun show(rows: List<com.hopa.contracts.turn.ComparisonRow>) {
+            comparisons.save("", rows)
+        }
+    }
+
+    /** The persisted grants the Connected apps screen reads and revokes. */
+    override val grants: com.hopa.catalog.registry.GrantStore
+        get() = requireNotNull(com.hopa.catalog.registry.Grants.store)
+
+    /** Sends a notification's own action; the live PendingIntent never leaves memory. */
+    override val notificationActions: com.hopa.feature.capabilities.NotificationActionPort =
+        com.hopa.app.notifications.AndroidNotificationActions(context)
     override val localModels: com.hopa.engine.llama.LocalModelStore =
         com.hopa.engine.llama.AndroidLocalModelStore(context)
 
@@ -158,7 +221,34 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     }
 
     private val database = HopaDatabase.build(context)
-    override val conversations: ConversationStore = DbConversationStore(database)
+    private val chatRows: ConversationStore = DbConversationStore(database)
+
+    /**
+     * Local writes notify the backend sync so a turn, rename or delete reaches
+     * the PC promptly. Remote merges land through [ConversationStore.adopt],
+     * which does not notify, so applying an op cannot trigger another push.
+     */
+    override val conversations: ConversationStore = SyncedConversationStore(
+        inner = chatRows,
+        onTurn = { sync.onLocalTurn(it) },
+        onRename = { sync.onLocalRename(it) },
+        onDelete = { sync.onLocalDelete(it) },
+    )
+
+    /** The backend engine; each pass builds its client from the stored identity. */
+    private val sync: BackendSync by lazy {
+        BackendSync(
+            settings = settings,
+            store = conversations,
+            http = com.hopa.backend.sync.client.OkHttpSyncHttp(),
+            scope = appScope,
+        )
+    }
+
+    /** Thread ids a backend pass changed, or `""` for all of them. */
+    override val conversationChanges: Flow<String>
+        get() = sync.changes
+
     /**
      * The tables this client uses. A stored bundle wins over the bundled
      * snapshot; the file store falls back to it on any problem. `knowledge` is a
@@ -187,6 +277,8 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     /** A file shared into the app, waiting in the composer. */
     override val pendingAttachment = MutableStateFlow<com.hopa.contracts.chat.Attachment?>(null)
     override val pendingNotice = MutableStateFlow<String?>(null)
+    /** The last answer an app sent to `hopa://callback`; shown, not acted on. */
+    val linkCallbacks = com.hopa.app.link.callback.LinkCallbackStore()
     /** Work that must outlive an Activity, such as a one-shot launch pairing. */
     val appScope = kotlinx.coroutines.CoroutineScope(
         kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO,
@@ -195,6 +287,11 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     override val backendNotice = MutableStateFlow<String?>(null)
     val intake = com.hopa.share.AttachmentIntake(context)
     override val packages = AndroidPackageCatalog(context)
+
+    /** Typed actions on this phone: the system catalogue first, the helper second. */
+    override val appFunctions: com.hopa.capabilities.apps.AppFunctionCatalog by lazy {
+        com.hopa.capabilities.apps.SystemAppFunctionCatalog(context, shell)
+    }
     override val recorder = DbRunRecorder(database.runRecordDao())
     override val runHistory = com.hopa.data.store.DbRunHistory(database.runHistoryDao())
     val pendingApprovals = com.hopa.data.store.DbPendingApprovalStore(
@@ -202,6 +299,11 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     )
     override val memory = com.hopa.data.store.DbMemoryStore(database.memoryDao())
     override val skills = com.hopa.data.store.DbSkillStore(database.skillDao())
+
+    /** Per-task app choices; written after a run, visible on the Apps screen. */
+    override val usage: com.hopa.stores.UsageMemoryStore by lazy {
+        com.hopa.data.store.DataStoreUsageMemory(context)
+    }
     val clock = AndroidClock()
 
     /**
@@ -221,8 +323,8 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     }
 
     override fun stopTurn() {
-        runGate.cancel()
-        localEngine.cancel()
+        runCatching { runGate.cancel() }
+        runCatching { localEngine.cancel() }
     }
 
     override suspend fun onDeviceModelName(): String {
@@ -313,7 +415,15 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
 
     val approval = UiApprovalGateway(pendingApprovals)
     val factory = RunRecordFactory(clock)
-    val device = AccessibilityDevice(context)
+    val device = AccessibilityDevice(context) { settings.settings.first().ocr }
+
+    /**
+     * The off-screen browser behind `web.*` actions. One per process: a page
+     * opened in one turn can be read in the next, and a redirect is visible.
+     */
+    val browser: com.hopa.contracts.ports.BrowserPort by lazy {
+        com.hopa.capabilities.browser.AndroidBrowser(context)
+    }
     override val voice = com.hopa.capabilities.voice.VoiceRecorder(context)
     val speaker = com.hopa.capabilities.voice.Speaker(context)
     /** Goals that run at the same time, each on its own hidden display. */
@@ -358,6 +468,31 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     private val processedTasks by lazy { ProcessedTaskStore.open(context) }
 
     /**
+     * The household content key, decoded from the secret store. A sealed task
+     * and a sealed reply both open with it; anything that is not 32 bytes means
+     * the key is unusable, not a crash.
+     */
+    private suspend fun householdContentKey(): ByteArray? =
+        runCatching { java.util.Base64.getDecoder().decode(settings.backendContentKey()) }
+            .getOrNull()
+            ?.takeIf { it.size == 32 }
+
+    /** The household's devices for the send composers; shared with the sidecar's call. */
+    val deviceList = com.hopa.backend.devices.DeviceListClient()
+
+    /**
+     * A task this phone sends to a peer: seal the goal, send it, then show the
+     * peer's sealed answer. One composer, one in-flight send.
+     */
+    val sentTasks by lazy {
+        com.hopa.app.link.remote.RemoteTaskSender(
+            deviceId = { backend.deviceId },
+            link = { backend.currentLink() },
+            contentKey = { householdContentKey() },
+        )
+    }
+
+    /**
      * A task delivered by the gateway runs on the configured surface and answers
      * on the wake socket. One at a time, so two deliveries never fight over the
      * screen.
@@ -368,6 +503,9 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
             link = { backend.currentLink() },
             processed = processedTasks,
             settings = { settings.settings.first() },
+            // The household key opening a sealed delivery; a blank or malformed
+            // stored key means a sealed task cannot open and is refused.
+            contentKey = { householdContentKey() },
             surfaces = { current -> surfaces(current) },
             screen = { current -> Surfaces.state(this, current) },
             runGate = runGate,
@@ -408,6 +546,26 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         // A diagnostic is plaintext and not goal-bearing; the session acks it
         // regardless. Nothing here reads or logs the body (trace/id only).
         backend.onDiagnostic = { }
+        // A peer's write is a hint to pull; the pass itself decides what is new.
+        backend.onSyncChanged = { sync.onRemoteChanged() }
+        // The answer to a task this phone sent; a composer shows it, nothing runs.
+        backend.onReply = { frame -> sentTasks.onReply(frame) }
+        // A refused create: the composer matches it by the send's trace.
+        backend.onError = { frame -> sentTasks.onError(frame) }
+        // Local writes are only pushed while a household identity is stored;
+        // signed out, a debounced trigger would only read settings and stop.
+        appScope.launch {
+            settings.settings.collect { current ->
+                if (current.backendDeviceId.isNotBlank()) sync.start() else sync.stop()
+            }
+        }
+        // A reconnect while the app stays in the foreground must pull too: the
+        // socket replays nothing a peer wrote while it was down and v0 has no
+        // push wake for sync. Only entering `Live` counts, not a re-emit.
+        val liveSync = LiveSyncTrigger { sync.onLinkLive() }
+        appScope.launch {
+            backend.state.collect { liveSync.onState(it) }
+        }
     }
 
     private fun startRunServiceInternal() {
@@ -451,6 +609,21 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
             } else {
                 lastBackgroundError = device.error.ifBlank { "the helper refused a display" }
                 null
+            }
+        }
+
+    /**
+     * A device for typed calls when the helper already answers. It starts no
+     * display: app functions go through the shell socket, so a run on the
+     * visible screen can call them without opening a hidden screen.
+     */
+    suspend fun typedCallsDevice(): DevicePort? =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val answers = runCatching { shell.connect() }.getOrDefault(false)
+            if (!answers) {
+                null
+            } else {
+                com.hopa.capabilities.display.client.ShellDisplayDevice(shell, context)
             }
         }
 
@@ -634,9 +807,44 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     }
 
     override suspend fun syncChats(): ChatSyncOutcome? {
-        val sync = chatSync() ?: return null
-        val report = sync.run()
+        // One owner: with backend credentials the op log merges and the bridge
+        // is never built; the bridge must not run beside it or two writers
+        // would fight over the same tombstones.
+        val engine = backendSync()
+        if (engine != null) {
+            return when (val outcome = engine.syncNow()) {
+                is SyncOutcome.Done -> ChatSyncOutcome(
+                    adopted = outcome.applied,
+                    tombstoned = 0,
+                    skipped = outcome.skippedTurns,
+                    skippedRemote = outcome.skippedRemote,
+                )
+                SyncOutcome.SignedOut -> null
+                is SyncOutcome.Failed -> throw IllegalStateException(outcome.code)
+            }
+        }
+        val bridge = chatSync() ?: return null
+        val report = bridge.run()
         return ChatSyncOutcome(adopted = report.adopted, tombstoned = report.tombstoned)
+    }
+
+    /**
+     * The backend engine when it owns merge: a pairing plus a household key.
+     * The check reads the secret store, so it is suspend.
+     */
+    internal suspend fun backendSync(): BackendSync? =
+        if (SyncOwnership.owner(settings) == SyncOwner.BACKEND) sync else null
+
+    /**
+     * True while the backend op log owns chat merge: a local undo or restore
+     * could not reach the other devices, so the screens refuse that action.
+     */
+    override suspend fun backendOwnsChats(): Boolean =
+        SyncOwnership.owner(settings) == SyncOwner.BACKEND
+
+    /** One pass off the main thread, e.g. when the app comes to the front. */
+    fun requestSync() {
+        appScope.launch { sync.syncNow() }
     }
 
     override val backendState: StateFlow<com.hopa.backend.link.BackendState>
@@ -729,8 +937,19 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         runId: String,
         traceId: String,
         history: List<com.hopa.contracts.model.ModelMessage>,
+        onProgress: ((String) -> Unit)?,
+        appPlan: com.hopa.agent.plan.AppPlan?,
     ): com.hopa.agent.turn.TurnRequest =
-        runs.request(goal, device, settings, runId, traceId, history)
+        runs.request(
+            goal = goal,
+            device = device,
+            settings = settings,
+            runId = runId,
+            traceId = traceId,
+            history = history,
+            onProgress = onProgress,
+            appPlan = appPlan,
+        )
 
     override suspend fun runTurn(
         request: com.hopa.agent.turn.TurnRequest,
@@ -754,9 +973,10 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     /** One executor per device path, sharing the gate snapshot, approval and recorder. */
     fun executorFor(device: DevicePort): ActionExecutor = ActionExecutor(
         device = device,
-        browser = null,
+        browser = browser,
         system = AndroidSystemPort(context),
         sandbox = null,
+        comparisons = comparisonPort,
         policy = { gatePolicy },
         approval = approval,
         recorder = recorder,
@@ -766,6 +986,11 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
 
     /** Recipes that were replayed before; a matching goal runs without the model. */
     override val recipes by lazy { com.hopa.agent.recipe.RecipeStore(java.io.File(context.filesDir, "recipes.txt")) }
+
+    /** Where a turn stopped, so the person can be offered that screen later. */
+    override val snapshots by lazy {
+        com.hopa.agent.snapshot.SnapshotStore(java.io.File(context.filesDir, "snapshots.json"))
+    }
 
     /** The one path from a goal to an answer: chat, parallel runs and deliveries. */
     val runs by lazy { com.hopa.app.runtime.RunCoordinator(this) }

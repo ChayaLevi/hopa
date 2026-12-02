@@ -1,5 +1,8 @@
 package com.hopa.agent.classify
 
+import com.hopa.agent.action.EventText
+import com.hopa.agent.action.TimerText
+import com.hopa.catalog.routing.AppLinks
 import com.hopa.contracts.wire.Action
 import com.hopa.contracts.wire.ActionKind
 
@@ -64,18 +67,47 @@ object ActionKindRules {
 
         ActionKind.WEB_NAVIGATE,
         ActionKind.SYSTEM_OPEN_LINK,
-        -> if (action.url.isNullOrBlank() && action.text.isNullOrBlank()) "needs a url" else null
+        -> {
+            val url = action.url ?: action.text
+            when {
+                url.isNullOrBlank() -> "needs a url"
+                !AppLinks.isSafe(url) -> "needs an https or known app link"
+                else -> null
+            }
+        }
 
         ActionKind.WEB_CLICK -> if (action.ref.isNullOrBlank()) "needs ref" else null
 
         ActionKind.SYSTEM_UNINSTALL ->
             if (action.app.isNullOrBlank() && action.text.isNullOrBlank()) "needs app" else null
 
+        // An app turns the share into a direct target; without one it opens the
+        // system chooser. Either way there must be text to share.
+        ActionKind.SYSTEM_SHARE ->
+            if (action.text.isNullOrBlank()) "needs text" else null
+
         ActionKind.SYSTEM_SET_ALARM ->
             if (action.text.isNullOrBlank()) "needs the time in text" else null
 
+        ActionKind.SYSTEM_SET_TIMER ->
+            if (TimerText.parse(action.text.orEmpty()) == null) {
+                "needs a duration in text, e.g. 20m"
+            } else {
+                null
+            }
+
+        ActionKind.SYSTEM_ADD_EVENT ->
+            if (EventText.parse(action.text.orEmpty()) == null) {
+                "needs title|time, e.g. Coffee|tomorrow 10:00"
+            } else {
+                null
+            }
+
         ActionKind.SANDBOX_RUN ->
             if (action.text.isNullOrBlank()) "needs the code in text" else null
+
+        ActionKind.COMPARE_SHOW ->
+            if (action.text.isNullOrBlank()) "needs the rows in text" else null
 
         ActionKind.UI_OBSERVE,
         ActionKind.UI_BACK,
@@ -83,8 +115,6 @@ object ActionKindRules {
         ActionKind.UI_WAIT,
         ActionKind.WEB_READ,
         ActionKind.WEB_TYPE,
-        ActionKind.SYSTEM_ADD_EVENT,
-        ActionKind.SYSTEM_SHARE,
         ActionKind.SYSTEM_SEND_MESSAGE,
         ActionKind.SYSTEM_CALL,
         ActionKind.SYSTEM_DELETE,

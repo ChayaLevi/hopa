@@ -23,6 +23,8 @@ class ActionExecutor(
     private val browser: BrowserPort?,
     private val system: SystemPort?,
     private val sandbox: SandboxPort?,
+    /** Where a shown comparison goes; null when the host has no table. */
+    private val comparisons: com.hopa.contracts.turn.ComparisonPort? = null,
     /**
      * The gate settings to use for this step. A supplier, because a setting can
      * change between steps while a run is in flight, and because one executor
@@ -99,6 +101,17 @@ class ActionExecutor(
             val attempt = attempts[index]
             val outcome = runCatching {
                 val text = executeAction(attempt.action, before)
+                // A granted typed call leaves one audit line; nothing else in
+                // the turn is recorded as a grant use.
+                if (attempt.action.kind == "app.function") {
+                    com.hopa.catalog.registry.Grants.audit(
+                        app = attempt.action.app.orEmpty(),
+                        scope = "act",
+                        action = attempt.action.ref.orEmpty(),
+                        runId = runId,
+                        step = step,
+                    )
+                }
                 val after = runCatching { device.observe() }.getOrDefault(before)
                 val afterHash = ObservationHasher.hashOf(after)
                 val changed = afterHash != beforeHash
@@ -212,11 +225,46 @@ class ActionExecutor(
             }
 
             "app.function" -> {
-                return device.appFunction(
-                    action.app.orEmpty(),
-                    action.ref.orEmpty(),
-                    action.text.orEmpty().ifBlank { "{}" },
-                )
+                val app = action.app.orEmpty()
+                val function = action.ref.orEmpty()
+                require(app.isNotBlank()) { "app.function needs an app" }
+                require(function.isNotBlank()) { "app.function needs a function" }
+                // A revoked or expired grant fails closed on the next step; an
+                // app that never had a grant keeps today's behaviour.
+                if (com.hopa.catalog.registry.Grants.refused(app)) {
+                    // A revoked or expired grant is asked for at the moment it
+                    // is needed, not only in Settings; a yes renews the act
+                    // scope, a no keeps the turn refused. An autonomous run has
+                    // no person to ask, so it stays fail-closed.
+                    if (policy().isAutonomous()) {
+                        throw IllegalStateException(com.hopa.catalog.registry.Grants.reason(app))
+                    }
+                    val renewed = approval.approve(
+                        com.hopa.contracts.approval.ApprovalRequest(
+                            title = "Let HOPA act in $app?",
+                            body = "The grant for this app was revoked or expired.",
+                            amount = "",
+                            merchant = "",
+                            consequence = "HOPA may tap and type in this app until you " +
+                                "revoke it in Connected apps.",
+                            isPayment = false,
+                            action = action,
+                            rememberPackage = app,
+                        ),
+                    )
+                    if (!renewed) {
+                        throw IllegalStateException("$app: the grant was not renewed")
+                    }
+                    com.hopa.catalog.registry.Grants.store?.grant(app, listOf("act"))
+                }
+                val parameters = action.text.orEmpty().ifBlank { "{}" }
+                val parsed = runCatching {
+                    kotlinx.serialization.json.Json.parseToJsonElement(parameters)
+                }.getOrNull()
+                require(parsed is kotlinx.serialization.json.JsonObject) {
+                    "app.function parameters must be a JSON object"
+                }
+                return device.appFunction(app, function, parameters)
             }
 
             "ui.stop" -> device.stop(action.app.orEmpty())
@@ -245,11 +293,18 @@ class ActionExecutor(
             "system.openLink" -> {
                 val port = system ?: throw UnsupportedOperationException("no system port")
                 port.openLink(action.url ?: action.text.orEmpty())
+                return "opened, not confirmed"
             }
 
             "system.share" -> {
                 val port = system ?: throw UnsupportedOperationException("no system port")
-                port.share(action.text.orEmpty())
+                val text = action.text.orEmpty()
+                val app = action.app.orEmpty()
+                if (app.isNotBlank()) {
+                    port.shareTo(app, text)
+                } else {
+                    port.share(text)
+                }
             }
 
             "system.sendMessage" -> {
@@ -268,6 +323,24 @@ class ActionExecutor(
                 port.setAlarm(clockTime[0], clockTime[1], "")
             }
 
+            "system.addEvent" -> {
+                val port = system ?: throw UnsupportedOperationException("no system port")
+                val event = EventText.parse(action.text.orEmpty())
+                    ?: throw IllegalArgumentException(
+                        "system.addEvent needs title|time, e.g. Coffee|tomorrow 10:00",
+                    )
+                port.addEvent(event.title, event.startMillis, event.endMillis)
+                return "event editor opened, not saved"
+            }
+
+            "system.setTimer" -> {
+                val port = system ?: throw UnsupportedOperationException("no system port")
+                val timer = TimerText.parse(action.text.orEmpty())
+                    ?: throw IllegalArgumentException("system.setTimer needs a duration in text")
+                port.setTimer(timer.seconds, timer.label)
+                return "timer set: ${timer.seconds}s"
+            }
+
             "system.uninstall" -> {
                 val port = system ?: throw UnsupportedOperationException("no system port")
                 port.uninstall(action.app ?: action.text.orEmpty())
@@ -276,6 +349,18 @@ class ActionExecutor(
             "sandbox.run" -> {
                 val port = sandbox ?: throw UnsupportedOperationException("no sandbox")
                 return port.run(action.text.orEmpty())
+            }
+
+            "compare.show" -> {
+                val rows = ComparisonPayload.parse(action.text.orEmpty())
+                if (rows.isEmpty()) {
+                    throw IllegalArgumentException(
+                        "compare.show needs at least one valid row " +
+                            "(source, title, price, currency, http url)",
+                    )
+                }
+                comparisons?.show(rows)
+                return "Compared ${rows.size} sources."
             }
 
             // A payment is still a device gesture: the tap or the card entry the

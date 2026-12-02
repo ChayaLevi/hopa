@@ -1,6 +1,7 @@
 package com.hopa.agent.action
 
 import com.hopa.contracts.error.ErrorCodes
+import com.hopa.contracts.ports.SystemPort
 import com.hopa.contracts.testing.FakeApproval
 import com.hopa.contracts.testing.FakeClock
 import com.hopa.contracts.testing.FakeDevice
@@ -80,6 +81,118 @@ class ActionExecutorTest {
         assertEquals(0, harness.device.taps)
     }
 
+    @Test
+    fun a_link_is_recorded_as_opened_not_confirmed() = runBlocking {
+        val harness = Harness(allow = false)
+        val result = harness.execute(
+            Action(kind = "system.openLink", url = "https://wa.me/972501234567"),
+        )
+
+        assertTrue(result.record.executed)
+        assertEquals("opened, not confirmed", result.text)
+        assertEquals("https://wa.me/972501234567", harness.system.opened)
+    }
+
+    @Test
+    fun a_timer_is_parsed_and_set() = runBlocking {
+        val harness = Harness(allow = true)
+        val result = harness.execute(Action(kind = "system.setTimer", text = "20m Tea"))
+
+        assertTrue(result.record.executed)
+        assertEquals(1, harness.approval.asked)
+        assertEquals("timer set: 1200s", result.text)
+        assertEquals(1200, harness.system.timerSeconds)
+        assertEquals("Tea", harness.system.timerLabel)
+    }
+
+    @Test
+    fun a_named_share_goes_to_that_app_and_is_audited() = runBlocking {
+        val harness = Harness(allow = true)
+        val result = harness.execute(
+            Action(kind = "system.share", app = "com.whatsapp", text = "the address"),
+        )
+
+        assertTrue(result.record.executed)
+        assertEquals("com.whatsapp", harness.system.sharedToApp)
+        assertEquals("the address", harness.system.sharedText)
+        assertEquals("system.share", result.record.action.kind)
+        assertEquals(1, harness.approval.asked)
+    }
+
+    @Test
+    fun a_share_without_an_app_opens_the_chooser() = runBlocking {
+        val harness = Harness(allow = true)
+        val result = harness.execute(Action(kind = "system.share", text = "the address"))
+
+        assertTrue(result.record.executed)
+        assertEquals("the address", harness.system.sharedText)
+        assertEquals(null, harness.system.sharedToApp)
+    }
+
+    @Test
+    fun a_share_without_text_is_refused() = runBlocking {
+        val harness = Harness(allow = true)
+        val result = harness.execute(Action(kind = "system.share", app = "com.whatsapp"))
+
+        assertFalse(result.record.executed)
+        assertTrue(result.text.contains("needs text"))
+    }
+
+    private class FakeSystem : SystemPort {
+        var opened: String? = null
+        var timerSeconds: Int? = null
+        var timerLabel: String? = null
+        var sharedToApp: String? = null
+        var sharedText: String? = null
+
+        override suspend fun setAlarm(hour: Int, minute: Int, label: String) = Unit
+
+        override suspend fun setTimer(seconds: Int, label: String) {
+            timerSeconds = seconds
+            timerLabel = label
+        }
+
+        override suspend fun addEvent(title: String, startMillis: Long, endMillis: Long) = Unit
+
+        override suspend fun openLink(url: String) {
+            opened = url
+        }
+
+        override suspend fun share(text: String) {
+            sharedText = text
+        }
+
+        override suspend fun shareTo(app: String, text: String) {
+            sharedToApp = app
+            sharedText = text
+        }
+
+        override suspend fun sendMessage(target: String, text: String) = Unit
+
+        override suspend fun call(number: String) = Unit
+
+        override suspend fun delete(query: String) = Unit
+
+        override suspend fun uninstall(packageName: String) = Unit
+    }
+
+    @Test
+    fun `an app function rejects parameters that are not a json object`() {
+        val harness = Harness(allow = true)
+        val result = kotlinx.coroutines.runBlocking {
+            harness.execute(
+                Action(
+                    kind = "app.function",
+                    app = "com.example.app",
+                    ref = "doIt",
+                    text = "[1, 2]",
+                ),
+            )
+        }
+        assertFalse(result.record.executed)
+        assertTrue(result.text.contains("JSON object"))
+    }
+
     private class Harness(
         allow: Boolean,
         changingTap: Boolean = false,
@@ -94,10 +207,11 @@ class ActionExecutorTest {
                 }
             },
         )
+        val system = FakeSystem()
         private val executor = ActionExecutor(
             device = device,
             browser = null,
-            system = null,
+            system = system,
             sandbox = null,
             policy = { ApprovalPolicy() },
             approval = approval,

@@ -12,11 +12,15 @@ import com.hopa.observation.source.ScreenSourceDevice
 import com.hopa.runtime.RunGate
 import com.hopa.stores.AppSettings
 import com.hopa.stores.ConversationStore
+import com.hopa.stores.InMemoryUsageMemory
 import com.hopa.stores.SettingsRepository
 import com.hopa.stores.SkillStore
+import com.hopa.stores.UsageMemoryStore
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
 
 /** What the chat screen needs: one turn, the tasks beside it, and the prompt gate. */
 interface ChatDependencies {
@@ -29,6 +33,8 @@ interface ChatDependencies {
     val pendingGoals: Channel<String>
     val runHistory: DbRunHistory
     val skills: SkillStore
+    /** A client with no memory still gets an empty one instead of a crash. */
+    val usage: UsageMemoryStore get() = InMemoryUsageMemory()
     val runGate: RunGate
     val surfaces: suspend (AppSettings) -> ScreenSourceDevice
     val voice: VoiceRecorder
@@ -38,6 +44,18 @@ interface ChatDependencies {
 
     /** Pieces of an on-device answer as they are produced; empty for cloud. */
     val localTokens: kotlinx.coroutines.flow.Flow<String>
+
+    /**
+     * Thread ids a backend sync changed, or `""` for all. Empty when no
+     * backend sync is wired, so a build or test without one is unchanged.
+     */
+    val conversationChanges: Flow<String> get() = emptyFlow()
+
+    /**
+     * True while a backend op log owns chat merge. A local undo cannot reach
+     * the other devices then, so the action is refused with an explanation.
+     */
+    suspend fun backendOwnsChats(): Boolean = false
 
     /** Where a graph would go before any screen is read, or null. */
     fun graphTarget(goal: String): com.hopa.decision.graph.GraphTarget?
@@ -61,6 +79,8 @@ interface ChatDependencies {
         runId: String,
         traceId: String,
         history: List<com.hopa.contracts.model.ModelMessage> = emptyList(),
+        onProgress: ((String) -> Unit)? = null,
+        appPlan: com.hopa.agent.plan.AppPlan? = null,
     ): TurnRequest
 
     suspend fun runTurn(

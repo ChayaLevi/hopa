@@ -2,6 +2,14 @@ package com.hopa.contracts.turn
 
 import com.hopa.contracts.model.ModelMessage
 import com.hopa.contracts.ports.InstalledApp
+import com.hopa.contracts.routing.RoutePreference
+
+/** One step of an approved multi-app plan, as the loop sees it. */
+data class PlanStep(
+    val goal: String,
+    /** The package the step names, or blank when no installed app matched the line. */
+    val app: String = "",
+)
 
 data class TurnContext(
     val goal: String,
@@ -20,4 +28,13 @@ data class TurnContext(
 
     /** True when the client can actually see and act on this device right now. */
     val phoneAccess: Boolean? = null,
+
+    /** An approved multi-app plan: stop the turn at the first failed app step. */
+    val stopOnAppFailure: Boolean = false,
+
+    /** App choices the person made before; they only break a task tie. */
+    val routePreferences: List<RoutePreference> = emptyList(),
+
+    /** An approved multi-app plan, in order; empty when there is none. */
+    val planSteps: List<PlanStep> = emptyList(),
 )
