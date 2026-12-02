@@ -110,7 +110,7 @@ class RunCoordinator(
         phoneAccess: Boolean? = null,
         onProgress: ((String) -> Unit)? = null,
         appPlan: com.hopa.agent.plan.AppPlan? = null,
-    ): TurnRequest {
+    ): TurnRequest = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val facts = runCatching { container.memory.promptText() }.getOrDefault("")
         val choices = runCatching { container.usage.promptText() }.getOrDefault("")
         val clock = java.time.ZonedDateTime.now()
@@ -125,7 +125,7 @@ class RunCoordinator(
         val memory = listOf(extraMemory, "Current time: $clock", choices, facts, character)
             .filter { it.isNotBlank() }
             .joinToString("\n\n")
-        return TurnRequest(
+        TurnRequest(
             goal = goal,
             device = device,
             runId = runId,
@@ -159,7 +159,6 @@ class RunCoordinator(
             webAvailable = true,
         )
     }
-
     /**
      * The plan gate asks for steps, so it gets no surface and no phone facts: a
      * plan must never open the hidden display or query the helper.
