@@ -484,7 +484,11 @@ class ChatViewModel @Inject constructor(
                 container.runTurn(request) { container.runGate.isCancelled() }
             } finally {
                 container.stopRunService()
-                container.releaseSurfaces()
+                // The hidden display closes with a blocking helper call; keep
+                // it off the main thread so a slow helper cannot become an ANR.
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    container.releaseSurfaces()
+                }
             }
             when (outcome.source) {
                 TurnSource.PLAN -> Unit // handled above; a plan never reaches here
