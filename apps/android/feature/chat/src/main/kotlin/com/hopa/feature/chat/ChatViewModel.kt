@@ -469,7 +469,11 @@ class ChatViewModel @Inject constructor(
             }
 
             val device = container.surfaces(current)
-            device.observe()
+            // Reading the accessibility tree is a synchronous walk; a large
+            // screen must not do it on the main thread.
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                device.observe()
+            }
             val request = container.request(
                 goal = body,
                 device = device,
