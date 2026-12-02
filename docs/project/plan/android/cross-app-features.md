@@ -762,7 +762,10 @@ See [evidence/8.10.md](evidence/8.10.md) for the contract and the check.
 are refused with a reason from the registry.
 
 ### 8.11 Cross-app auth and consent
-- [ ] OAuth/account linking with scopes per app.
+- [x] OAuth/account linking with scopes per app. ADR-0034: public client +
+      PKCE, providers from data, tokens only in the keystore, and Link/Unlink in
+      Connected apps. No provider is configured in this build, so the device
+      flow is pending.
 - [x] Tokens in the phone keystore, never in prompts or logs. Backend tokens go
       through `KeystoreSecretStore` (AndroidKeyStore AES/GCM); grants, prompts and
       the audit file carry scopes and ids only.

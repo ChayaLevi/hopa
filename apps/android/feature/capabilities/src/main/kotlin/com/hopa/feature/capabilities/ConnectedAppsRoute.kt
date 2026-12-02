@@ -23,5 +23,7 @@ fun ConnectedAppsRoute(
         onSelect = viewModel::select,
         onGrant = viewModel::grant,
         onRevoke = viewModel::revoke,
+        onLink = viewModel::link,
+        onUnlink = viewModel::unlink,
     )
 }

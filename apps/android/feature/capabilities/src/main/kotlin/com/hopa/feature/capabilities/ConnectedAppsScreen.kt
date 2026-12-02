@@ -43,6 +43,8 @@ fun ConnectedAppsScreen(
     onSelect: (String) -> Unit,
     onGrant: () -> Unit,
     onRevoke: (String) -> Unit,
+    onLink: (String) -> Unit,
+    onUnlink: (String) -> Unit,
 ) {
     var pickerOpen by remember { mutableStateOf(false) }
     var pendingRevoke by remember { mutableStateOf<String?>(null) }
@@ -84,6 +86,65 @@ fun ConnectedAppsScreen(
                         grant = grant,
                         onRevoke = { pendingRevoke = grant.app },
                     )
+                }
+            }
+            item {
+                SectionLabel("LINKED ACCOUNTS", modifier = Modifier.padding(top = 10.dp))
+            }
+            if (state.providers.isEmpty()) {
+                item {
+                    Text(
+                        "No account provider is configured.",
+                        fontSize = 13.sp,
+                        color = HopaColor.TextHint,
+                    )
+                }
+            } else {
+                items(state.providers) { provider ->
+                    val account = state.linked.firstOrNull {
+                        it.provider.equals(provider.id, ignoreCase = true)
+                    }
+                    val active = account?.active(System.currentTimeMillis()) == true
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(HopaColor.Surface, RoundedCornerShape(14.dp))
+                            .border(1.dp, HopaColor.Divider, RoundedCornerShape(14.dp))
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = provider.id,
+                                fontSize = 14.5.sp,
+                                color = HopaColor.TextPrimary,
+                            )
+                            Text(
+                                text = provider.app,
+                                fontSize = 10.5.sp,
+                                color = HopaColor.TextHint,
+                            )
+                            Text(
+                                text = if (active) "Linked" else "Not linked",
+                                fontSize = 11.sp,
+                                color = HopaColor.TextSecondary,
+                            )
+                        }
+                        TextButton(
+                            onClick = {
+                                if (active) onUnlink(provider.id) else onLink(provider.id)
+                            },
+                        ) {
+                            Text(
+                                text = if (active) "Unlink" else "Link",
+                                fontSize = 12.sp,
+                                color = if (active) HopaColor.Danger else HopaColor.Primary,
+                            )
+                        }
+                    }
                 }
             }
             item {

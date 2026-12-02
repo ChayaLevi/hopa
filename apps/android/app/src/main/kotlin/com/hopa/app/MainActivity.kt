@@ -120,6 +120,7 @@ class MainActivity : ComponentActivity() {
             intakeFrom(intent, container)
         }
         callbackFrom(intent, container)
+        oauthFrom(intent, container)
         val goal = goalFrom(intent)
         setContent {
             HopaApp(container = container, initialGoal = goal)
@@ -185,6 +186,7 @@ class MainActivity : ComponentActivity() {
         }
         intakeFrom(intent, container)
         callbackFrom(intent, container)
+        oauthFrom(intent, container)
     }
 
     /** A callback is stored and shown; it never starts a turn by itself. */
@@ -194,6 +196,23 @@ class MainActivity : ComponentActivity() {
         val detail = callback.text?.takeIf { it.isNotBlank() } ?: callback.status
         container.pendingNotice.value =
             "App result: $detail (request ${callback.requestId})."
+    }
+
+    /** `hopa://oauth?...` completes a pending account link; it never starts a turn. */
+    private fun oauthFrom(intent: Intent?, container: AppContainer) {
+        val data = intent?.data ?: return
+        if (data.scheme != "hopa" || data.host != "oauth") {
+            return
+        }
+        lifecycleScope.launch {
+            val result = container.oauth.complete(data.toString())
+            container.pendingNotice.value = when (result) {
+                is com.hopa.app.link.oauth.OAuthResult.Linked ->
+                    "Linked ${result.account.provider}."
+
+                is com.hopa.app.link.oauth.OAuthResult.Failed -> result.message
+            }
+        }
     }
 
     /**
